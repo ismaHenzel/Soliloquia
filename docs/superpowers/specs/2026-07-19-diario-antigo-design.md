@@ -111,8 +111,10 @@ Funções puras, sem estado:
 
 ### Página e navegação
 
-- Página de hoje: `TextArea` editável; páginas passadas: texto somente
-  leitura. Ambos dentro de `Flickable` (rolagem vertical se o texto exceder).
+- Página de hoje: `TextArea` editável; páginas passadas: `TextArea` com
+  `readOnly: true` (precisa permitir seleção, para o `Ctrl+M` de destaque, e
+  ter documento para o `QSyntaxHighlighter`). Ambos dentro de `Flickable`
+  (rolagem vertical se o texto exceder).
 - **Sem botões.** Navegação por: setas ← → do teclado, e zonas de clique
   invisíveis nas bordas laterais da janela (fora da área de texto); ao pairar,
   um discreto indicador de canto de página aparece.
