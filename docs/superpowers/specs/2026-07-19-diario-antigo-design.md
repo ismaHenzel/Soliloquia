@@ -79,8 +79,9 @@ Funções puras, sem estado:
   `{"pages": [{"date": "YYYY-MM-DD", "text": "...", "highlights": [[start, end], ...]}]}`.
 - **Nenhum texto em claro jamais toca o disco.** A chave derivada vive só em
   memória enquanto o app está aberto.
-- **Escrita atômica** com `QSaveFile`; a cada salvamento bem-sucedido o
-  arquivo anterior vira `diary.enc.bak`.
+- **Escrita atômica** (arquivo temporário + `fsync` + `os.replace` — mesma
+  garantia do `QSaveFile`, mas utilizável na thread de trabalho); a cada
+  salvamento bem-sucedido o arquivo anterior vira `diary.enc.bak`.
 - **Sem recuperação de senha.** Decisão explícita do usuário: esqueceu a
   senha, perdeu o diário. O fluxo de cadastro avisa isso com clareza.
 - **Escala:** 5 anos de escrita diária generosa ≈ 9MB; decriptar + parsear é
@@ -148,8 +149,9 @@ procedural) com o texto em Tangerine. Campos de senha mascarados (●).
 - **Arquivo corrompido:** o app avisa, **se recusa a sobrescrever** e orienta
   sobre o `diary.enc.bak`.
 - **Duas instâncias:** `QLockFile`; a segunda instância avisa e fecha.
-- **Falha de escrita** (disco cheio etc.): `QSaveFile` descarta a escrita
-  parcial, o arquivo anterior permanece intacto, o app avisa discretamente.
+- **Falha de escrita** (disco cheio etc.): a escrita atômica descarta o
+  arquivo temporário parcial, o arquivo anterior permanece intacto, o app
+  avisa discretamente.
 
 ## Testes
 
