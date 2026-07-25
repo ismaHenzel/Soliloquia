@@ -14,19 +14,12 @@ Window {
         id: screen
         anchors.fill: parent
         sourceComponent: store.state === "unlocked" ? diaryPlaceholder
-                                                    : passwordPlaceholder
+                                                    : passwordScreen
     }
 
     Component {
-        id: passwordPlaceholder
-        Rectangle {
-            color: "#241a10"
-            Text {
-                anchors.centerIn: parent
-                text: "senha (" + store.state + ")"
-                color: "#c9a96b"
-            }
-        }
+        id: passwordScreen
+        PasswordScroll {}
     }
 
     Component {
