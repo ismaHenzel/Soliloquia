@@ -204,9 +204,9 @@ class DiaryStore(QObject):
     def finalize(self) -> None:
         """Final synchronous save; connected to QGuiApplication.aboutToQuit."""
         self._autosave.stop()
+        self._executor.shutdown(wait=True)
         if self._state == STATE_UNLOCKED and not self._corrupted:
             self._save_sync()
-        self._executor.shutdown(wait=True)
 
     def _save_sync(self) -> None:
         payload = json.dumps(
