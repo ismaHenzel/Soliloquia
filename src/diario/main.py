@@ -20,7 +20,6 @@ QML_DIR = Path(__file__).parent / "qml"
 
 def main() -> int:
     QApplication.setApplicationName("DiarioAntigo")
-    QApplication.setOrganizationName("DiarioAntigo")
     app = QApplication(sys.argv)
 
     lock_dir = QStandardPaths.writableLocation(
