@@ -13,7 +13,7 @@ Window {
     Loader {
         id: screen
         anchors.fill: parent
-        sourceComponent: store.state === "unlocked" ? diaryPlaceholder
+        sourceComponent: store.state === "unlocked" ? diaryPage
                                                     : passwordScreen
     }
 
@@ -23,14 +23,7 @@ Window {
     }
 
     Component {
-        id: diaryPlaceholder
-        Rectangle {
-            color: "#241a10"
-            Text {
-                anchors.centerIn: parent
-                text: "diário — " + store.currentDate
-                color: "#c9a96b"
-            }
-        }
+        id: diaryPage
+        DiaryPage {}
     }
 }
