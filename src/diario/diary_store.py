@@ -148,6 +148,47 @@ class DiaryStore(QObject):
         self.highlightsChanged.emit()
         return True
 
+    # ------------------------------------------- writing and highlights
+    @Slot(str)
+    def setTodayText(self, text: str) -> None:
+        if not self._pages:
+            return
+        page = self._pages[-1]
+        if page["date"] != self._today or page["text"] == text:
+            return
+        page["text"] = text
+        self._autosave.start()
+
+    @Slot(int, int)
+    def toggleHighlight(self, start: int, end: int) -> None:
+        if start >= end or not self._pages:
+            return
+        page = self._pages[self._index]
+        overlapping = [
+            h for h in page["highlights"] if h[0] < end and h[1] > start]
+        if overlapping:
+            page["highlights"] = [
+                h for h in page["highlights"] if h not in overlapping]
+        else:
+            page["highlights"] = sorted(page["highlights"] + [[start, end]])
+        self.highlightsChanged.emit()
+        self._autosave.start()
+
+    # --------------------------------------------------------- navigation
+    @Slot()
+    def goPrevious(self) -> None:
+        if self._index > 0:
+            self._index -= 1
+            self.currentPageChanged.emit()
+            self.highlightsChanged.emit()
+
+    @Slot()
+    def goNext(self) -> None:
+        if self._index < len(self._pages) - 1:
+            self._index += 1
+            self.currentPageChanged.emit()
+            self.highlightsChanged.emit()
+
     # -------------------------------------------------------- persistence
     @Slot()
     def saveNow(self) -> None:
@@ -158,6 +199,14 @@ class DiaryStore(QObject):
             {"pages": self._pages}, ensure_ascii=False).encode("utf-8")
         self._executor.submit(
             self._write_encrypted, self._key, self._salt, payload)
+
+    @Slot()
+    def finalize(self) -> None:
+        """Final synchronous save; connected to QGuiApplication.aboutToQuit."""
+        self._autosave.stop()
+        if self._state == STATE_UNLOCKED and not self._corrupted:
+            self._save_sync()
+        self._executor.shutdown(wait=True)
 
     def _save_sync(self) -> None:
         payload = json.dumps(

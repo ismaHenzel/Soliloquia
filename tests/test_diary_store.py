@@ -87,3 +87,89 @@ def test_current_date_is_formatted_in_portuguese(tmp_path, qapp, monkeypatch):
     s = DiaryStore(data_file=tmp_path / "diary.enc")
     s.createPassword("s")
     assert s.currentDate == "20 de julho de 2026"
+
+
+def _two_day_diary(tmp_path, monkeypatch):
+    """Builds a diary with one past page ("2026-07-18") and reopens it "today"."""
+    from diario import diary_store as mod
+    path = tmp_path / "diary.enc"
+    monkeypatch.setattr(mod, "_today_iso", lambda: "2026-07-18")
+    s1 = DiaryStore(data_file=path)
+    s1.createPassword("s")
+    s1.setTodayText("página do passado")
+    s1.finalize()
+    monkeypatch.setattr(mod, "_today_iso", lambda: "2026-07-20")
+    s2 = DiaryStore(data_file=path)
+    assert s2.unlock("s") is True
+    return s2
+
+
+def test_today_page_is_appended_on_unlock(tmp_path, qapp, monkeypatch):
+    s = _two_day_diary(tmp_path, monkeypatch)
+    assert s.pageCount == 2
+    assert s.currentIsToday is True
+    assert s.currentText == ""
+
+
+def test_set_today_text_never_touches_past_pages(tmp_path, qapp, monkeypatch):
+    s = _two_day_diary(tmp_path, monkeypatch)
+    s.setTodayText("página de hoje")
+    s.goPrevious()
+    assert s.currentText == "página do passado"
+    assert s.currentIsToday is False
+    s.goNext()
+    assert s.currentText == "página de hoje"
+
+
+def test_navigation_stops_at_bounds(tmp_path, qapp, monkeypatch):
+    s = _two_day_diary(tmp_path, monkeypatch)
+    assert s.currentIndex == 1
+    s.goNext()
+    assert s.currentIndex == 1
+    s.goPrevious()
+    assert s.currentIndex == 0
+    s.goPrevious()
+    assert s.currentIndex == 0
+
+
+def test_toggle_highlight_add_then_remove(store):
+    store.createPassword("s")
+    store.setTodayText("uma frase memorável")
+    store.toggleHighlight(4, 10)
+    assert store.currentHighlights == [[4, 10]]
+    store.toggleHighlight(6, 8)  # overlaps the existing one -> removes it
+    assert store.currentHighlights == []
+
+
+def test_toggle_highlight_ignores_empty_selection(store):
+    store.createPassword("s")
+    store.toggleHighlight(5, 5)
+    store.toggleHighlight(7, 3)
+    assert store.currentHighlights == []
+
+
+def test_highlights_allowed_on_past_pages(tmp_path, qapp, monkeypatch):
+    s = _two_day_diary(tmp_path, monkeypatch)
+    s.goPrevious()
+    s.toggleHighlight(0, 6)
+    assert s.currentHighlights == [[0, 6]]
+
+
+def test_set_today_text_arms_autosave_debounce(store):
+    store.createPassword("s")
+    assert store._autosave.isActive() is False
+    store.setTodayText("olá")
+    assert store._autosave.isActive() is True
+    assert store._autosave.interval() == 2000
+
+
+def test_finalize_persists_everything(tmp_path, qapp):
+    s = DiaryStore(data_file=tmp_path / "diary.enc")
+    s.createPassword("s")
+    s.setTodayText("texto final")
+    s.toggleHighlight(0, 5)
+    s.finalize()
+    s2 = DiaryStore(data_file=tmp_path / "diary.enc")
+    assert s2.unlock("s") is True
+    assert s2.currentText == "texto final"
+    assert s2.currentHighlights == [[0, 5]]
