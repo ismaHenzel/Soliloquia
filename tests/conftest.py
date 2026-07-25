@@ -1,12 +1,16 @@
+import os
+
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+
 import pytest
-from PySide6.QtCore import QCoreApplication
+from PySide6.QtGui import QGuiApplication
 
 from diario import crypto
 
 
 @pytest.fixture(scope="session")
 def qapp():
-    return QCoreApplication.instance() or QCoreApplication([])
+    return QGuiApplication.instance() or QGuiApplication([])
 
 
 @pytest.fixture(autouse=True)

@@ -6,12 +6,13 @@ from pathlib import Path
 
 from PySide6.QtCore import QLockFile, QStandardPaths, QUrl
 from PySide6.QtGui import QFontDatabase
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtQml import QQmlApplicationEngine, qmlRegisterType
 from PySide6.QtWidgets import QApplication, QMessageBox
 
 # Absolute imports: under PyInstaller this file runs as a top-level script,
 # where relative imports have no parent package.
 from diario.diary_store import DiaryStore
+from diario.highlight_marker import HighlightMarker
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 QML_DIR = Path(__file__).parent / "qml"
@@ -36,6 +37,8 @@ def main() -> int:
 
     store = DiaryStore()
     app.aboutToQuit.connect(store.finalize)
+
+    qmlRegisterType(HighlightMarker, "Diario", 1, 0, "HighlightMarker")
 
     engine = QQmlApplicationEngine()
     engine.rootContext().setContextProperty("store", store)

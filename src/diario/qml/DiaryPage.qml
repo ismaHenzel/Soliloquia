@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import Diario 1.0
 
 Item {
     id: page
@@ -91,6 +92,20 @@ Item {
         function onSaveFailed(message) {
             toastText.text = message
             toast.restart()
+        }
+    }
+
+    HighlightMarker {
+        document: editor.textDocument
+        ranges: store.currentHighlights
+    }
+
+    Shortcut {
+        sequence: "Ctrl+M"
+        onActivated: {
+            if (editor.selectionStart < editor.selectionEnd)
+                store.toggleHighlight(editor.selectionStart,
+                                      editor.selectionEnd)
         }
     }
 
