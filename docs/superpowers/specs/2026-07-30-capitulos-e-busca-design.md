@@ -407,15 +407,25 @@ de pixel, no espírito dos que já existem — toda essa formatação pode passa
 teste de propriedade e continuar invisível na tela, que foi o que aconteceu com
 o marca-texto).
 
-### Risco: a suíte
+### A suíte: risco medido e descartado
 
 O `docs/roadmap.md` registra que `uv run pytest` não terminou em 600 s e foi
-morto (exit 143), com os testes de pixel do QML como suspeitos. Este trabalho
-exige rodar a suíte dezenas de vezes.
+morto (exit 143). **Isso não se reproduz.** Medido em 2026-07-30, antes de
+escrever o plano:
 
-**Primeiro item do plano de implementação:** medir com `--durations=20` antes de
-escrever qualquer código. Se a suíte estiver mesmo inviável, torná-la utilizável
-vem antes de tudo o mais.
+| | |
+|---|---|
+| suíte completa | **104 testes em 17,2 s** |
+| tudo menos o QML | 79 testes em 0,52 s |
+| `test_diary_page_qml.py` sozinho | 25 testes em 17,2 s |
+| teste mais lento | 2,79 s (`test_closing_the_password_scroll_quits_the_application`) |
+
+Todo o custo está no arquivo QML, e ele é aceitável: são animações reais
+esperando terminar, e o `_until` já para assim que a condição se cumpre em vez
+de dormir um tempo fixo.
+
+A anotação do roadmap fica obsoleta e não deve orientar o plano. Nenhum trabalho
+de performance de teste é necessário antes desta feature.
 
 ## Convenções seguidas
 
