@@ -20,6 +20,7 @@ from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Sl
 from PySide6.QtQml import QmlElement, QmlSingleton
 
 from diario import crypto
+from diario.chapters import close_chapter, open_chapter, unclosed_at
 from diario.edits import edit_span, shift_chapters, shift_ranges
 from diario.page import (
     DiaryFormatError,
@@ -173,6 +174,13 @@ class DiaryStore(QObject):
             return []
         return [list(h) for h in self._pages[self._index]["highlights"]]
 
+    @Property("QVariantList", notify=chaptersChanged)
+    def currentChapterTitles(self) -> list[list[int]]:
+        """The title spans on this page, for the formatter and the sepia rule."""
+        if not self._pages:
+            return []
+        return [[c["start"], c["end"]] for c in self._pages[self._index]["chapters"]]
+
     # ------------------------------------------------ password lifecycle
     @Slot(str, result=bool)
     def createPassword(self, password: str) -> bool:
@@ -278,6 +286,36 @@ class DiaryStore(QObject):
         self.highlightsChanged.emit()
         self._autosave.start()
 
+    @Slot(int, int)
+    def createChapter(self, start: int, end: int) -> None:
+        if start >= end or not self._pages:
+            return
+
+        page = self._pages[self._index]
+        page["chapters"] = open_chapter(page, start, end)
+
+        self.chaptersChanged.emit()
+        self._autosave.start()
+
+    @Slot(int)
+    def finishChapter(self, at: int) -> None:
+        if not self._pages:
+            return
+
+        page = self._pages[self._index]
+        page["chapters"] = close_chapter(page, at)
+
+        self.chaptersChanged.emit()
+        self._autosave.start()
+
+    @Slot(int, result=bool)
+    def canFinishChapter(self, at: int) -> bool:
+        """Whether the context menu's one item should be offered at `at`."""
+        if not self._pages:
+            return False
+
+        return unclosed_at(self._pages[self._index], at) is not None
+
     # --------------------------------------------------------- navigation
     @Slot()
     def goPrevious(self) -> None:
@@ -285,6 +323,7 @@ class DiaryStore(QObject):
             self._index -= 1
             self.currentPageChanged.emit()
             self.highlightsChanged.emit()
+            self.chaptersChanged.emit()
 
     @Slot()
     def goNext(self) -> None:
@@ -292,6 +331,7 @@ class DiaryStore(QObject):
             self._index += 1
             self.currentPageChanged.emit()
             self.highlightsChanged.emit()
+            self.chaptersChanged.emit()
 
     # -------------------------------------------------------- persistence
     @Slot()
@@ -360,6 +400,7 @@ class DiaryStore(QObject):
         self.pageCountChanged.emit()
         self.currentPageChanged.emit()
         self.highlightsChanged.emit()
+        self.chaptersChanged.emit()
 
     def _set_state(self, state: StateName) -> None:
         if self._state != state:

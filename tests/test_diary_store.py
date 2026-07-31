@@ -305,3 +305,74 @@ def test_a_damaged_payload_refuses_to_overwrite_the_file(tmp_path, qapp):
     s.finalize()
 
     assert path.read_bytes() == before
+
+
+def test_creating_a_chapter_exposes_its_title_range(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+
+    store.createChapter(5, 13)
+
+    assert store.currentChapterTitles == [[5, 13]]
+
+
+def test_creating_a_chapter_ignores_an_empty_selection(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+
+    store.createChapter(5, 5)
+
+    assert store.currentChapterTitles == []
+
+
+def test_a_second_chapter_does_not_disturb_the_first(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou. E OUTRO veio depois.")
+    store.createChapter(5, 13)
+
+    store.createChapter(25, 30)
+
+    assert store.currentChapterTitles == [[5, 13], [25, 30]]
+
+
+def test_finishing_a_chapter_stops_it_covering_what_follows(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou. E depois mais coisa.")
+    store.createChapter(5, 13)
+
+    store.finishChapter(22)
+
+    assert store.canFinishChapter(30) is False
+
+
+def test_can_finish_only_inside_an_open_chapter(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+
+    assert store.canFinishChapter(18) is True
+    assert store.canFinishChapter(2) is False
+
+
+def test_chapters_survive_a_save_and_reopen(tmp_path, qapp):
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+    store.finalize()
+
+    reopened = DiaryStore(data_file=path, today="2026-07-20")
+    reopened.unlock("segredo")
+
+    assert reopened.currentChapterTitles == [[5, 13]]
+
+
+def test_erasing_a_title_erases_the_chapter(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+
+    store.setCurrentText("Hoje  comecou")
+
+    assert store.currentChapterTitles == []
