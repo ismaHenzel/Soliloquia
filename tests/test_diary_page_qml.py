@@ -726,3 +726,61 @@ def test_the_open_panel_takes_the_arrow_keys_from_the_pages(tmp_path, ui):
 
     assert filters.property("view") == 1
     assert store.currentIndex == was
+
+
+# ------------------------------------------------------------------ calendar
+
+
+def _find_calendar(root):
+    return _find(root, _has_property("writtenSet"))
+
+
+def test_the_calendar_knows_which_days_were_written(tmp_path, ui):
+    store = DiaryStore(data_file=_two_day_diary_path(tmp_path), today="2026-07-20")
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin()
+
+    calendar = _find_calendar(root)
+    assert calendar is not None, "the calendar pane was never created"
+    written = calendar.property("writtenSet").toVariant()
+
+    assert written.get("2026-07-18") is True
+    assert written.get("2026-07-19") is None
+
+
+# ------------------------------------------------------- word and chapter views
+
+
+def _find_chapter_pane(root):
+    return _find(root, _has_property("chapters"))
+
+
+def test_the_chapter_pane_lists_a_chapter_made_on_the_page(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    _spin()
+
+    store.createChapter(5, 13)
+    pane = _find_chapter_pane(root)
+    assert pane is not None, "the chapter pane was never created"
+
+    assert _until(lambda: len(pane.property("chapters")) == 1)
+    assert pane.property("chapters")[0]["title"] == "A VIAGEM"
+
+
+def test_a_search_result_reveals_the_passage(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("naquela manha de marco")
+    _spin()
+
+    found = store.findText("marco")
+    assert len(found) == 1
+
+    store.reveal(found[0]["date"], found[0]["start"], found[0]["end"])
+    editor = _find_editor(root)
+    assert _until(lambda: editor.property("selectedText") == "marco")
