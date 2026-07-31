@@ -21,6 +21,10 @@ Item {
     // While the scroll winds itself shut, nothing else may move the page.
     readonly property bool closing: parchment.closing
 
+    // A passage the panel asked for, held until the page turn has swapped the
+    // text: revealing sooner would scroll the page that is fading out.
+    property var pendingReveal: null
+
     // Raised once the two rods have met. Main.qml darkens the screen and locks.
     signal lockRequested()
 
@@ -107,9 +111,13 @@ Item {
                     // already be off. Without this the store takes the echo for
                     // real typing and overwrites today's page (empty string at
                     // startup, the previous page's text after navigating back).
+                    //
+                    // Typing updates it too: the chapter highlighter's
+                    // rehighlight changes formatting only, yet still fires
+                    // onTextChanged, and on a page turn that echo carries the
+                    // outgoing page's text into the page just opened.
                     property string syncedText: ""
 
-                    readOnly: !DiaryStore.currentIsToday
                     wrapMode: TextArea.Wrap
                     font: Theme.handwritingFont(root.fontSize)
                     color: Theme.handwriting
@@ -120,8 +128,13 @@ Item {
                     background: null
 
                     Component.onCompleted: editor.showStoreText()
-                    onTextChanged: if (!editor.readOnly && editor.text !== editor.syncedText)
-                                       DiaryStore.setCurrentText(editor.text)
+                    onTextChanged: {
+                        if (editor.text === editor.syncedText)
+                            return
+
+                        editor.syncedText = editor.text
+                        DiaryStore.setCurrentText(editor.text)
+                    }
 
                     // Painted beneath the glyphs, in the document's own
                     // coordinates: the origin has to match where the editor
@@ -136,6 +149,29 @@ Item {
                         documentY: flick.contentY
                         document: editor.textDocument
                         ranges: DiaryStore.currentHighlights
+                    }
+
+                    // The chapter titles' sepia rule: the same marker the
+                    // Ctrl+M underline uses, pointed at the title spans. The
+                    // pen is proportional to line height, so a title's rule
+                    // comes out heavier on its own.
+                    HighlightMarker {
+                        z: -1
+                        x: editor.leftPadding
+                        y: editor.topPadding + flick.contentY
+                        width: editor.width - editor.leftPadding - editor.rightPadding
+                        height: Math.min(flick.height, Math.max(editor.contentHeight, 1))
+                        documentY: flick.contentY
+                        document: editor.textDocument
+                        ranges: DiaryStore.currentChapterTitles
+                    }
+
+                    // Formatting that never enters the document: see
+                    // chapter_format.py.
+                    ChapterFormatter {
+                        document: editor.textDocument
+                        ranges: DiaryStore.currentChapterTitles
+                        baseSize: root.fontSize
                     }
 
                     function showStoreText() {
@@ -158,7 +194,12 @@ Item {
             to: 0
             duration: 100
         }
-        ScriptAction { script: editor.showStoreText() }
+        ScriptAction {
+            script: {
+                editor.showStoreText()
+                root.applyReveal()
+            }
+        }
         NumberAnimation {
             target: pageContent
             property: "opacity"
@@ -177,6 +218,14 @@ Item {
         function onSaveFailed(message) {
             root.toastMessage = message
             toast.restart()
+        }
+
+        // A reveal onto the page already on screen turns nothing, so no
+        // animation will come along to apply it.
+        function onRevealRequested(start, end) {
+            root.pendingReveal = [start, end]
+            if (!turnAnim.running)
+                root.applyReveal()
         }
     }
 
@@ -221,17 +270,17 @@ Item {
         onActivated: DiaryStore.goNext()
     }
 
-    // Arrow keys turn pages whenever the cursor is not busy editing today's
-    // page (read-only pages: always; today's page: after Escape unfocuses).
+    // Arrow keys turn pages whenever the cursor is not busy in the text --
+    // every page takes writing now, so Escape is what hands the arrows back.
     Shortcut {
         sequence: "Left"
-        enabled: !root.closing && (editor.readOnly || !editor.activeFocus)
+        enabled: !root.closing && !editor.activeFocus
         onActivated: DiaryStore.goPrevious()
     }
 
     Shortcut {
         sequence: "Right"
-        enabled: !root.closing && (editor.readOnly || !editor.activeFocus)
+        enabled: !root.closing && !editor.activeFocus
         onActivated: DiaryStore.goNext()
     }
 
@@ -273,5 +322,19 @@ Item {
             to: 0
             duration: 600
         }
+    }
+
+    function applyReveal() {
+        if (root.pendingReveal === null)
+            return
+
+        const start = root.pendingReveal[0]
+        const end = root.pendingReveal[1]
+        root.pendingReveal = null
+
+        editor.select(start, end)
+        editor.forceActiveFocus()
+        flick.contentY = Math.max(0, editor.positionToRectangle(start).y
+                                     - flick.height / 3)
     }
 }

@@ -566,3 +566,61 @@ def test_removing_a_highlight_restores_the_page(tmp_path, ui):
     assert left_over < drawn * 0.2, (
         f"{left_over} pixels still differ, underline was {drawn}"
     )
+
+
+def test_past_pages_are_writable(tmp_path, ui):
+    """Feature 3: a chapter begun yesterday still takes text today."""
+    path = _written_diary(tmp_path, "página do passado", today="2026-07-18")
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    root = ui.load(store)
+
+    store.unlock("segredo")
+    store.goPrevious()
+    _spin()
+
+    editor = _find_editor(root)
+    assert editor.property("readOnly") is False
+
+    editor.setProperty("text", "reescrito hoje")
+    assert store.currentText == "reescrito hoje"
+
+
+def test_a_chapter_title_is_drawn_taller_than_the_body(tmp_path, ui):
+    """A pixel check: the formatting can pass every property test and not show."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou naquela manha de marco")
+    _spin()
+
+    editor = _find_editor(root)
+    before = editor.property("contentHeight")
+
+    store.createChapter(5, 13)
+    _spin()
+
+    assert editor.property("contentHeight") > before
+
+
+def test_revealing_a_passage_selects_it_after_the_page_turn(tmp_path, ui):
+    path = _written_diary(tmp_path, "naquela manha de marco", today="2026-07-18")
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    root = ui.load(store)
+    store.unlock("segredo")
+
+    store.reveal("2026-07-18", 17, 22)
+    editor = _find_editor(root)
+    assert _until(lambda: editor.property("selectedText") == "marco")
+
+
+def test_revealing_on_the_page_already_shown_still_selects(tmp_path, ui):
+    """No page turn fires, so the pending reveal has to be applied directly."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("naquela manha de marco")
+    _spin()
+
+    store.reveal(store.writtenDates[0], 17, 22)
+    editor = _find_editor(root)
+    assert _until(lambda: editor.property("selectedText") == "marco")
