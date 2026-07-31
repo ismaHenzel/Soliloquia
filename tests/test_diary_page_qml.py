@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 from pixels import changed_pixels
 from PySide6.QtCore import (
+    Q_ARG,
     QCoreApplication,
     QEvent,
     QEventLoop,
@@ -147,7 +148,14 @@ def _find_shortcut(root, sequence):
     def bound_to_sequence(child):
         if "Shortcut" not in child.metaObject().className():
             return False
-        return sequence in [str(s) for s in child.property("sequences") or []]
+
+        # Shortcut exposes `sequence` and `sequences` as complementary
+        # properties: whichever form the QML used, the other reads empty.
+        bound = [str(s) for s in child.property("sequences") or []]
+        single = child.property("sequence")
+        if single is not None:
+            bound.append(str(single))
+        return sequence in bound
 
     return _find(root, bound_to_sequence)
 
@@ -189,6 +197,21 @@ def _written_diary(tmp_path, text="meu texto secreto", today=None):
     first.createPassword("segredo")
     first.setCurrentText(text)
     first.finalize()
+    return path
+
+
+def _two_day_diary_path(tmp_path):
+    """A sealed diary with a past page and today's, unlocked with "segredo"."""
+    path = tmp_path / "diary.enc"
+    first = DiaryStore(data_file=path, today="2026-07-18")
+    first.createPassword("segredo")
+    first.setCurrentText("página do passado")
+    first.finalize()
+
+    second = DiaryStore(data_file=path, today="2026-07-20")
+    second.unlock("segredo")
+    second.setCurrentText("página de hoje")
+    second.finalize()
     return path
 
 
@@ -661,3 +684,45 @@ def test_the_selection_bar_creates_a_chapter(tmp_path, ui):
     QMetaObject.invokeMethod(actions, "chapterRequested")
 
     assert store.currentChapterTitles == [[5, 13]]
+
+
+# ------------------------------------------------------------- filter panel
+
+
+def _find_filters(root):
+    return _find(root, _has_property("viewNames"))
+
+
+def test_ctrl_p_opens_and_closes_the_panel(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    filters = _find_filters(root)
+    assert filters is not None, "the filter panel was never created"
+    assert filters.property("open") is False
+
+    shortcut = _find_shortcut(root, "Ctrl+P")
+    assert shortcut is not None, "Ctrl+P is not bound"
+    QMetaObject.invokeMethod(filters, "toggle")
+
+    assert _until(lambda: filters.property("open") is True)
+    assert _until(lambda: filters.property("x") > -filters.property("width"))
+
+
+def test_the_open_panel_takes_the_arrow_keys_from_the_pages(tmp_path, ui):
+    store = DiaryStore(data_file=_two_day_diary_path(tmp_path), today="2026-07-20")
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin()
+
+    filters = _find_filters(root)
+    QMetaObject.invokeMethod(filters, "toggle")
+    _spin()
+
+    was = store.currentIndex
+    QMetaObject.invokeMethod(filters, "step", Q_ARG("QVariant", 1))
+
+    assert filters.property("view") == 1
+    assert store.currentIndex == was

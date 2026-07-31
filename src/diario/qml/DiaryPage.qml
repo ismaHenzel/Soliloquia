@@ -226,6 +226,22 @@ Item {
         }
     }
 
+    FilterScroll {
+        id: filters
+
+        anchors.verticalCenter: parent.verticalCenter
+        height: parent.height * 0.8
+        width: Math.min(parent.width * 0.44, 480)
+
+        onPicked: filters.close()
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+P"]
+        enabled: !root.closing
+        onActivated: filters.toggle()
+    }
+
     // Fade-and-slide page turn.
     SequentialAnimation {
         id: turnAnim
@@ -287,7 +303,7 @@ Item {
 
     Shortcut {
         sequence: "Ctrl+M"
-        enabled: !root.closing
+        enabled: !root.closing && !filters.open
         onActivated: {
             if (editor.selectionStart < editor.selectionEnd)
                 DiaryStore.toggleHighlight(editor.selectionStart,
@@ -299,7 +315,7 @@ Item {
         anchors.left: parent.left
         glyph: "❮"
         description: "Página anterior"
-        enabled: !root.closing && DiaryStore.currentIndex > 0
+        enabled: !root.closing && !filters.open && DiaryStore.currentIndex > 0
 
         onActivated: DiaryStore.goPrevious()
     }
@@ -308,7 +324,8 @@ Item {
         anchors.right: parent.right
         glyph: "❯"
         description: "Próxima página"
-        enabled: !root.closing && DiaryStore.currentIndex < DiaryStore.pageCount - 1
+        enabled: !root.closing && !filters.open
+                 && DiaryStore.currentIndex < DiaryStore.pageCount - 1
 
         onActivated: DiaryStore.goNext()
     }
@@ -318,19 +335,24 @@ Item {
     Shortcut {
         sequence: "Left"
         enabled: !root.closing && !editor.activeFocus
-        onActivated: DiaryStore.goPrevious()
+        onActivated: filters.open ? filters.step(-1) : DiaryStore.goPrevious()
     }
 
     Shortcut {
         sequence: "Right"
         enabled: !root.closing && !editor.activeFocus
-        onActivated: DiaryStore.goNext()
+        onActivated: filters.open ? filters.step(1) : DiaryStore.goNext()
     }
 
     Shortcut {
         sequence: "Escape"
-        enabled: editor.activeFocus
-        onActivated: root.forceActiveFocus()
+        enabled: filters.open || editor.activeFocus
+        onActivated: {
+            if (filters.open)
+                filters.close()
+            else
+                root.forceActiveFocus()
+        }
     }
 
     // Discreet save-failure toast.
