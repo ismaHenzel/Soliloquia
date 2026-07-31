@@ -1,5 +1,6 @@
 import pytest
 
+from diario import crypto
 from diario.diary_store import DiaryStore
 
 
@@ -38,8 +39,8 @@ def test_create_password_rejects_empty(store):
 def test_unlock_roundtrip(tmp_path, qapp):
     first = DiaryStore(data_file=tmp_path / "diary.enc")
     first.createPassword("segredo")
-    first._pages[0]["text"] = "hoje escrevi"
-    first._save_sync()
+    first.setTodayText("hoje escrevi")
+    first.finalize()
 
     second = DiaryStore(data_file=tmp_path / "diary.enc")
     assert second.state == "locked"
@@ -56,6 +57,68 @@ def test_unlock_wrong_password_emits_error(tmp_path, qapp):
     assert second.unlock("errada") is False
     assert errors == ["Senha incorreta"]
     assert second.state == "locked"
+
+
+def test_lock_saves_the_pending_text_before_wiping_it(tmp_path, qapp):
+    """The autosave is still armed when the scroll closes; nothing may be lost."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+    store.setTodayText("escrito e trancado")
+
+    store.lock()
+
+    reopened = DiaryStore(data_file=tmp_path / "diary.enc")
+    assert reopened.unlock("segredo") is True
+    assert reopened.currentText == "escrito e trancado"
+
+
+def test_lock_leaves_no_plaintext_behind(tmp_path, qapp):
+    """The point of locking: the pages and the key are gone from memory."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+    store.setTodayText("escrito e trancado")
+
+    store.lock()
+
+    assert store.state == "locked"
+    assert store.pageCount == 0
+    assert store.currentText == ""
+    assert store.currentDate == ""
+
+
+def test_lock_then_unlock_brings_the_diary_back(tmp_path, qapp):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+    store.setTodayText("escrito e trancado")
+    store.lock()
+
+    assert store.unlock("segredo") is True
+    assert store.currentText == "escrito e trancado"
+
+
+def test_lock_on_an_already_locked_diary_does_nothing(tmp_path, qapp):
+    DiaryStore(data_file=tmp_path / "diary.enc").createPassword("segredo")
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    before = (tmp_path / "diary.enc").read_bytes()
+
+    store.lock()
+
+    assert store.state == "locked"
+    assert (tmp_path / "diary.enc").read_bytes() == before
+
+
+def test_writing_after_lock_cannot_reach_the_file(tmp_path, qapp):
+    """No key in memory, so a stray editor echo must not overwrite the diary."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+    store.setTodayText("o texto verdadeiro")
+    store.lock()
+    sealed = (tmp_path / "diary.enc").read_bytes()
+
+    store.setTodayText("eco do editor")
+    store.saveNow()
+
+    assert (tmp_path / "diary.enc").read_bytes() == sealed
 
 
 def test_corrupted_file_refuses_overwrite(tmp_path, qapp):
@@ -76,43 +139,39 @@ def test_backup_rotation(tmp_path, qapp):
     s = DiaryStore(data_file=tmp_path / "diary.enc")
     s.createPassword("segredo")
     v1 = (tmp_path / "diary.enc").read_bytes()
-    s._pages[0]["text"] = "mais texto"
-    s._save_sync()
+    s.setTodayText("mais texto")
+    s.finalize()
     assert (tmp_path / "diary.enc.bak").read_bytes() == v1
 
 
-def test_current_date_is_formatted_in_portuguese(tmp_path, qapp, monkeypatch):
-    from diario import diary_store as mod
-    monkeypatch.setattr(mod, "_today_iso", lambda: "2026-07-20")
-    s = DiaryStore(data_file=tmp_path / "diary.enc")
+def test_current_date_is_formatted_in_portuguese(tmp_path, qapp):
+    s = DiaryStore(data_file=tmp_path / "diary.enc", today="2026-07-20")
     s.createPassword("s")
     assert s.currentDate == "20 de julho de 2026"
 
 
-def _two_day_diary(tmp_path, monkeypatch):
+def _two_day_diary(tmp_path):
     """Builds a diary with one past page ("2026-07-18") and reopens it "today"."""
-    from diario import diary_store as mod
     path = tmp_path / "diary.enc"
-    monkeypatch.setattr(mod, "_today_iso", lambda: "2026-07-18")
-    s1 = DiaryStore(data_file=path)
+    s1 = DiaryStore(data_file=path, today="2026-07-18")
     s1.createPassword("s")
     s1.setTodayText("página do passado")
     s1.finalize()
-    monkeypatch.setattr(mod, "_today_iso", lambda: "2026-07-20")
-    s2 = DiaryStore(data_file=path)
+
+    s2 = DiaryStore(data_file=path, today="2026-07-20")
     assert s2.unlock("s") is True
     return s2
 
 
-def test_today_page_is_appended_on_unlock(tmp_path, qapp, monkeypatch):
-    s = _two_day_diary(tmp_path, monkeypatch)
+def test_today_page_is_appended_on_unlock(tmp_path, qapp):
+    s = _two_day_diary(tmp_path)
     assert s.pageCount == 2
     assert s.currentIsToday is True
     assert s.currentText == ""
 
 
-def test_set_today_text_never_touches_past_pages(tmp_path, qapp, monkeypatch):
-    s = _two_day_diary(tmp_path, monkeypatch)
+def test_set_today_text_never_touches_past_pages(tmp_path, qapp):
+    s = _two_day_diary(tmp_path)
     s.setTodayText("página de hoje")
     s.goPrevious()
     assert s.currentText == "página do passado"
@@ -121,8 +180,8 @@ def test_set_today_text_never_touches_past_pages(tmp_path, qapp, monkeypatch):
     assert s.currentText == "página de hoje"
 
 
-def test_navigation_stops_at_bounds(tmp_path, qapp, monkeypatch):
-    s = _two_day_diary(tmp_path, monkeypatch)
+def test_navigation_stops_at_bounds(tmp_path, qapp):
+    s = _two_day_diary(tmp_path)
     assert s.currentIndex == 1
     s.goNext()
     assert s.currentIndex == 1
@@ -148,8 +207,8 @@ def test_toggle_highlight_ignores_empty_selection(store):
     assert store.currentHighlights == []
 
 
-def test_highlights_allowed_on_past_pages(tmp_path, qapp, monkeypatch):
-    s = _two_day_diary(tmp_path, monkeypatch)
+def test_highlights_allowed_on_past_pages(tmp_path, qapp):
+    s = _two_day_diary(tmp_path)
     s.goPrevious()
     s.toggleHighlight(0, 6)
     assert s.currentHighlights == [[0, 6]]
@@ -173,3 +232,41 @@ def test_finalize_persists_everything(tmp_path, qapp):
     assert s2.unlock("s") is True
     assert s2.currentText == "texto final"
     assert s2.currentHighlights == [[0, 5]]
+
+
+def test_saving_after_finalize_is_a_no_op(store):
+    """The executor is shut down by then; submitting to it used to raise."""
+    store.createPassword("s")
+    store.finalize()
+
+    store.setTodayText("escrito depois do fim")
+    store.saveNow()  # must not raise "cannot schedule new futures after shutdown"
+
+
+def test_a_damaged_payload_is_reported_not_raised(tmp_path, qapp):
+    """Right password, unreadable contents: the file is corrupt, not the key."""
+    path = tmp_path / "diary.enc"
+    salt = crypto.generate_salt()
+    key = crypto.derive_key("s", salt)
+    path.write_bytes(crypto.encrypt(key, salt, b"{}"))  # decrypts, but has no pages
+
+    s = DiaryStore(data_file=path)
+    errors = []
+    s.errorOccurred.connect(errors.append)
+
+    assert s.unlock("s") is False
+    assert "corrompido" in errors[0]
+
+
+def test_a_damaged_payload_refuses_to_overwrite_the_file(tmp_path, qapp):
+    path = tmp_path / "diary.enc"
+    salt = crypto.generate_salt()
+    key = crypto.derive_key("s", salt)
+    path.write_bytes(crypto.encrypt(key, salt, b"nao sou json"))
+    before = path.read_bytes()
+
+    s = DiaryStore(data_file=path)
+    s.unlock("s")
+    s.finalize()
+
+    assert path.read_bytes() == before
