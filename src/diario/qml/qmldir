@@ -4,5 +4,6 @@ Roller 1.0 Roller.qml
 RollerGrip 1.0 RollerGrip.qml
 InkField 1.0 InkField.qml
 EdgeZone 1.0 EdgeZone.qml
+SelectionActions 1.0 SelectionActions.qml
 DiaryPage 1.0 DiaryPage.qml
 PasswordScroll 1.0 PasswordScroll.qml

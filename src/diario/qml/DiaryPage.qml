@@ -174,10 +174,53 @@ Item {
                         baseSize: root.fontSize
                     }
 
+                    // One item, because one is all the page has to offer here.
+                    Menu {
+                        id: pageMenu
+
+                        MenuItem {
+                            text: "Finalizar Capítulo"
+                            enabled: DiaryStore.canFinishChapter(editor.cursorPosition)
+
+                            onTriggered: DiaryStore.finishChapter(editor.cursorPosition)
+                        }
+                    }
+
+                    TapHandler {
+                        acceptedButtons: Qt.RightButton
+
+                        onTapped: (event) => {
+                            editor.cursorPosition = editor.positionAt(event.position.x,
+                                                                      event.position.y)
+                            pageMenu.popup()
+                        }
+                    }
+
                     function showStoreText() {
                         editor.syncedText = DiaryStore.currentText
                         editor.text = editor.syncedText
                     }
+                }
+
+                // Follows the end of the selection, kept inside the visible
+                // strip so a selection near the bottom does not push it out.
+                SelectionActions {
+                    id: actions
+
+                    readonly property rect caret: editor.positionToRectangle(
+                                                      editor.selectionEnd)
+
+                    visible: !root.closing
+                             && editor.selectionStart < editor.selectionEnd
+                    x: Math.max(0, Math.min(flick.width - actions.width,
+                                            actions.caret.x - actions.width / 2))
+                    y: Math.min(actions.caret.y + actions.caret.height + 6,
+                                flick.contentY + flick.height - actions.height)
+
+                    onMarkRequested: DiaryStore.toggleHighlight(
+                                         editor.selectionStart, editor.selectionEnd)
+                    onChapterRequested: DiaryStore.createChapter(
+                                            editor.selectionStart, editor.selectionEnd)
                 }
             }
         }

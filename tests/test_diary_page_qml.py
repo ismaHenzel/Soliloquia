@@ -624,3 +624,40 @@ def test_revealing_on_the_page_already_shown_still_selects(tmp_path, ui):
     store.reveal(store.writtenDates[0], 17, 22)
     editor = _find_editor(root)
     assert _until(lambda: editor.property("selectedText") == "marco")
+
+
+def _find_selection_actions(root):
+    return _find(
+        root,
+        lambda child: "SelectionActions" in child.metaObject().className(),
+    )
+
+
+def test_the_selection_bar_appears_only_with_a_selection(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    _spin()
+
+    editor = _find_editor(root)
+    actions = _find_selection_actions(root)
+    assert actions is not None, "the selection bar was never created"
+    assert actions.property("visible") is False
+
+    editor.select(5, 13)
+    assert _until(lambda: actions.property("visible") is True)
+
+
+def test_the_selection_bar_creates_a_chapter(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    _spin()
+
+    _find_editor(root).select(5, 13)
+    actions = _find_selection_actions(root)
+    QMetaObject.invokeMethod(actions, "chapterRequested")
+
+    assert store.currentChapterTitles == [[5, 13]]
