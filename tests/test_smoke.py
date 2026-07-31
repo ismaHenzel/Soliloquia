@@ -1,5 +1,26 @@
-import diario
+"""The package imports at all.
+
+Worth its own test because the @QmlElement decorators run at import time: a
+broken import here means the `Diario` QML module comes up empty and every
+screen fails to load, which is exactly the failure PyInstaller builds hit.
+"""
 
 
-def test_package_imports():
-    assert diario.__doc__
+def test_the_qml_facing_types_import(qapp):
+    from diario.diary_store import DiaryStore
+    from diario.highlight_marker import HighlightMarker
+    from diario.preferences import Preferences
+
+    assert all((DiaryStore, HighlightMarker, Preferences))
+
+
+def test_the_module_identity_is_declared_in_one_place():
+    from diario import diary_store, highlight_marker, preferences, qmlmodule
+
+    modules = (diary_store, highlight_marker, preferences)
+
+    assert all(m.QML_IMPORT_NAME == qmlmodule.QML_IMPORT_NAME for m in modules)
+    assert all(
+        m.QML_IMPORT_MAJOR_VERSION == qmlmodule.QML_IMPORT_MAJOR_VERSION
+        for m in modules
+    )

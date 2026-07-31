@@ -8,16 +8,32 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 
 - Na primeira execução, crie a senha do diário. **Não há recuperação:**
   se esquecer a senha, o diário está perdido para sempre.
-- O app sempre abre na página de hoje — a única editável.
+- O app abre na página de hoje. **Todas as páginas são editáveis:** um capítulo
+  começado ontem ainda recebe texto hoje, na página de ontem.
 - **Navegação:** clique nas bordas esquerda/direita da janela, ou use as
   setas ← → (na página de hoje, pressione `Esc` antes, para soltar o cursor
   do texto).
+  Depois de clicar dentro do texto, pressione `Esc` antes de usar as setas.
 - **Destaques:** selecione um trecho e pressione `Ctrl+M` para aplicar ou
   remover um sublinhado ondulado. Funciona também em páginas passadas.
+- **Capítulos:** selecione um trecho e escolha "Criar Capítulo" na barra que
+  aparece embaixo dele. O trecho vira o título — maior, com uma régua sépia — e
+  o texto seguinte pertence a ele até o próximo capítulo ou até você usar
+  "Finalizar Capítulo" no botão direito. O nome do capítulo é o próprio texto:
+  corrigir o título o renomeia em toda parte.
+- **Busca (`Ctrl+P`):** um pergaminho sai da lateral esquerda com três vistas —
+  um calendário (clique num dia escrito para ir até ele), uma busca por palavra
+  (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
+  `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
+- **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
+  (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
+  aberturas.
 - O texto é salvo automaticamente (sempre criptografado) enquanto você
   escreve e ao fechar. O arquivo fica em
   `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
   segurança `.bak` da gravação anterior.
+- Na mesma pasta fica `preferences.json`, com o tamanho da letra. É o único
+  arquivo em texto puro: não guarda nada do que você escreve.
 
 ## Desenvolvimento
 
@@ -25,7 +41,27 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 uv sync --all-groups   # instala dependências
 uv run diario          # roda o app
 uv run pytest          # roda os testes
+uv run ruff format .   # formata o Python
+uv run ruff check .    # lint
 ```
+
+### Verificação do QML
+
+`DiaryStore`, `Preferences` e `HighlightMarker` chegam ao QML como o módulo
+`Diario`, mas eles só existem quando o Python importa os decoradores
+`@QmlElement`. O qmllint lê arquivos, não um interpretador rodando, então ele
+precisa de uma descrição dos tipos em disco:
+
+```bash
+uv run python tools/gen_qmltypes.py   # regenera tools/qmltypes/Diario/
+uv run pyside6-qmllint -I tools/qmltypes -I src/diario/qml src/diario/qml/*.qml
+```
+
+Rode o gerador sempre que mudar uma `Property`, `Signal` ou `Slot` exposta ao
+QML — senão o qmllint checa o QML contra uma API desatualizada.
+
+O `qmllint` do sistema (`/usr/bin/qmllint`) pode ser o do Qt 5, que só confere
+sintaxe e passa em tudo. Use o `pyside6-qmllint` do venv.
 
 ## Empacotamento
 

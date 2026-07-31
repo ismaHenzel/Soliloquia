@@ -6,8 +6,8 @@ from diario import crypto
 def test_encrypt_decrypt_roundtrip():
     salt = crypto.generate_salt()
     key = crypto.derive_key("segredo", salt)
-    blob = crypto.encrypt(key, salt, "querido diário".encode("utf-8"))
-    assert crypto.decrypt(key, blob) == "querido diário".encode("utf-8")
+    blob = crypto.encrypt(key, salt, "querido diário".encode())
+    assert crypto.decrypt(key, blob) == "querido diário".encode()
 
 
 def test_blob_starts_with_magic_and_version():
@@ -42,17 +42,17 @@ def test_tampered_blob_raises():
 
 
 def test_bad_magic_raises():
-    with pytest.raises(crypto.InvalidFileFormat):
+    with pytest.raises(crypto.InvalidFileFormatError):
         crypto.decrypt(b"k" * 32, b"NOPE" + b"\x00" * 60)
 
 
 def test_unsupported_version_raises():
-    with pytest.raises(crypto.InvalidFileFormat):
+    with pytest.raises(crypto.InvalidFileFormatError):
         crypto.decrypt(b"k" * 32, b"DIAR" + (99).to_bytes(2, "big") + b"\x00" * 60)
 
 
 def test_truncated_blob_raises():
-    with pytest.raises(crypto.InvalidFileFormat):
+    with pytest.raises(crypto.InvalidFileFormatError):
         crypto.extract_salt(b"DIAR\x00\x01curto")
 
 

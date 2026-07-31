@@ -1,69 +1,152 @@
-"""DiaryStore: the single backend object exposed to QML."""
+"""DiaryStore: the single backend object exposed to QML.
+
+The pure core -- `Page`, `load_pages`, `toggle_range`, `blank_page` and
+`format_date_pt` -- moved to `page.py` so chapters, search and edit tests can
+import it without PySide6. This module is what is left: `DiaryStore` wiring
+that pure core to signals, a debounce timer and a file.
+"""
+
 from __future__ import annotations
 
-import datetime
 import json
 import os
 import shutil
 import tempfile
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
+from typing import Final, Literal, NamedTuple
 
-from PySide6.QtCore import (Property, QObject, QStandardPaths, QTimer, Signal,
-                            Slot)
+from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Slot
+from PySide6.QtQml import QmlElement, QmlSingleton
 
-from . import crypto
+from diario import crypto
+from diario.chapters import chapters_of, close_chapter, open_chapter, unclosed_at
+from diario.edits import edit_span, shift_chapters, shift_ranges
+from diario.page import (
+    DiaryFormatError,
+    Page,
+    blank_page,
+    format_date_pt,
+    load_pages,
+    today_iso,
+    toggle_range,
+)
+from diario.qmlmodule import (
+    QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
+    QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
+    provided,
+)
+from diario.search import (
+    DEFAULT_LIMIT,
+    filter_chapters,
+    find_occurrences,
+    written_dates,
+)
 
-STATE_FIRST_RUN = "first_run"
-STATE_LOCKED = "locked"
-STATE_UNLOCKED = "unlocked"
+StateName = Literal["first_run", "locked", "unlocked"]
 
-AUTOSAVE_DEBOUNCE_MS = 2000
+STATE_FIRST_RUN: Final[StateName] = "first_run"
+STATE_LOCKED: Final[StateName] = "locked"
+STATE_UNLOCKED: Final[StateName] = "unlocked"
 
-_MONTHS_PT = [
-    "janeiro", "fevereiro", "março", "abril", "maio", "junho",
-    "julho", "agosto", "setembro", "outubro", "novembro", "dezembro",
-]
+AUTOSAVE_DEBOUNCE_MS: Final = 2000
 
-CORRUPTED_MESSAGE = (
+CORRUPTED_MESSAGE: Final = (
     "O arquivo do diário está corrompido e não será sobrescrito. "
     "Restaure a cópia diary.enc.bak (na mesma pasta) e abra novamente."
 )
 
 
-def _today_iso() -> str:
-    return datetime.date.today().isoformat()
+class _Sealed(NamedTuple):
+    """The key material a save needs, kept together so neither half goes missing."""
+
+    key: bytes
+    salt: bytes
+
+
+# ------------------------------------------------------------------- files
 
 
 def default_data_file() -> Path:
     base = QStandardPaths.writableLocation(
-        QStandardPaths.StandardLocation.AppDataLocation)
+        QStandardPaths.StandardLocation.AppDataLocation
+    )
     return Path(base) / "diary.enc"
 
 
+def _rotate_backup(path: Path) -> None:
+    """Keep the previous good file as `<name>.bak` before it is overwritten."""
+
+    if path.exists():
+        shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
+
+
+def _atomic_write(path: Path, blob: bytes) -> None:
+    """Replace `path` with `blob`, leaving the old contents intact on failure."""
+
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, name = tempfile.mkstemp(dir=path.parent, prefix=".diary-", suffix=".tmp")
+    tmp = Path(name)
+
+    try:
+        with os.fdopen(fd, "wb") as handle:
+            handle.write(blob)
+            handle.flush()
+            os.fsync(handle.fileno())
+        tmp.replace(path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
+# ------------------------------------------------------------ the QML edge
+
+
+@QmlElement
+@QmlSingleton
 class DiaryStore(QObject):
+    _qml_instance: DiaryStore | None = None
+
     stateChanged = Signal()
     pageCountChanged = Signal()
     currentPageChanged = Signal()
     highlightsChanged = Signal()
+    chaptersChanged = Signal()
+    revealRequested = Signal(int, int)
     errorOccurred = Signal(str)
     saveFailed = Signal(str)
 
-    def __init__(self, data_file: Path | None = None, parent=None):
+    def __init__(
+        self,
+        data_file: Path | None = None,
+        *,
+        today: str | None = None,
+        parent: QObject | None = None,
+    ) -> None:
         super().__init__(parent)
-        self._data_file = Path(data_file) if data_file is not None else default_data_file()
-        self._pages: list[dict] = []  # [{"date", "text", "highlights"}], sorted by date
+        self._data_file = (
+            Path(data_file) if data_file is not None else default_data_file()
+        )
+        self._today = today or today_iso()
+
+        self._pages: list[Page] = []
         self._index = 0
-        self._key: bytes | None = None
-        self._salt: bytes | None = None
-        self._today = _today_iso()
+        self._sealed: _Sealed | None = None
         self._corrupted = False
-        self._state = STATE_LOCKED if self._data_file.exists() else STATE_FIRST_RUN
+        self._closed = False
+        self._state: StateName = (
+            STATE_LOCKED if self._data_file.exists() else STATE_FIRST_RUN
+        )
+
         self._executor = ThreadPoolExecutor(max_workers=1)
         self._autosave = QTimer(self)
         self._autosave.setSingleShot(True)
         self._autosave.setInterval(AUTOSAVE_DEBOUNCE_MS)
         self._autosave.timeout.connect(self.saveNow)
+
+    @staticmethod
+    def create(_engine) -> DiaryStore:
+        """Hands QML the store `main()` or a test configured. See `provided`."""
+        return provided(DiaryStore)
 
     # ------------------------------------------------------- properties
     @Property(str, notify=stateChanged)
@@ -82,8 +165,7 @@ class DiaryStore(QObject):
     def currentDate(self) -> str:
         if not self._pages:
             return ""
-        d = datetime.date.fromisoformat(self._pages[self._index]["date"])
-        return f"{d.day} de {_MONTHS_PT[d.month - 1]} de {d.year}"
+        return format_date_pt(self._pages[self._index]["date"])
 
     @Property(str, notify=currentPageChanged)
     def currentText(self) -> str:
@@ -94,10 +176,25 @@ class DiaryStore(QObject):
         return bool(self._pages) and self._pages[self._index]["date"] == self._today
 
     @Property("QVariantList", notify=highlightsChanged)
-    def currentHighlights(self) -> list:
+    def currentHighlights(self) -> list[list[int]]:
         if not self._pages:
             return []
         return [list(h) for h in self._pages[self._index]["highlights"]]
+
+    @Property("QVariantList", notify=chaptersChanged)
+    def currentChapterTitles(self) -> list[list[int]]:
+        """The title spans on this page, for the formatter and the sepia rule."""
+        if not self._pages:
+            return []
+        return [[c["start"], c["end"]] for c in self._pages[self._index]["chapters"]]
+
+    @Property("QVariantList", notify=pageCountChanged)
+    def writtenDates(self) -> list[str]:
+        return written_dates(self._pages)
+
+    @Property(int, constant=True)
+    def searchLimit(self) -> int:
+        return DEFAULT_LIMIT
 
     # ------------------------------------------------ password lifecycle
     @Slot(str, result=bool)
@@ -105,15 +202,16 @@ class DiaryStore(QObject):
         if not password:
             self.errorOccurred.emit("A senha não pode ser vazia")
             return False
-        self._salt = crypto.generate_salt()
-        self._key = crypto.derive_key(password, self._salt)
-        self._pages = [{"date": self._today, "text": "", "highlights": []}]
+
+        salt = crypto.generate_salt()
+        self._sealed = _Sealed(crypto.derive_key(password, salt), salt)
+        self._pages = [blank_page(self._today)]
         self._index = 0
+
         self._save_sync()
         self._set_state(STATE_UNLOCKED)
-        self.pageCountChanged.emit()
-        self.currentPageChanged.emit()
-        self.highlightsChanged.emit()
+        self._announce_reload()
+
         return True
 
     @Slot(str, result=bool)
@@ -122,8 +220,8 @@ class DiaryStore(QObject):
             blob = self._data_file.read_bytes()
             salt = crypto.extract_salt(blob)
             key = crypto.derive_key(password, salt)
-            plaintext = crypto.decrypt(key, blob)
-        except crypto.InvalidFileFormat:
+            pages = load_pages(crypto.decrypt(key, blob), self._today)
+        except (crypto.InvalidFileFormatError, DiaryFormatError):
             self._corrupted = True
             self.errorOccurred.emit(CORRUPTED_MESSAGE)
             return False
@@ -133,46 +231,105 @@ class DiaryStore(QObject):
         except OSError as exc:
             self.errorOccurred.emit(f"Não foi possível ler o diário: {exc}")
             return False
-        data = json.loads(plaintext.decode("utf-8"))
-        self._pages = sorted(data["pages"], key=lambda p: p["date"])
-        for page in self._pages:
-            page.setdefault("highlights", [])
-        self._key, self._salt = key, salt
-        if not self._pages or self._pages[-1]["date"] != self._today:
-            self._pages.append(
-                {"date": self._today, "text": "", "highlights": []})
-        self._index = len(self._pages) - 1
+
+        self._sealed = _Sealed(key, salt)
+        self._pages = pages
+        self._index = len(pages) - 1
+
         self._set_state(STATE_UNLOCKED)
-        self.pageCountChanged.emit()
-        self.currentPageChanged.emit()
-        self.highlightsChanged.emit()
+        self._announce_reload()
+
         return True
+
+    @Slot()
+    def lock(self) -> None:
+        """Save, then put the diary away: no key and no pages left in memory.
+
+        Order matters. `_can_save` only allows a write while unlocked, so the
+        save has to happen before the state changes -- and the wipe after it,
+        since keeping the plaintext in RAM would make locking cosmetic. A write
+        already in flight is unharmed: it carries its own copy of both.
+        """
+        if self._state != STATE_UNLOCKED:
+            return
+
+        self._autosave.stop()
+        if self._can_save():
+            self._save_sync()
+
+        self._sealed = None
+        self._pages = []
+        self._index = 0
+
+        self._set_state(STATE_LOCKED)
+        self._announce_reload()
 
     # ------------------------------------------- writing and highlights
     @Slot(str)
-    def setTodayText(self, text: str) -> None:
+    def setCurrentText(self, text: str) -> None:
+        """Write `text` into whichever page is on screen.
+
+        Every page is writable: a chapter begun yesterday still takes text
+        today, on yesterday's page. The marks are carried across the edit
+        first -- writing into the middle of a page moves everything after the
+        caret, and a highlight that stayed put would land on other words.
+        """
         if not self._pages:
             return
-        page = self._pages[-1]
-        if page["date"] != self._today or page["text"] == text:
+
+        page = self._pages[self._index]
+        if page["text"] == text:
             return
+
+        at, removed, inserted = edit_span(page["text"], text)
+        page["highlights"] = shift_ranges(page["highlights"], at, removed, inserted)
+        page["chapters"] = shift_chapters(page["chapters"], at, removed, inserted)
         page["text"] = text
+
+        self.highlightsChanged.emit()
+        self.chaptersChanged.emit()
         self._autosave.start()
 
     @Slot(int, int)
     def toggleHighlight(self, start: int, end: int) -> None:
         if start >= end or not self._pages:
             return
+
         page = self._pages[self._index]
-        overlapping = [
-            h for h in page["highlights"] if h[0] < end and h[1] > start]
-        if overlapping:
-            page["highlights"] = [
-                h for h in page["highlights"] if h not in overlapping]
-        else:
-            page["highlights"] = sorted(page["highlights"] + [[start, end]])
+        page["highlights"] = toggle_range(page["highlights"], start, end)
+
         self.highlightsChanged.emit()
         self._autosave.start()
+
+    @Slot(int, int)
+    def createChapter(self, start: int, end: int) -> None:
+        if start >= end or not self._pages:
+            return
+
+        page = self._pages[self._index]
+        page["chapters"] = open_chapter(page, start, end)
+
+        self.chaptersChanged.emit()
+        self._autosave.start()
+
+    @Slot(int)
+    def finishChapter(self, at: int) -> None:
+        if not self._pages:
+            return
+
+        page = self._pages[self._index]
+        page["chapters"] = close_chapter(page, at)
+
+        self.chaptersChanged.emit()
+        self._autosave.start()
+
+    @Slot(int, result=bool)
+    def canFinishChapter(self, at: int) -> bool:
+        """Whether the context menu's one item should be offered at `at`."""
+        if not self._pages:
+            return False
+
+        return unclosed_at(self._pages[self._index], at) is not None
 
     # --------------------------------------------------------- navigation
     @Slot()
@@ -181,6 +338,7 @@ class DiaryStore(QObject):
             self._index -= 1
             self.currentPageChanged.emit()
             self.highlightsChanged.emit()
+            self.chaptersChanged.emit()
 
     @Slot()
     def goNext(self) -> None:
@@ -188,53 +346,128 @@ class DiaryStore(QObject):
             self._index += 1
             self.currentPageChanged.emit()
             self.highlightsChanged.emit()
+            self.chaptersChanged.emit()
+
+    @Slot(str, result=bool)
+    def goToDate(self, date: str) -> bool:
+        """Jump to `date`'s page. False when no page was ever written that day."""
+        index = next(
+            (i for i, page in enumerate(self._pages) if page["date"] == date), None
+        )
+        if index is None:
+            return False
+
+        if index != self._index:
+            self._index = index
+            self.currentPageChanged.emit()
+            self.highlightsChanged.emit()
+            self.chaptersChanged.emit()
+
+        return True
+
+    @Slot(str, result="QVariantList")
+    def findText(self, query: str) -> list[dict[str, object]]:
+        """Every place `query` appears, as records QML can bind to directly."""
+        return [
+            occurrence._asdict() for occurrence in find_occurrences(self._pages, query)
+        ]
+
+    @Slot(str, result="QVariantList")
+    def listChapters(self, query: str) -> list[dict[str, object]]:
+        matched = filter_chapters(chapters_of(self._pages), query)
+
+        return [
+            {
+                "date": ref.date,
+                "dateLabel": format_date_pt(ref.date),
+                "title": ref.title,
+                "start": ref.start,
+                "end": ref.end,
+            }
+            for ref in matched
+        ]
+
+    @Slot(str, int, int)
+    def reveal(self, date: str, start: int, end: int) -> None:
+        """Go to `date` and ask the page to show [start, end).
+
+        The order is the point: `goToDate` fires `currentPageChanged`, whose
+        first 100ms fade out the *old* text. Asking for the passage before
+        that would scroll a page that is about to be replaced.
+        """
+        if self.goToDate(date):
+            self.revealRequested.emit(start, end)
 
     # -------------------------------------------------------- persistence
     @Slot()
     def saveNow(self) -> None:
-        """Serialize on the caller thread (cheap snapshot), encrypt+write on the worker."""
-        if self._state != STATE_UNLOCKED or self._corrupted:
+        """Serialize here (a cheap snapshot); encrypt and write on the worker."""
+        if not self._can_save():
             return
-        payload = json.dumps(
-            {"pages": self._pages}, ensure_ascii=False).encode("utf-8")
-        self._executor.submit(
-            self._write_encrypted, self._key, self._salt, payload)
+
+        write = self._executor.submit(
+            self._write_encrypted, self._sealed, self._payload()
+        )
+        write.add_done_callback(self._report_unexpected_failure)
 
     @Slot()
     def finalize(self) -> None:
         """Final synchronous save; connected to QGuiApplication.aboutToQuit."""
         self._autosave.stop()
         self._executor.shutdown(wait=True)
-        if self._state == STATE_UNLOCKED and not self._corrupted:
+
+        if self._can_save():
             self._save_sync()
 
-    def _save_sync(self) -> None:
-        payload = json.dumps(
-            {"pages": self._pages}, ensure_ascii=False).encode("utf-8")
-        self._write_encrypted(self._key, self._salt, payload)
+        # The executor is gone from here on. A late autosave timeout or a QML
+        # call would otherwise reach `submit` and raise out of a slot.
+        self._closed = True
 
-    def _write_encrypted(self, key: bytes, salt: bytes, payload: bytes) -> None:
+    # ------------------------------------------------------------- internals
+    def _can_save(self) -> bool:
+        """Whether a save may run at all: unlocked, intact and still open."""
+        return (
+            self._state == STATE_UNLOCKED
+            and not self._corrupted
+            and not self._closed
+            and self._sealed is not None
+        )
+
+    def _payload(self) -> bytes:
+        """Snapshot every page as UTF-8 JSON, ready to be sealed."""
+        return json.dumps({"pages": self._pages}, ensure_ascii=False).encode("utf-8")
+
+    def _save_sync(self) -> None:
+        """Encrypt and write on the calling thread, for setup and shutdown."""
+        if self._sealed is None:
+            return
+        self._write_encrypted(self._sealed, self._payload())
+
+    def _write_encrypted(self, sealed: _Sealed, payload: bytes) -> None:
+        """Seal `payload` and put it on disk, keeping the previous file as .bak."""
         try:
-            blob = crypto.encrypt(key, salt, payload)
-            path = self._data_file
-            path.parent.mkdir(parents=True, exist_ok=True)
-            fd, tmp = tempfile.mkstemp(
-                dir=path.parent, prefix=".diary-", suffix=".tmp")
-            try:
-                with os.fdopen(fd, "wb") as f:
-                    f.write(blob)
-                    f.flush()
-                    os.fsync(f.fileno())
-                if path.exists():
-                    shutil.copy2(path, Path(str(path) + ".bak"))
-                os.replace(tmp, path)
-            finally:
-                if os.path.exists(tmp):
-                    os.unlink(tmp)
-        except Exception as exc:  # never let the writer thread die silently
+            blob = crypto.encrypt(sealed.key, sealed.salt, payload)
+            _rotate_backup(self._data_file)
+            _atomic_write(self._data_file, blob)
+        except OSError as exc:
+            # A full, read-only or vanished disk: the one failure the reader can
+            # actually act on, and the only one worth interrupting them for.
             self.saveFailed.emit(f"Falha ao salvar o diário: {exc}")
 
-    def _set_state(self, state: str) -> None:
+    def _report_unexpected_failure(self, write: Future) -> None:
+        """Surface a worker-thread crash the Future would otherwise swallow."""
+        exc = write.exception()
+        if exc is not None:
+            self.saveFailed.emit(f"Falha ao salvar o diário: {exc}")
+
+    def _announce_reload(self) -> None:
+        """Tell QML that a whole new set of pages is live."""
+        self.pageCountChanged.emit()
+        self.currentPageChanged.emit()
+        self.highlightsChanged.emit()
+        self.chaptersChanged.emit()
+
+    def _set_state(self, state: StateName) -> None:
         if self._state != state:
             self._state = state
             self.stateChanged.emit()

@@ -30,29 +30,32 @@ float fbm(vec2 p) {
     return v;
 }
 
+// Flat woodblock-print paper: even tone, no modelled light. The only
+// shading left is enough grain to read as paper rather than as a plain
+// rectangle -- depth cues (vignette, gradients) belong to the 3D look
+// this deliberately avoids.
 void main() {
     vec2 uv = qt_TexCoord0;
 
     // Wobbly torn side edges.
     float wobble = 0.012 * sin(uv.y * 40.0 + fbm(vec2(uv.y * 6.0, 0.0)) * 8.0);
-    if (uv.x < 0.015 + wobble || uv.x > 0.985 + wobble) {
+    float leftEdge = 0.015 + wobble;
+    float rightEdge = 0.985 + wobble;
+    if (uv.x < leftEdge || uv.x > rightEdge) {
         fragColor = vec4(0.0);
         return;
     }
 
-    vec3 light = vec3(0.788, 0.663, 0.420);  // #c9a96b
-    vec3 dark = vec3(0.722, 0.580, 0.353);   // #b8945a
+    vec3 paper = vec3(0.847, 0.757, 0.573);  // #d8c192
+    vec3 ink = vec3(0.227, 0.141, 0.094);    // #3a2418
 
     float grain = fbm(uv * vec2(90.0, 60.0));   // paper fiber
-    float stains = fbm(uv * 3.5);               // large-scale aging
-    vec3 col = mix(light, dark, stains * 0.9);
-    col -= 0.06 * grain;
+    float stains = fbm(uv * 3.0);               // large-scale aging
+    vec3 col = paper - 0.045 * grain - 0.055 * stains;
 
-    float blotch = smoothstep(0.55, 0.75, fbm(uv * 5.0 + 13.7));
-    col = mix(col, dark * 0.82, blotch * 0.35);
-
-    float d = distance(uv, vec2(0.5));
-    col *= 1.0 - 0.35 * smoothstep(0.25, 0.75, d);
+    // Printed outline hugging the torn edge, drawn flat like a carved line.
+    float edge = min(uv.x - leftEdge, rightEdge - uv.x);
+    col = mix(col, ink, (1.0 - smoothstep(0.0, 0.005, edge)) * 0.5);
 
     fragColor = vec4(col, 1.0) * qt_Opacity;
 }

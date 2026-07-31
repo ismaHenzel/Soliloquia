@@ -2,6 +2,7 @@
 
 Blob layout: MAGIC(4) | VERSION(2, big-endian) | salt(16) | nonce(12) | ciphertext+tag.
 """
+
 from __future__ import annotations
 
 import os
@@ -26,7 +27,7 @@ SCRYPT_P = 1
 _HEADER = struct.Struct(">4sH")
 
 
-class InvalidFileFormat(Exception):
+class InvalidFileFormatError(Exception):
     """The blob is not a diary file (bad magic/version or truncated)."""
 
 
@@ -51,14 +52,14 @@ def encrypt(key: bytes, salt: bytes, plaintext: bytes) -> bytes:
 
 def extract_salt(blob: bytes) -> bytes:
     _validate_header(blob)
-    return blob[_HEADER.size:_HEADER.size + SALT_SIZE]
+    return blob[_HEADER.size : _HEADER.size + SALT_SIZE]
 
 
 def decrypt(key: bytes, blob: bytes) -> bytes:
     _validate_header(blob)
     offset = _HEADER.size + SALT_SIZE
-    nonce = blob[offset:offset + NONCE_SIZE]
-    ciphertext = blob[offset + NONCE_SIZE:]
+    nonce = blob[offset : offset + NONCE_SIZE]
+    ciphertext = blob[offset + NONCE_SIZE :]
     try:
         return AESGCM(key).decrypt(nonce, ciphertext, None)
     except InvalidTag as exc:
@@ -67,9 +68,9 @@ def decrypt(key: bytes, blob: bytes) -> bytes:
 
 def _validate_header(blob: bytes) -> None:
     if len(blob) < _HEADER.size + SALT_SIZE + NONCE_SIZE + GCM_TAG_SIZE:
-        raise InvalidFileFormat("file too short")
+        raise InvalidFileFormatError("file too short")
     magic, version = _HEADER.unpack_from(blob)
     if magic != MAGIC:
-        raise InvalidFileFormat("bad magic")
+        raise InvalidFileFormatError("bad magic")
     if version != VERSION:
-        raise InvalidFileFormat(f"unsupported version {version}")
+        raise InvalidFileFormatError(f"unsupported version {version}")
