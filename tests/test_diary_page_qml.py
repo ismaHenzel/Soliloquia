@@ -10,6 +10,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+import shiboken6
 from pixels import changed_pixels
 from PySide6.QtCore import (
     Q_ARG,
@@ -17,6 +18,7 @@ from PySide6.QtCore import (
     QEvent,
     QEventLoop,
     QMetaObject,
+    QObject,
     QTimer,
     QUrl,
 )
@@ -82,8 +84,25 @@ def ui(qapp):
 
 
 def _find(root, matches):
-    """The first object in the QML tree `matches` accepts, or None."""
-    return next((child for child in root.findChildren(object) if matches(child)), None)
+    """The first object in the QML tree `matches` accepts, or None.
+
+    `QObject`, not `object`. Sweeping with `object` asks PySide for every
+    child whatever its type, which wraps things that are not QObjects at all
+    -- a bare QMetaObject among them -- and leaves those wrappers behind in
+    shiboken's address-to-wrapper map. A later engine allocated on the same
+    freed memory was then handed one of them, which is how `rootObjects()[0]`
+    could come back as a QMetaObject a dozen tests afterwards. Filtering by
+    QObject never creates them. `isValid` covers the rest: a child whose C++
+    half died mid-sweep raises from inside shiboken rather than returning.
+    """
+    return next(
+        (
+            child
+            for child in root.findChildren(QObject)
+            if shiboken6.isValid(child) and matches(child)
+        ),
+        None,
+    )
 
 
 def _has_property(name):
@@ -127,7 +146,7 @@ def _find_paper(root):
 def _rollers(parchment):
     """The scroll's two rolled ends, top one first."""
     return sorted(
-        (c for c in parchment.findChildren(object) if _has_property("alongY")(c)),
+        (c for c in parchment.findChildren(QObject) if _has_property("alongY")(c)),
         key=lambda roller: roller.property("y"),
     )
 
@@ -137,7 +156,7 @@ def _grips(parchment):
     return sorted(
         (
             c
-            for c in parchment.findChildren(object)
+            for c in parchment.findChildren(QObject)
             if "RollerGrip" in c.metaObject().className()
         ),
         key=lambda grip: (grip.property("y"), grip.property("x")),
@@ -164,7 +183,7 @@ def _find_edge_zones(root):
     """The two page-turn chevrons, keyed by the glyph they show."""
     return {
         zone.property("glyph"): zone
-        for zone in root.findChildren(object)
+        for zone in root.findChildren(QObject)
         if _has_property("glyph")(zone)
     }
 
