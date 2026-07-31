@@ -8,12 +8,23 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 
 - Na primeira execução, crie a senha do diário. **Não há recuperação:**
   se esquecer a senha, o diário está perdido para sempre.
-- O app sempre abre na página de hoje — a única editável.
+- O app abre na página de hoje. **Todas as páginas são editáveis:** um capítulo
+  começado ontem ainda recebe texto hoje, na página de ontem.
 - **Navegação:** clique nas bordas esquerda/direita da janela, ou use as
   setas ← → (na página de hoje, pressione `Esc` antes, para soltar o cursor
   do texto).
+  Depois de clicar dentro do texto, pressione `Esc` antes de usar as setas.
 - **Destaques:** selecione um trecho e pressione `Ctrl+M` para aplicar ou
   remover um sublinhado ondulado. Funciona também em páginas passadas.
+- **Capítulos:** selecione um trecho e escolha "Criar Capítulo" na barra que
+  aparece embaixo dele. O trecho vira o título — maior, com uma régua sépia — e
+  o texto seguinte pertence a ele até o próximo capítulo ou até você usar
+  "Finalizar Capítulo" no botão direito. O nome do capítulo é o próprio texto:
+  corrigir o título o renomeia em toda parte.
+- **Busca (`Ctrl+P`):** um pergaminho sai da lateral esquerda com três vistas —
+  um calendário (clique num dia escrito para ir até ele), uma busca por palavra
+  (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
+  `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
 - **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
   (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
   aberturas.
