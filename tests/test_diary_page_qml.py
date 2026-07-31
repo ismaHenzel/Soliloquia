@@ -1,0 +1,567 @@
+"""Regression tests that drive the real QML tree, not just the store.
+
+The editor writes back into the store on every `textChanged`, so bugs here
+destroy user data even though every store-level unit test passes.
+"""
+
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import pytest
+from pixels import changed_pixels
+from PySide6.QtCore import (
+    QCoreApplication,
+    QEvent,
+    QEventLoop,
+    QMetaObject,
+    QTimer,
+    QUrl,
+)
+from PySide6.QtQml import QQmlApplicationEngine
+
+# Importing these registers them into the `Diario` QML module: the @QmlElement
+# decorators run at import time, so HighlightMarker has to be imported here
+# even though the tests never name it.
+from diario.diary_store import DiaryStore
+from diario.highlight_marker import HighlightMarker  # noqa: F401
+from diario.main import QML_DIR
+from diario.preferences import Preferences
+from diario.qmlmodule import provide
+
+
+class _Ui:
+    """Loads Main.qml and disposes of engines deterministically.
+
+    The app only ever runs one engine; a test that leaves one alive lets its
+    components and animations run during the next test's event loop.
+    """
+
+    def __init__(self):
+        self._engines = []
+
+    def load(self, store, prefs=None):
+        """Points the QML singletons at this test's store before loading.
+
+        `DiaryStore.create()` reads what `provide` stashed, so handing over the
+        instance is what keeps each test on its own temp file instead of the
+        real diary in the user's data directory.
+        """
+        provide(DiaryStore, store)
+        provide(
+            Preferences,
+            prefs or Preferences(path=Path(tempfile.mkdtemp()) / "preferences.json"),
+        )
+
+        engine = QQmlApplicationEngine()
+        engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
+        roots = engine.rootObjects()
+        assert roots, "Main.qml failed to load"
+        self._engines.append(engine)
+        return roots[0]
+
+    def close_all(self):
+        for engine in self._engines:
+            engine.deleteLater()
+        self._engines.clear()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        QCoreApplication.processEvents()
+
+
+@pytest.fixture
+def ui(qapp):
+    helper = _Ui()
+    yield helper
+    helper.close_all()
+    # A leaked instance would silently become the next test's store.
+    provide(DiaryStore, None)
+    provide(Preferences, None)
+
+
+def _find(root, matches):
+    """The first object in the QML tree `matches` accepts, or None."""
+    return next((child for child in root.findChildren(object) if matches(child)), None)
+
+
+def _has_property(name):
+    return lambda child: child.metaObject().indexOfProperty(name) >= 0
+
+
+def _find_editor(root):
+    """The diary TextArea (skips the attached-property helper object)."""
+    return _find(
+        root,
+        lambda child: (
+            "TextArea" in child.metaObject().className()
+            and child.metaObject().indexOfProperty("readOnly") >= 0
+        ),
+    )
+
+
+def _find_page(root):
+    """The DiaryPage root, identified by the font-size knob it owns."""
+    return _find(root, _has_property("fontSize"))
+
+
+def _find_parchment(root):
+    """The scroll, identified by the roller thickness it owns."""
+    return _find(root, _has_property("rollerSize"))
+
+
+def _find_password_screen(root):
+    return _find(root, _has_property("registering"))
+
+
+def _find_flickable(root):
+    return _find(root, lambda child: "Flickable" in child.metaObject().className())
+
+
+def _find_paper(root):
+    """The parchment sheet itself: the only shader in the tree."""
+    return _find(root, lambda child: "ShaderEffect" in child.metaObject().className())
+
+
+def _rollers(parchment):
+    """The scroll's two rolled ends, top one first."""
+    return sorted(
+        (c for c in parchment.findChildren(object) if _has_property("alongY")(c)),
+        key=lambda roller: roller.property("y"),
+    )
+
+
+def _grips(parchment):
+    """The invisible button over each rod, in the same order as the rods."""
+    return sorted(
+        (
+            c
+            for c in parchment.findChildren(object)
+            if "RollerGrip" in c.metaObject().className()
+        ),
+        key=lambda grip: (grip.property("y"), grip.property("x")),
+    )
+
+
+def _find_shortcut(root, sequence):
+    def bound_to_sequence(child):
+        if "Shortcut" not in child.metaObject().className():
+            return False
+        return sequence in [str(s) for s in child.property("sequences") or []]
+
+    return _find(root, bound_to_sequence)
+
+
+def _find_edge_zones(root):
+    """The two page-turn chevrons, keyed by the glyph they show."""
+    return {
+        zone.property("glyph"): zone
+        for zone in root.findChildren(object)
+        if _has_property("glyph")(zone)
+    }
+
+
+def _spin(ms=400):
+    """Runs the event loop so page-turn animations and deferred signals land."""
+    loop = QEventLoop()
+    QTimer.singleShot(ms, loop.quit)
+    loop.exec()
+
+
+def _until(condition, timeout_ms=3000, slice_ms=25):
+    """Spins only until `condition` holds.
+
+    Waiting a fixed stretch instead would run past whatever the animation does
+    next -- and after the scroll rolls shut, what comes next is the app leaving.
+    """
+    for _ in range(timeout_ms // slice_ms):
+        if condition():
+            return True
+        _spin(slice_ms)
+
+    return False
+
+
+def _written_diary(tmp_path, text="meu texto secreto", today=None):
+    """A sealed diary on disk holding `text`, ready to be unlocked with "segredo"."""
+    path = tmp_path / "diary.enc"
+    first = DiaryStore(data_file=path, today=today)
+    first.createPassword("segredo")
+    first.setCurrentText(text)
+    first.finalize()
+    return path
+
+
+# --------------------------------------------------------------- persistence
+
+
+def test_unlocking_does_not_erase_todays_text(tmp_path, ui):
+    """The editor's construction-time empty `textChanged` must not reach the store."""
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    ui.load(store)
+
+    assert store.unlock("segredo") is True
+    assert store.currentText == "meu texto secreto"
+
+
+def test_unlocked_page_shows_todays_text_on_screen(tmp_path, ui):
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+
+    store.unlock("segredo")
+    editor = _find_editor(root)
+    assert editor is not None, "diary editor was never created"
+    assert editor.property("text") == "meu texto secreto"
+
+
+def test_text_survives_a_full_close_and_reopen(tmp_path, ui):
+    """End-to-end: unlock through the UI, quit, and the text is still on disk."""
+    path = _written_diary(tmp_path)
+
+    store = DiaryStore(data_file=path)
+    ui.load(store)
+    store.unlock("segredo")
+    store.finalize()
+    ui.close_all()
+
+    reopened = DiaryStore(data_file=path)
+    assert reopened.unlock("segredo") is True
+    assert reopened.currentText == "meu texto secreto"
+
+
+def test_typing_still_reaches_the_store(tmp_path, ui):
+    """The guard must not block real edits."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+
+    store.createPassword("segredo")
+    _find_editor(root).setProperty("text", "escrito agora")
+    assert store.currentText == "escrito agora"
+
+
+def test_visiting_a_past_page_does_not_clobber_today(tmp_path, ui):
+    """Navigation reuses one editor widget, so the past page's text lands in it."""
+    path = _written_diary(tmp_path, "página do passado", today="2026-07-18")
+
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    root = ui.load(store)
+
+    store.unlock("segredo")
+    editor = _find_editor(root)
+    editor.setProperty("text", "página de hoje")
+    assert store.currentText == "página de hoje"
+
+    store.goPrevious()  # the app's turn animation syncs the editor
+    _spin()
+    assert editor.property("text") == "página do passado"
+
+    store.goNext()
+    _spin()
+    assert store.currentText == "página de hoje"
+    assert editor.property("text") == "página de hoje"
+
+
+def test_edge_zones_turn_the_page(tmp_path, ui):
+    """The chevrons are the only pointer route between pages."""
+    path = _written_diary(tmp_path, "página do passado", today="2026-07-18")
+
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    zones = _find_edge_zones(root)
+    assert set(zones) == {"❮", "❯"}, f"expected two chevrons, got {list(zones)}"
+
+    last = store.pageCount - 1
+    assert store.currentIndex == last
+    assert zones["❮"].property("enabled") is True
+    assert zones["❯"].property("enabled") is False, "cannot go past today"
+
+    QMetaObject.invokeMethod(zones["❮"], "activated")
+    _spin()
+    assert store.currentIndex == last - 1
+
+    QMetaObject.invokeMethod(zones["❯"], "activated")
+    _spin()
+    assert store.currentIndex == last
+
+
+# ------------------------------------------------------ closing the scroll
+
+
+def test_both_scrolls_close_by_either_rod(tmp_path, ui):
+    """Every rod is a grip, and every grip says what it does out loud."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+
+    password = _find_parchment(_find_password_screen(root))
+    store.createPassword("segredo")
+    diary = _find_parchment(_find_page(root))
+
+    for scroll in (password, diary):
+        assert scroll.property("closable") is True
+        grips = _grips(scroll)
+        assert len(grips) == 2, f"expected a grip per rod, found {len(grips)}"
+        assert all(grip.property("description") != "" for grip in grips)
+
+    assert password.property("closeDescription") != diary.property("closeDescription")
+
+
+def test_rolled_up_scroll_joins_its_two_rods(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+
+    parchment = _find_parchment(_find_page(root))
+    head, tail = _rollers(parchment)
+    assert tail.property("y") > head.property("y") + head.property("height")
+
+    parchment.setProperty("rollProgress", 1.0)
+    assert tail.property("y") == pytest.approx(
+        head.property("y") + head.property("height")
+    )
+
+
+def test_rolling_up_does_not_reflow_the_page(tmp_path, ui):
+    """The text is meant to be covered, not squeezed: the layout must hold still."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 600)
+    store.createPassword("segredo")
+    _spin(200)
+
+    page = _find_page(root)
+    parchment = _find_parchment(page)
+    paper, flick = _find_paper(page), _find_flickable(page)
+    open_paper, open_flick = paper.property("height"), flick.property("height")
+    assert open_flick > 0
+
+    parchment.setProperty("rollProgress", 1.0)
+    _spin(200)
+
+    assert paper.property("height") < open_paper, "the paper never rolled up"
+    assert flick.property("height") == open_flick
+
+
+def test_rolling_up_actually_covers_the_page(tmp_path, ui):
+    """A roll that moves properties but paints nothing passes every test above."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 600)
+
+    store.createPassword("segredo")
+    _spin(300)
+    before = _grab(root)
+
+    _find_parchment(_find_page(root)).setProperty("rollProgress", 1.0)
+    _spin(300)
+    covered = changed_pixels(before, _grab(root))
+
+    assert covered > 50000, f"the scroll barely changed on screen: {covered} pixels"
+
+
+@pytest.mark.parametrize("rod", [0, 1], ids=["upper rod", "lower rod"])
+def test_closing_the_diary_scroll_locks_it(tmp_path, ui, rod):
+    """The whole point: tapping a rod puts the diary away behind the password."""
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    grips = _grips(_find_parchment(_find_page(root)))
+    QMetaObject.invokeMethod(grips[rod], "activated")
+    _spin(1600)
+
+    assert store.state == "locked"
+    assert store.currentText == ""
+    assert _find_password_screen(root) is not None
+
+
+def test_the_password_form_is_dead_while_its_scroll_closes(tmp_path, ui):
+    """An Enter landing mid-animation would unlock the diary on the way out."""
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    _spin(900)
+
+    screen = _find_password_screen(root)
+    field = _find(screen, _has_property("placeholderText"))
+    assert field.property("enabled") is True
+
+    QMetaObject.invokeMethod(_grips(_find_parchment(screen))[0], "activated")
+    _spin(200)
+
+    assert field.property("enabled") is False
+    assert store.state == "locked", "the diary must not open on its way out"
+
+
+def test_a_rod_tapped_mid_opening_still_closes_the_scroll(tmp_path, ui):
+    """The password scroll unrolls on arrival; both animations drive rollProgress."""
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    _spin(150)  # caught in the middle of the opening animation
+
+    scroll = _find_parchment(_find_password_screen(root))
+    assert 0 < scroll.property("rollProgress") < 1
+
+    QMetaObject.invokeMethod(_grips(scroll)[0], "activated")
+
+    assert _until(lambda: scroll.property("rollProgress") == 1.0), (
+        "the entrance animation kept the scroll from closing"
+    )
+
+
+def test_closing_the_password_scroll_quits_the_application():
+    """Nothing short of a real event loop proves the app leaves -- see quit_probe."""
+    probe = Path(__file__).parent / "quit_probe.py"
+
+    run = subprocess.run(
+        [sys.executable, str(probe)],
+        capture_output=True,
+        text=True,
+        timeout=60,
+        check=False,
+    )
+
+    assert run.returncode == 0, run.stderr or run.stdout
+
+
+# ---------------------------------------------------------------- appearance
+
+
+def test_handwriting_is_black(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+
+    store.createPassword("segredo")
+    assert _find_editor(root).property("color").name() == "#000000"
+
+
+def test_font_size_drives_the_editor(tmp_path, ui):
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store, prefs)
+
+    store.createPassword("segredo")
+    page, editor = _find_page(root), _find_editor(root)
+    assert page.property("fontSize") == prefs.fontSize
+    assert editor.property("font").pixelSize() == prefs.fontSize
+
+    prefs.fontSize = 48
+    assert editor.property("font").pixelSize() == 48
+
+
+@pytest.mark.parametrize("sequence,direction", [("Ctrl++", 1), ("Ctrl+-", -1)])
+def test_zoom_shortcuts_change_the_font_size(tmp_path, ui, sequence, direction):
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store, prefs)
+
+    store.createPassword("segredo")
+    shortcut = _find_shortcut(root, sequence)
+    assert shortcut is not None, f"no shortcut bound to {sequence}"
+
+    before = prefs.fontSize
+    shortcut.activated.emit()
+    assert (prefs.fontSize - before) * direction > 0
+    assert _find_editor(root).property("font").pixelSize() == prefs.fontSize
+
+
+@pytest.mark.parametrize(
+    "sequence,limit_prop", [("Ctrl++", "maxFontSize"), ("Ctrl+-", "minFontSize")]
+)
+def test_zoom_shortcuts_stop_at_their_limit(tmp_path, ui, sequence, limit_prop):
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store, prefs)
+
+    store.createPassword("segredo")
+    shortcut = _find_shortcut(root, sequence)
+    for _ in range(80):
+        shortcut.activated.emit()
+    assert prefs.fontSize == prefs.property(limit_prop)
+
+
+def test_zoom_chosen_with_the_shortcut_comes_back_next_launch(tmp_path, ui):
+    """The whole point of persisting: reopen and the diary is still zoomed."""
+    prefs_path = tmp_path / "preferences.json"
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store, Preferences(path=prefs_path))
+
+    store.createPassword("segredo")
+    for _ in range(5):
+        _find_shortcut(root, "Ctrl++").activated.emit()
+    zoomed = _find_editor(root).property("font").pixelSize()
+    store.finalize()
+    ui.close_all()
+
+    reopened = DiaryStore(data_file=tmp_path / "diary.enc")
+    root2 = ui.load(reopened, Preferences(path=prefs_path))
+    reopened.unlock("segredo")
+    assert _find_editor(root2).property("font").pixelSize() == zoomed
+
+
+def test_diary_parchment_has_no_shadow(tmp_path, ui):
+    """The wave print behind it should not be darkened by a fake cast shadow."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+
+    store.createPassword("segredo")
+    page = _find_page(root)  # the Loader keeps the password scroll alive briefly
+    parchment = _find(page, _has_property("rollerSize"))
+
+    assert parchment is not None, "no Parchment on the diary page"
+    assert parchment.property("shadow") is False
+
+
+def _grab(root):
+    return root.grabWindow()
+
+
+def test_highlight_is_actually_visible_on_screen(tmp_path, ui):
+    """Every non-pixel test passed while the feature was invisible on screen.
+    So this one looks at pixels."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 600)
+
+    store.createPassword("segredo")
+    _spin(200)
+    _find_editor(root).setProperty(
+        "text", "Hoje o mar estava alto e o vento vinha do norte."
+    )
+    _spin(300)
+    before = _grab(root)
+
+    store.toggleHighlight(0, 21)
+    _spin(400)
+    drawn = changed_pixels(before, _grab(root))
+
+    assert drawn > 150, f"the underline drew almost nothing: {drawn} pixels changed"
+
+
+def test_removing_a_highlight_restores_the_page(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 600)
+
+    store.createPassword("segredo")
+    _spin(200)
+    _find_editor(root).setProperty(
+        "text", "Hoje o mar estava alto e o vento vinha do norte."
+    )
+    _spin(300)
+    clean = _grab(root)
+
+    store.toggleHighlight(0, 21)
+    _spin(400)
+    drawn = changed_pixels(clean, _grab(root))
+
+    store.toggleHighlight(0, 21)  # toggles back off
+    _spin(400)
+    left_over = changed_pixels(clean, _grab(root))
+
+    # Measured against the underline itself rather than an absolute pixel
+    # count, which a blinking text cursor is enough to break.
+    assert left_over < drawn * 0.2, (
+        f"{left_over} pixels still differ, underline was {drawn}"
+    )

@@ -39,7 +39,7 @@ def test_create_password_rejects_empty(store):
 def test_unlock_roundtrip(tmp_path, qapp):
     first = DiaryStore(data_file=tmp_path / "diary.enc")
     first.createPassword("segredo")
-    first.setTodayText("hoje escrevi")
+    first.setCurrentText("hoje escrevi")
     first.finalize()
 
     second = DiaryStore(data_file=tmp_path / "diary.enc")
@@ -63,7 +63,7 @@ def test_lock_saves_the_pending_text_before_wiping_it(tmp_path, qapp):
     """The autosave is still armed when the scroll closes; nothing may be lost."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
-    store.setTodayText("escrito e trancado")
+    store.setCurrentText("escrito e trancado")
 
     store.lock()
 
@@ -76,7 +76,7 @@ def test_lock_leaves_no_plaintext_behind(tmp_path, qapp):
     """The point of locking: the pages and the key are gone from memory."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
-    store.setTodayText("escrito e trancado")
+    store.setCurrentText("escrito e trancado")
 
     store.lock()
 
@@ -89,7 +89,7 @@ def test_lock_leaves_no_plaintext_behind(tmp_path, qapp):
 def test_lock_then_unlock_brings_the_diary_back(tmp_path, qapp):
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
-    store.setTodayText("escrito e trancado")
+    store.setCurrentText("escrito e trancado")
     store.lock()
 
     assert store.unlock("segredo") is True
@@ -111,11 +111,11 @@ def test_writing_after_lock_cannot_reach_the_file(tmp_path, qapp):
     """No key in memory, so a stray editor echo must not overwrite the diary."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
-    store.setTodayText("o texto verdadeiro")
+    store.setCurrentText("o texto verdadeiro")
     store.lock()
     sealed = (tmp_path / "diary.enc").read_bytes()
 
-    store.setTodayText("eco do editor")
+    store.setCurrentText("eco do editor")
     store.saveNow()
 
     assert (tmp_path / "diary.enc").read_bytes() == sealed
@@ -139,7 +139,7 @@ def test_backup_rotation(tmp_path, qapp):
     s = DiaryStore(data_file=tmp_path / "diary.enc")
     s.createPassword("segredo")
     v1 = (tmp_path / "diary.enc").read_bytes()
-    s.setTodayText("mais texto")
+    s.setCurrentText("mais texto")
     s.finalize()
     assert (tmp_path / "diary.enc.bak").read_bytes() == v1
 
@@ -155,7 +155,7 @@ def _two_day_diary(tmp_path):
     path = tmp_path / "diary.enc"
     s1 = DiaryStore(data_file=path, today="2026-07-18")
     s1.createPassword("s")
-    s1.setTodayText("página do passado")
+    s1.setCurrentText("página do passado")
     s1.finalize()
 
     s2 = DiaryStore(data_file=path, today="2026-07-20")
@@ -170,14 +170,49 @@ def test_today_page_is_appended_on_unlock(tmp_path, qapp):
     assert s.currentText == ""
 
 
-def test_set_today_text_never_touches_past_pages(tmp_path, qapp):
-    s = _two_day_diary(tmp_path)
-    s.setTodayText("página de hoje")
-    s.goPrevious()
-    assert s.currentText == "página do passado"
-    assert s.currentIsToday is False
-    s.goNext()
-    assert s.currentText == "página de hoje"
+def test_writing_reaches_a_past_page(tmp_path, qapp):
+    """A chapter begun yesterday must still take text today, on yesterday's page."""
+    store = _two_day_diary(tmp_path)
+    store.goPrevious()
+
+    store.setCurrentText("reescrito ontem")
+
+    assert store.currentText == "reescrito ontem"
+    store.goNext()
+    assert store.currentText != "reescrito ontem"
+
+
+def test_writing_a_past_page_reaches_the_file(tmp_path, qapp):
+    store = _two_day_diary(tmp_path)
+    store.goPrevious()
+    store.setCurrentText("reescrito ontem")
+    store.finalize()
+
+    reopened = DiaryStore(data_file=tmp_path / "diary.enc", today="2026-07-20")
+    assert reopened.unlock("s") is True
+    reopened.goPrevious()
+    assert reopened.currentText == "reescrito ontem"
+
+
+def test_a_highlight_follows_text_inserted_before_it(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.toggleHighlight(5, 13)
+
+    store.setCurrentText("Enfim. Hoje A VIAGEM comecou")
+
+    assert store.currentHighlights == [[12, 20]]
+
+
+def test_setting_the_same_text_again_does_nothing(store):
+    """The editor echoes its own assignments back; a no-op must stay a no-op."""
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM")
+    store.toggleHighlight(5, 13)
+
+    store.setCurrentText("Hoje A VIAGEM")
+
+    assert store.currentHighlights == [[5, 13]]
 
 
 def test_navigation_stops_at_bounds(tmp_path, qapp):
@@ -193,7 +228,7 @@ def test_navigation_stops_at_bounds(tmp_path, qapp):
 
 def test_toggle_highlight_add_then_remove(store):
     store.createPassword("s")
-    store.setTodayText("uma frase memorável")
+    store.setCurrentText("uma frase memorável")
     store.toggleHighlight(4, 10)
     assert store.currentHighlights == [[4, 10]]
     store.toggleHighlight(6, 8)  # overlaps the existing one -> removes it
@@ -217,7 +252,7 @@ def test_highlights_allowed_on_past_pages(tmp_path, qapp):
 def test_set_today_text_arms_autosave_debounce(store):
     store.createPassword("s")
     assert store._autosave.isActive() is False
-    store.setTodayText("olá")
+    store.setCurrentText("olá")
     assert store._autosave.isActive() is True
     assert store._autosave.interval() == 2000
 
@@ -225,7 +260,7 @@ def test_set_today_text_arms_autosave_debounce(store):
 def test_finalize_persists_everything(tmp_path, qapp):
     s = DiaryStore(data_file=tmp_path / "diary.enc")
     s.createPassword("s")
-    s.setTodayText("texto final")
+    s.setCurrentText("texto final")
     s.toggleHighlight(0, 5)
     s.finalize()
     s2 = DiaryStore(data_file=tmp_path / "diary.enc")
@@ -239,7 +274,7 @@ def test_saving_after_finalize_is_a_no_op(store):
     store.createPassword("s")
     store.finalize()
 
-    store.setTodayText("escrito depois do fim")
+    store.setCurrentText("escrito depois do fim")
     store.saveNow()  # must not raise "cannot schedule new futures after shutdown"
 
 

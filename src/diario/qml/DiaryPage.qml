@@ -1,73 +1,148 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Controls.Basic
-import Diario 1.0
+import QtQuick.Layouts
+import Diario
 
 Item {
-    id: page
+    id: root
+
     property alias editor: editor
 
-    // Desk background.
+    // Handwriting size: owned by Preferences so Ctrl+/Ctrl- outlives the
+    // session. Clamping happens there too.
+    readonly property int fontSize: Preferences.fontSize
+
+    // Held as a property rather than pushed straight into the label, so the
+    // toast's text stays a binding.
+    property string toastMessage: ""
+
+    // While the scroll winds itself shut, nothing else may move the page.
+    readonly property bool closing: parchment.closing
+
+    // Raised once the two rods have met. Main.qml darkens the screen and locks.
+    signal lockRequested()
+
+    // Desk background: Hokusai's Great Wave, dimmed so the scroll stays
+    // the brightest thing on screen.
+    Image {
+        id: desk
+
+        anchors.fill: parent
+        source: "../assets/diary_bg.jpg"
+        sourceSize.width: root.width
+        sourceSize.height: root.height
+        fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+
+        onStatusChanged: if (desk.status === Image.Error)
+                             console.warn("desk background failed to load:", desk.source)
+    }
+
     Rectangle {
         anchors.fill: parent
-        gradient: Gradient {
-            GradientStop { position: 0.0; color: "#3a2b1a" }
-            GradientStop { position: 1.0; color: "#241a10" }
-        }
+        color: Theme.deskTint
+        opacity: 0.35
     }
 
     Parchment {
         id: parchment
+
         anchors.centerIn: parent
-        width: Math.min(parent.width * 0.7, 760)
+        width: Math.min(parent.width * 0.86, 980)
         height: parent.height * 0.95
-    }
+        shadow: false
+        closable: true
+        closeDescription: "Fechar e trancar o diário"
 
-    Column {
-        id: pageContent
-        parent: parchment.contentArea
-        anchors.fill: parent
-        spacing: 6
-
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            text: store.currentDate
-            font.family: "Tangerine"
-            font.bold: true
-            font.pixelSize: 44
-            color: "#3a2418"
+        onCloseRequested: {
+            root.forceActiveFocus()  // no cursor blinking on a page being put away
+            parchment.close()
         }
+        onRolledShut: root.lockRequested()
 
-        Rectangle {
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width * 0.5
-            height: 1
-            color: "#803a2418"
-        }
+        ColumnLayout {
+            id: pageContent
 
-        Flickable {
-            id: flick
-            width: parent.width
-            height: parent.height - y
-            contentWidth: width
-            contentHeight: editor.contentHeight + 20
-            clip: true
-            boundsBehavior: Flickable.StopAtBounds
+            anchors.fill: parent
+            spacing: 6
 
-            TextArea.flickable: TextArea {
-                id: editor
-                readOnly: !store.currentIsToday
-                wrapMode: TextArea.Wrap
-                font.family: "Tangerine"
-                font.bold: true
-                font.pixelSize: 30
-                color: "#3a2418"
-                selectionColor: "#805e4726"
-                selectedTextColor: "#f0e2c4"
-                selectByMouse: true
-                persistentSelection: true
-                background: null
-                Component.onCompleted: text = store.currentText
-                onTextChanged: if (!readOnly) store.setTodayText(text)
+            Text {
+                text: DiaryStore.currentDate
+                textFormat: Text.PlainText
+                font: Theme.titleFont
+                color: Theme.ink
+
+                Layout.alignment: Qt.AlignHCenter
+            }
+
+            Rectangle {
+                color: Theme.inkFaint
+
+                Layout.alignment: Qt.AlignHCenter
+                Layout.preferredWidth: pageContent.width * 0.5
+                Layout.preferredHeight: 1
+            }
+
+            Flickable {
+                id: flick
+
+                contentWidth: flick.width
+                contentHeight: editor.contentHeight + 20
+                clip: true
+                boundsBehavior: Flickable.StopAtBounds
+
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                TextArea.flickable: TextArea {
+                    id: editor
+
+                    // Assigning `text` from code — at construction, on unlock and
+                    // on every page turn — also fires onTextChanged, and the
+                    // signal can arrive well after the assignment. Remembering
+                    // the value we pushed in lets us recognise those echoes no
+                    // matter when they land; a momentary "syncing" flag would
+                    // already be off. Without this the store takes the echo for
+                    // real typing and overwrites today's page (empty string at
+                    // startup, the previous page's text after navigating back).
+                    property string syncedText: ""
+
+                    readOnly: !DiaryStore.currentIsToday
+                    wrapMode: TextArea.Wrap
+                    font: Theme.handwritingFont(root.fontSize)
+                    color: Theme.handwriting
+                    selectionColor: Theme.selection
+                    selectedTextColor: Theme.paper
+                    selectByMouse: true
+                    persistentSelection: true
+                    background: null
+
+                    Component.onCompleted: editor.showStoreText()
+                    onTextChanged: if (!editor.readOnly && editor.text !== editor.syncedText)
+                                       DiaryStore.setCurrentText(editor.text)
+
+                    // Painted beneath the glyphs, in the document's own
+                    // coordinates: the origin has to match where the editor
+                    // lays the document out, which is its top-left padding.
+                    // Only ever as tall as the viewport -- see documentY.
+                    HighlightMarker {
+                        z: -1
+                        x: editor.leftPadding
+                        y: editor.topPadding + flick.contentY
+                        width: editor.width - editor.leftPadding - editor.rightPadding
+                        height: Math.min(flick.height, Math.max(editor.contentHeight, 1))
+                        documentY: flick.contentY
+                        document: editor.textDocument
+                        ranges: DiaryStore.currentHighlights
+                    }
+
+                    function showStoreText() {
+                        editor.syncedText = DiaryStore.currentText
+                        editor.text = editor.syncedText
+                    }
+                }
             }
         }
     }
@@ -75,106 +150,128 @@ Item {
     // Fade-and-slide page turn.
     SequentialAnimation {
         id: turnAnim
+
         NumberAnimation {
-            target: pageContent; property: "opacity"
-            from: 1; to: 0; duration: 100
+            target: pageContent
+            property: "opacity"
+            from: 1
+            to: 0
+            duration: 100
         }
-        ScriptAction { script: editor.text = store.currentText }
+        ScriptAction { script: editor.showStoreText() }
         NumberAnimation {
-            target: pageContent; property: "opacity"
-            from: 0; to: 1; duration: 150
+            target: pageContent
+            property: "opacity"
+            from: 0
+            to: 1
+            duration: 150
         }
     }
 
     Connections {
-        target: store
-        function onCurrentPageChanged() { turnAnim.restart() }
+        target: DiaryStore
+
+        // Locking clears every page, which lands here as a page turn: without
+        // the guard the turn animation would restart over the rolled-up scroll.
+        function onCurrentPageChanged() { if (!root.closing) turnAnim.restart() }
         function onSaveFailed(message) {
-            toastText.text = message
+            root.toastMessage = message
             toast.restart()
         }
     }
 
-    HighlightMarker {
-        document: editor.textDocument
-        ranges: store.currentHighlights
+    // Ctrl+= and Ctrl+Shift+= cover keyboards where "+" needs a modifier.
+    Shortcut {
+        sequences: ["Ctrl++", "Ctrl+=", "Ctrl+Shift+="]
+        enabled: !root.closing
+        onActivated: Preferences.fontSize = Preferences.fontSize + Preferences.fontSizeStep
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+-", "Ctrl+_"]
+        enabled: !root.closing
+        onActivated: Preferences.fontSize = Preferences.fontSize - Preferences.fontSizeStep
     }
 
     Shortcut {
         sequence: "Ctrl+M"
+        enabled: !root.closing
         onActivated: {
             if (editor.selectionStart < editor.selectionEnd)
-                store.toggleHighlight(editor.selectionStart,
-                                      editor.selectionEnd)
-        }
-    }
-
-    component EdgeZone: MouseArea {
-        width: 80
-        anchors.top: parent.top
-        anchors.bottom: parent.bottom
-        hoverEnabled: true
-        cursorShape: enabled ? Qt.PointingHandCursor : Qt.ArrowCursor
-        property alias glyph: indicator.text
-        Text {
-            id: indicator
-            anchors.centerIn: parent
-            font.pixelSize: 42
-            color: "#c9a96b"
-            opacity: parent.containsMouse && parent.enabled ? 0.7 : 0
-            Behavior on opacity { NumberAnimation { duration: 150 } }
+                DiaryStore.toggleHighlight(editor.selectionStart,
+                                           editor.selectionEnd)
         }
     }
 
     EdgeZone {
         anchors.left: parent.left
         glyph: "❮"
-        enabled: store.currentIndex > 0
-        onClicked: store.goPrevious()
+        description: "Página anterior"
+        enabled: !root.closing && DiaryStore.currentIndex > 0
+
+        onActivated: DiaryStore.goPrevious()
     }
 
     EdgeZone {
         anchors.right: parent.right
         glyph: "❯"
-        enabled: store.currentIndex < store.pageCount - 1
-        onClicked: store.goNext()
+        description: "Próxima página"
+        enabled: !root.closing && DiaryStore.currentIndex < DiaryStore.pageCount - 1
+
+        onActivated: DiaryStore.goNext()
     }
 
     // Arrow keys turn pages whenever the cursor is not busy editing today's
     // page (read-only pages: always; today's page: after Escape unfocuses).
     Shortcut {
         sequence: "Left"
-        enabled: editor.readOnly || !editor.activeFocus
-        onActivated: store.goPrevious()
+        enabled: !root.closing && (editor.readOnly || !editor.activeFocus)
+        onActivated: DiaryStore.goPrevious()
     }
 
     Shortcut {
         sequence: "Right"
-        enabled: editor.readOnly || !editor.activeFocus
-        onActivated: store.goNext()
+        enabled: !root.closing && (editor.readOnly || !editor.activeFocus)
+        onActivated: DiaryStore.goNext()
     }
 
     Shortcut {
         sequence: "Escape"
         enabled: editor.activeFocus
-        onActivated: page.forceActiveFocus()
+        onActivated: root.forceActiveFocus()
     }
 
     // Discreet save-failure toast.
     Text {
         id: toastText
-        anchors.horizontalCenter: parent.horizontalCenter
-        anchors.bottom: parent.bottom
-        anchors.bottomMargin: 12
-        color: "#c9a96b"
-        font.pixelSize: 14
+
+        text: root.toastMessage
+        textFormat: Text.PlainText
+        color: Theme.gold
+        font.pixelSize: Theme.toastSize
         opacity: 0
+        anchors {
+            horizontalCenter: parent.horizontalCenter
+            bottom: parent.bottom
+            bottomMargin: 12
+        }
     }
 
     SequentialAnimation {
         id: toast
-        NumberAnimation { target: toastText; property: "opacity"; to: 0.9; duration: 200 }
+
+        NumberAnimation {
+            target: toastText
+            property: "opacity"
+            to: 0.9
+            duration: 200
+        }
         PauseAnimation { duration: 6000 }
-        NumberAnimation { target: toastText; property: "opacity"; to: 0; duration: 600 }
+        NumberAnimation {
+            target: toastText
+            property: "opacity"
+            to: 0
+            duration: 600
+        }
     }
 }

@@ -20,6 +20,7 @@ from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Sl
 from PySide6.QtQml import QmlElement, QmlSingleton
 
 from diario import crypto
+from diario.edits import edit_span, shift_chapters, shift_ranges
 from diario.page import (
     DiaryFormatError,
     Page,
@@ -102,6 +103,7 @@ class DiaryStore(QObject):
     pageCountChanged = Signal()
     currentPageChanged = Signal()
     highlightsChanged = Signal()
+    chaptersChanged = Signal()
     errorOccurred = Signal(str)
     saveFailed = Signal(str)
 
@@ -241,17 +243,28 @@ class DiaryStore(QObject):
 
     # ------------------------------------------- writing and highlights
     @Slot(str)
-    def setTodayText(self, text: str) -> None:
-        # Only the page actually on screen may be written, so an editor that
-        # is showing a past page can never overwrite today's entry.
-        if not self._pages or not self.currentIsToday:
+    def setCurrentText(self, text: str) -> None:
+        """Write `text` into whichever page is on screen.
+
+        Every page is writable: a chapter begun yesterday still takes text
+        today, on yesterday's page. The marks are carried across the edit
+        first -- writing into the middle of a page moves everything after the
+        caret, and a highlight that stayed put would land on other words.
+        """
+        if not self._pages:
             return
 
-        page = self._pages[-1]
-        if page["date"] != self._today or page["text"] == text:
+        page = self._pages[self._index]
+        if page["text"] == text:
             return
 
+        at, removed, inserted = edit_span(page["text"], text)
+        page["highlights"] = shift_ranges(page["highlights"], at, removed, inserted)
+        page["chapters"] = shift_chapters(page["chapters"], at, removed, inserted)
         page["text"] = text
+
+        self.highlightsChanged.emit()
+        self.chaptersChanged.emit()
         self._autosave.start()
 
     @Slot(int, int)
