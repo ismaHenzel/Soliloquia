@@ -1,92 +1,108 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
-import QtQuick.Controls.Basic
+import Diario
 
 Item {
     id: root
-    readonly property bool registering: store.state === "first_run"
+
+    readonly property bool registering: DiaryStore.state === "first_run"
     property string errorText: ""
 
+    // Raised once the two rods have met. Main.qml darkens the screen and leaves.
+    signal quitRequested()
+
     Image {
+        id: backdrop
+
         anchors.fill: parent
         source: root.registering ? "../assets/register_bg.jpg"
                                  : "../assets/unlock_bg.jpg"
+        sourceSize.width: root.width
+        sourceSize.height: root.height
         fillMode: Image.PreserveAspectCrop
+        asynchronous: true
+
+        onStatusChanged: if (backdrop.status === Image.Error)
+                             console.warn("password backdrop failed to load:",
+                                          backdrop.source)
     }
 
     Rectangle {
         anchors.fill: parent
-        color: "#000000"
+        color: Theme.scrim
         opacity: 0.45
-    }
-
-    component InkField: TextField {
-        echoMode: TextField.Password
-        horizontalAlignment: TextInput.AlignHCenter
-        width: 260
-        font.pixelSize: 18
-        color: "#3a2418"
-        background: Rectangle {
-            color: "#30ffffff"
-            border.color: "#3a2418"
-            border.width: 1
-            radius: 4
-        }
-        onAccepted: root.submit()
     }
 
     Parchment {
         id: scroll
+
         horizontal: true
+        rollProgress: 1
+        closable: true
+        closeDescription: "Fechar o diário e sair"
         anchors.centerIn: parent
         width: Math.min(parent.width * 0.62, 560)
-        height: root.registering ? 400 : 280
 
+        // The fixed heights are the intended proportions; the second term only
+        // takes over if the form ever outgrows them.
+        height: Math.max(root.registering ? 400 : 280, form.implicitHeight + 120)
         transform: Translate { id: shakeShift }
 
-        SequentialAnimation {
-            id: shake
-            loops: 2
-            NumberAnimation { target: shakeShift; property: "x"; from: 0; to: -10; duration: 40 }
-            NumberAnimation { target: shakeShift; property: "x"; from: -10; to: 10; duration: 80 }
-            NumberAnimation { target: shakeShift; property: "x"; from: 10; to: 0; duration: 40 }
+        Component.onCompleted: unroll.start()
+
+        // The scroll may still be opening when a rod is tapped, and both
+        // animations drive the same number: the entrance has to give way.
+        onCloseRequested: {
+            unroll.stop()
+            scroll.close()
         }
+        onRolledShut: root.quitRequested()
 
         Column {
-            parent: scroll.contentArea
+            id: form
+
+            // An Enter landing mid-animation would unlock the diary and swap
+            // the screen underneath, and the quit would arrive afterwards.
+            enabled: !scroll.closing
             anchors.centerIn: parent
             spacing: 10
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Diário Antigo"
-                font.family: "Tangerine"
-                font.bold: true
-                font.pixelSize: 44
-                color: "#3a2418"
+                textFormat: Text.PlainText
+                font: Theme.titleFont
+                color: Theme.ink
             }
 
             Text {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: root.registering ? "Crie a senha do seu diário"
                                        : "Informe a senha"
-                font.family: "Tangerine"
-                font.bold: true
-                font.pixelSize: 28
-                color: "#3a2418"
+                textFormat: Text.PlainText
+                font: Theme.subtitleFont
+                color: Theme.ink
             }
 
             InkField {
                 id: password
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 focus: true
+
+                onAccepted: root.submit()
             }
 
             InkField {
                 id: confirmation
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.registering
                 placeholderText: "confirme a senha"
-                placeholderTextColor: "#803a2418"
+                placeholderTextColor: Theme.inkFaint
+
+                onAccepted: root.submit()
             }
 
             Text {
@@ -97,8 +113,9 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 text: "Não há recuperação. Se esquecer a senha, "
                       + "o diário estará perdido para sempre."
-                font.pixelSize: 12
-                color: "#5e4726"
+                textFormat: Text.PlainText
+                font.pixelSize: Theme.fineSize
+                color: Theme.inkMuted
             }
 
             Text {
@@ -108,15 +125,57 @@ Item {
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
                 text: root.errorText
-                font.pixelSize: 13
+                textFormat: Text.PlainText
+                font.pixelSize: Theme.noticeSize
                 font.bold: true
-                color: "#7a1f1f"
+                color: Theme.danger
             }
         }
     }
 
+    // The scroll opens itself: arriving from a diary just closed this carries
+    // that gesture through, and on a cold start it is the app's first breath.
+    NumberAnimation {
+        id: unroll
+
+        target: scroll
+        property: "rollProgress"
+        to: 0
+        duration: 700
+        easing.type: Easing.OutQuad
+    }
+
+    SequentialAnimation {
+        id: shake
+
+        loops: 2
+
+        NumberAnimation {
+            target: shakeShift
+            property: "x"
+            from: 0
+            to: -10
+            duration: 40
+        }
+        NumberAnimation {
+            target: shakeShift
+            property: "x"
+            from: -10
+            to: 10
+            duration: 80
+        }
+        NumberAnimation {
+            target: shakeShift
+            property: "x"
+            from: 10
+            to: 0
+            duration: 40
+        }
+    }
+
     Connections {
-        target: store
+        target: DiaryStore
+
         function onErrorOccurred(message) {
             root.errorText = message
             password.text = ""
@@ -127,17 +186,17 @@ Item {
     }
 
     function submit() {
-        errorText = ""
-        if (registering) {
+        root.errorText = ""
+        if (root.registering) {
             if (password.text !== confirmation.text) {
-                errorText = "As senhas não coincidem"
+                root.errorText = "As senhas não coincidem"
                 confirmation.text = ""
                 shake.restart()
                 return
             }
-            store.createPassword(password.text)
+            DiaryStore.createPassword(password.text)
         } else {
-            store.unlock(password.text)
+            DiaryStore.unlock(password.text)
         }
     }
 }

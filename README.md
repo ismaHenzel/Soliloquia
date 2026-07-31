@@ -14,10 +14,15 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   do texto).
 - **Destaques:** selecione um trecho e pressione `Ctrl+M` para aplicar ou
   remover um sublinhado ondulado. Funciona também em páginas passadas.
+- **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
+  (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
+  aberturas.
 - O texto é salvo automaticamente (sempre criptografado) enquanto você
   escreve e ao fechar. O arquivo fica em
   `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
   segurança `.bak` da gravação anterior.
+- Na mesma pasta fica `preferences.json`, com o tamanho da letra. É o único
+  arquivo em texto puro: não guarda nada do que você escreve.
 
 ## Desenvolvimento
 
@@ -25,7 +30,27 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 uv sync --all-groups   # instala dependências
 uv run diario          # roda o app
 uv run pytest          # roda os testes
+uv run ruff format .   # formata o Python
+uv run ruff check .    # lint
 ```
+
+### Verificação do QML
+
+`DiaryStore`, `Preferences` e `HighlightMarker` chegam ao QML como o módulo
+`Diario`, mas eles só existem quando o Python importa os decoradores
+`@QmlElement`. O qmllint lê arquivos, não um interpretador rodando, então ele
+precisa de uma descrição dos tipos em disco:
+
+```bash
+uv run python tools/gen_qmltypes.py   # regenera tools/qmltypes/Diario/
+uv run pyside6-qmllint -I tools/qmltypes -I src/diario/qml src/diario/qml/*.qml
+```
+
+Rode o gerador sempre que mudar uma `Property`, `Signal` ou `Slot` exposta ao
+QML — senão o qmllint checa o QML contra uma API desatualizada.
+
+O `qmllint` do sistema (`/usr/bin/qmllint`) pode ser o do Qt 5, que só confere
+sintaxe e passa em tudo. Use o `pyside6-qmllint` do venv.
 
 ## Empacotamento
 

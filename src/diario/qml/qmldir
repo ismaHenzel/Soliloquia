@@ -1,0 +1,8 @@
+singleton Theme 1.0 Theme.qml
+Parchment 1.0 Parchment.qml
+Roller 1.0 Roller.qml
+RollerGrip 1.0 RollerGrip.qml
+InkField 1.0 InkField.qml
+EdgeZone 1.0 EdgeZone.qml
+DiaryPage 1.0 DiaryPage.qml
+PasswordScroll 1.0 PasswordScroll.qml

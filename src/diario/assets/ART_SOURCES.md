@@ -6,6 +6,11 @@
   "Taiheiki eiyūden", ~1848). Public domain. British Museum copy, via
   Wikimedia Commons: File:No. 37 Tokuda Magodayu Shigemori 徳田孫太夫重盛
   (BM 2008,3037.15237).jpg
+- `diary_bg.jpg` — Katsushika Hokusai, *Kanagawa oki nami ura* ("Under the
+  Wave off Kanagawa", the Great Wave), from the series "Thirty-six Views of
+  Mount Fuji", c. 1831. Public domain. Downloaded from
+  https://www.jinsai.org/pt-BR/wp-content/uploads/2018/07/01-A-Grande-Onda-de-Kanagawa.jpg
+  (4335×2990) and downscaled to 1800px wide to keep the bundle small.
 - `register_bg.jpg` — Torii Kiyobei (Kiyomasu II), lady reading a scroll
   (Edo period, hand-colored print). Public domain artwork. A high-resolution
   monochrome scan of the same print exists at the Library of Congress
