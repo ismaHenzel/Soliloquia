@@ -2,6 +2,7 @@ import pytest
 
 from diario import crypto
 from diario.diary_store import DiaryStore
+from diario.page import format_date_pt
 
 
 @pytest.fixture
@@ -376,3 +377,70 @@ def test_erasing_a_title_erases_the_chapter(store):
     store.setCurrentText("Hoje  comecou")
 
     assert store.currentChapterTitles == []
+
+
+def test_go_to_date_jumps_straight_to_a_page(tmp_path, qapp):
+    store = _two_day_diary(tmp_path)
+
+    assert store.goToDate("2026-07-18") is True
+    assert store.currentDate == "18 de julho de 2026"
+
+
+def test_go_to_a_date_with_no_page_fails_and_stays_put(tmp_path, qapp):
+    store = _two_day_diary(tmp_path)
+
+    assert store.goToDate("2026-01-01") is False
+    assert store.currentDate == "20 de julho de 2026"
+
+
+def test_written_dates_lists_the_pages(tmp_path, qapp):
+    store = _two_day_diary(tmp_path)
+
+    assert store.writtenDates == ["2026-07-18", "2026-07-20"]
+
+
+def test_find_text_returns_records_qml_can_read(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou no mar.")
+    store.createChapter(5, 13)
+
+    found = store.findText("mar")
+
+    assert len(found) == 1
+    assert found[0]["label"] == "A VIAGEM"
+    assert found[0]["start"] == 25
+
+
+def test_list_chapters_carries_the_date_written_out(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+
+    listed = store.listChapters("")
+
+    assert listed[0]["title"] == "A VIAGEM"
+    assert listed[0]["dateLabel"] == format_date_pt(store.writtenDates[0])
+
+
+def test_reveal_turns_the_page_before_asking_for_the_passage(tmp_path, qapp):
+    """The page turn fades the old text out; revealing first would scroll it."""
+    store = _two_day_diary(tmp_path)
+
+    seen = []
+    store.currentPageChanged.connect(lambda: seen.append("turn"))
+    store.revealRequested.connect(lambda s, e: seen.append("reveal"))
+
+    store.reveal("2026-07-18", 0, 3)
+
+    assert seen == ["turn", "reveal"]
+
+
+def test_reveal_on_a_date_with_no_page_asks_for_nothing(tmp_path, qapp):
+    store = _two_day_diary(tmp_path)
+
+    seen = []
+    store.revealRequested.connect(lambda s, e: seen.append("reveal"))
+
+    store.reveal("2026-01-01", 0, 3)
+
+    assert seen == []

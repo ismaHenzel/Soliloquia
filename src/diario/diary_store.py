@@ -20,7 +20,7 @@ from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Sl
 from PySide6.QtQml import QmlElement, QmlSingleton
 
 from diario import crypto
-from diario.chapters import close_chapter, open_chapter, unclosed_at
+from diario.chapters import chapters_of, close_chapter, open_chapter, unclosed_at
 from diario.edits import edit_span, shift_chapters, shift_ranges
 from diario.page import (
     DiaryFormatError,
@@ -35,6 +35,12 @@ from diario.qmlmodule import (
     QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
     QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
     provided,
+)
+from diario.search import (
+    DEFAULT_LIMIT,
+    filter_chapters,
+    find_occurrences,
+    written_dates,
 )
 
 StateName = Literal["first_run", "locked", "unlocked"]
@@ -105,6 +111,7 @@ class DiaryStore(QObject):
     currentPageChanged = Signal()
     highlightsChanged = Signal()
     chaptersChanged = Signal()
+    revealRequested = Signal(int, int)
     errorOccurred = Signal(str)
     saveFailed = Signal(str)
 
@@ -180,6 +187,14 @@ class DiaryStore(QObject):
         if not self._pages:
             return []
         return [[c["start"], c["end"]] for c in self._pages[self._index]["chapters"]]
+
+    @Property("QVariantList", notify=pageCountChanged)
+    def writtenDates(self) -> list[str]:
+        return written_dates(self._pages)
+
+    @Property(int, constant=True)
+    def searchLimit(self) -> int:
+        return DEFAULT_LIMIT
 
     # ------------------------------------------------ password lifecycle
     @Slot(str, result=bool)
@@ -332,6 +347,56 @@ class DiaryStore(QObject):
             self.currentPageChanged.emit()
             self.highlightsChanged.emit()
             self.chaptersChanged.emit()
+
+    @Slot(str, result=bool)
+    def goToDate(self, date: str) -> bool:
+        """Jump to `date`'s page. False when no page was ever written that day."""
+        index = next(
+            (i for i, page in enumerate(self._pages) if page["date"] == date), None
+        )
+        if index is None:
+            return False
+
+        if index != self._index:
+            self._index = index
+            self.currentPageChanged.emit()
+            self.highlightsChanged.emit()
+            self.chaptersChanged.emit()
+
+        return True
+
+    @Slot(str, result="QVariantList")
+    def findText(self, query: str) -> list[dict[str, object]]:
+        """Every place `query` appears, as records QML can bind to directly."""
+        return [
+            occurrence._asdict() for occurrence in find_occurrences(self._pages, query)
+        ]
+
+    @Slot(str, result="QVariantList")
+    def listChapters(self, query: str) -> list[dict[str, object]]:
+        matched = filter_chapters(chapters_of(self._pages), query)
+
+        return [
+            {
+                "date": ref.date,
+                "dateLabel": format_date_pt(ref.date),
+                "title": ref.title,
+                "start": ref.start,
+                "end": ref.end,
+            }
+            for ref in matched
+        ]
+
+    @Slot(str, int, int)
+    def reveal(self, date: str, start: int, end: int) -> None:
+        """Go to `date` and ask the page to show [start, end).
+
+        The order is the point: `goToDate` fires `currentPageChanged`, whose
+        first 100ms fade out the *old* text. Asking for the passage before
+        that would scroll a page that is about to be replaced.
+        """
+        if self.goToDate(date):
+            self.revealRequested.emit(start, end)
 
     # -------------------------------------------------------- persistence
     @Slot()
