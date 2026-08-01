@@ -37,9 +37,17 @@ def _as_text(value: object) -> str:
 
 
 def _clamped_size(value: object) -> int:
+    """The stored size, in range -- and the default for anything that is not one.
+
+    `OverflowError` because `1e400` is ordinary JSON that Python reads as
+    `inf`, and `int(inf)` raises neither of the other two. It looked exotic
+    enough to leave out and is exactly the sort of thing a half-written file
+    ends with; a preferences file must never be worth a traceback.
+    """
+
     try:
         return theme.clamp_font_size(int(value))  # type: ignore[arg-type]
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return theme.DEFAULT_FONT_SIZE
 
 

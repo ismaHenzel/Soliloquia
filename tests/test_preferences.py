@@ -57,7 +57,18 @@ def test_font_size_is_clamped(prefs_file, qapp, value, expected):
 
 @pytest.mark.parametrize(
     "contents",
-    ["", "not json", "{}", '{"fontSize": "big"}', '{"fontSize": null}', "[]"],
+    [
+        "",
+        "not json",
+        "{}",
+        '{"fontSize": "big"}',
+        '{"fontSize": null}',
+        "[]",
+        # Plain JSON, no exotic token: Python reads it as `inf`, and `int(inf)`
+        # raises an OverflowError that used to come out of `__init__` whole.
+        '{"fontSize": 1e400}',
+        '{"fontSize": NaN}',
+    ],
 )
 def test_damaged_file_falls_back_to_the_default(prefs_file, qapp, contents):
     prefs_file.write_text(contents, encoding="utf-8")
