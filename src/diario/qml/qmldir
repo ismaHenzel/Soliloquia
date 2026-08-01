@@ -12,3 +12,4 @@ SearchPane 1.0 SearchPane.qml
 ChapterPane 1.0 ChapterPane.qml
 DiaryPage 1.0 DiaryPage.qml
 PasswordScroll 1.0 PasswordScroll.qml
+SizeStepper 1.0 SizeStepper.qml
