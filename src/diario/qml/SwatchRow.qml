@@ -32,8 +32,9 @@ Column {
                 width: 26
                 height: 26
 
-                Accessible.role: Accessible.Button
+                Accessible.role: Accessible.RadioButton
                 Accessible.name: "Cor " + well.modelData
+                Accessible.checked: well.chosen
                 Accessible.onPressAction: root.picked(well.modelData)
 
                 Rectangle {
