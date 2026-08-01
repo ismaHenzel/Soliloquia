@@ -254,7 +254,13 @@ Item {
         id: settings
 
         anchors.verticalCenter: parent.verticalCenter
-        height: parent.height * 0.8
+
+        // The same 80% the search panel takes, floored the same way the width
+        // below is: below roughly 580 the share alone is shorter than the five
+        // rows, and nothing here clips, so they paint straight down the page.
+        // At the 480 `Main.qml` allows, the floor makes the panel 96% of it.
+        height: Math.min(parent.height,
+                         Math.max(settings.minimumHeight, parent.height * 0.8))
 
         // The same 44% of the window the search panel takes, but floored at
         // what the wells actually need: below roughly 890 the share alone

@@ -23,6 +23,12 @@ Parchment {
     readonly property real minimumWidth: rows.implicitWidth + root.rollerSize
                                          + 2 * root.alongMargin
 
+    // And the shortest, for the same reason and asked the same way. No rod in
+    // this sum: lying down, the rods stand at the two ends of the roll and take
+    // nothing off the height, so what the sheet keeps across the roll is the
+    // two cross margins and nothing else. It comes to 462 as the panel stands.
+    readonly property real minimumHeight: rows.implicitHeight + 2 * root.crossMargin
+
     horizontal: true
 
     // The rods here are inert, as on the search panel: on the diary page they

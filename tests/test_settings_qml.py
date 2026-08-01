@@ -106,8 +106,12 @@ def _items(item, found=None):
     return found
 
 
-@pytest.mark.parametrize("window_width", [1000, 640])
-def test_nothing_in_the_panel_is_painted_over_its_neighbour(tmp_path, ui, window_width):
+@pytest.mark.parametrize(
+    ("window_width", "window_height"), [(1000, 800), (640, 800), (640, 480)]
+)
+def test_nothing_in_the_panel_is_painted_over_its_neighbour(
+    tmp_path, ui, window_width, window_height
+):
     """Every label and every control fits in the space the layout gave it.
 
     The panel is lettered in the diary's own hand, so a label is as wide as the
@@ -119,12 +123,19 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(tmp_path, ui, window
     not at either end but in between: the panel's 44% share is enough at the
     1000 the diary opens at and 110 points short of the wells at the 640
     `Main.qml` allows, so only one of the two ever caught the missing floor.
+
+    And both axes, because the panel can be squeezed on either and the wave
+    that fixed the width measured only the width: the same five rows want 414
+    points down the sheet, which the 80% share does not give until the window
+    is about 580 tall, well above the 480 `Main.qml` also allows.
     """
     root, _ = opened(tmp_path, ui)
     settings = find_settings(root)
 
     root.setProperty("width", window_width)
+    root.setProperty("height", window_height)
     assert until(lambda: root.property("width") == window_width)
+    assert until(lambda: root.property("height") == window_height)
 
     QMetaObject.invokeMethod(settings, "toggle")
     assert until(lambda: settings.property("open") is True)
@@ -145,12 +156,27 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(tmp_path, ui, window
                 control.property("implicitWidth"),
                 holder.property("width"),
             ),
+            (
+                "its control, in height",
+                control.property("implicitHeight"),
+                holder.property("height"),
+            ),
         ):
             if wanted > given + 0.5:
                 overflowing.append(
                     f"{label.property('text')}: {what} wants {wanted:.1f}"
                     f" and was given {given:.1f}"
                 )
+
+    # The rows together, not only one at a time: a column squeezed shorter than
+    # the sum of its rows spills past the sheet even when every row it holds
+    # was handed the height it asked for.
+    column = find(settings, lambda c: "ColumnLayout" in c.metaObject().className())
+    if column.property("implicitHeight") > column.property("height") + 0.5:
+        overflowing.append(
+            f"the five rows want {column.property('implicitHeight'):.1f} down the"
+            f" sheet and were given {column.property('height'):.1f}"
+        )
 
     assert not overflowing, "; ".join(overflowing)
 
