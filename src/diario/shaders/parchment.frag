@@ -4,6 +4,11 @@ layout(location = 0) out vec4 fragColor;
 layout(std140, binding = 0) uniform buf {
     mat4 qt_Matrix;
     float qt_Opacity;
+    // Custom uniforms must follow qt_Matrix (offset 0) and qt_Opacity
+    // (offset 64): the built-in vertex shader expects them exactly there.
+    // Colours arrive premultiplied, which for opaque ones is the identity.
+    vec4 paperColor;
+    vec4 edgeColor;
 };
 
 float hash(vec2 p) {
@@ -46,8 +51,8 @@ void main() {
         return;
     }
 
-    vec3 paper = vec3(0.847, 0.757, 0.573);  // #d8c192
-    vec3 ink = vec3(0.227, 0.141, 0.094);    // #3a2418
+    vec3 paper = paperColor.rgb;
+    vec3 ink = edgeColor.rgb;
 
     float grain = fbm(uv * vec2(90.0, 60.0));   // paper fiber
     float stains = fbm(uv * 3.0);               // large-scale aging

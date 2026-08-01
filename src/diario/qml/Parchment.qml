@@ -10,6 +10,11 @@ Item {
     property int rollerSize: 46
     property bool shadow: true
 
+    // The sheet's own colours. Public here rather than only on the shader
+    // below: a caller tinting a scroll should not have to know there is one.
+    property color paperColor: Theme.paper
+    property color edgeColor: Theme.ink
+
     // 0 open, 1 rolled shut, when the travelling rod comes to rest against the
     // fixed one. Left writable: `close()` drives it shut, and a screen that
     // wants to make an entrance drives it the other way at its own pace.
@@ -75,6 +80,11 @@ Item {
 
     ShaderEffect {
         id: paper
+
+        // Named to match the uniform block members: that is how ShaderEffect
+        // binds a QML property to a shader uniform.
+        property color paperColor: root.paperColor
+        property color edgeColor: root.edgeColor
 
         fragmentShader: "parchment.frag.qsb"
         anchors {
