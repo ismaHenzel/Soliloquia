@@ -17,7 +17,7 @@ Nothing here imports Qt: the arithmetic is testable without a QApplication.
 from __future__ import annotations
 
 import colorsys
-from typing import Final
+from typing import Final, TypedDict
 
 LIGHT: Final = "light"
 NIGHT: Final = "night"
@@ -117,3 +117,135 @@ def palette(mode: str, paper: str, pen: str) -> dict[str, str]:
         "scrim": "#000000",
         "danger": "#7a1f1f",
     }
+
+
+DEFAULT_FONT_SIZE: Final = 38
+MIN_FONT_SIZE: Final = 16
+MAX_FONT_SIZE: Final = 72
+FONT_SIZE_STEP: Final = 2
+
+# What the menu shows over what the disk keeps. Calibrated by measurement:
+# Tangerine bold has an x-height of 0.2559 of its pixel size, the interface
+# font 0.5359, and a point is 4/3 of a pixel at 96 DPI -- which puts the ratio
+# at 0.358. 14/38 sits within 3% of that *and* makes today's default exact in
+# both directions, which no round decimal does.
+APPARENT_PER_STORED: Final = 14 / 38
+
+MIN_APPARENT_SIZE: Final = round(MIN_FONT_SIZE * APPARENT_PER_STORED)  # 6
+MAX_APPARENT_SIZE: Final = round(MAX_FONT_SIZE * APPARENT_PER_STORED)  # 27
+
+
+def clamp_font_size(size: int) -> int:
+    """Return `size` pulled back inside the range the UI offers."""
+
+    return max(MIN_FONT_SIZE, min(MAX_FONT_SIZE, size))
+
+
+def stored_to_apparent(size: int) -> int:
+    """The number the menu shows for a size the disk keeps."""
+
+    return round(clamp_font_size(size) * APPARENT_PER_STORED)
+
+
+def apparent_to_stored(size: int) -> int:
+    """The size to keep for a number someone typed in the menu."""
+
+    return clamp_font_size(round(size / APPARENT_PER_STORED))
+
+
+class Hand(TypedDict):
+    id: str
+    name: str
+    family: str
+    file: str
+    scale: float
+
+
+# The scales are measured, not guessed: each is the ratio between Tangerine's
+# x-height and the hand's own, in bold at the same pixel size. It is what makes
+# the four render at the same apparent size, so changing hands does not make
+# the page jump. Note the family Qt reports for IM Fell: FELL in capitals.
+HANDS: Final[tuple[Hand, ...]] = (
+    {
+        "id": "tangerine",
+        "name": "Tangerine",
+        "family": "Tangerine",
+        "file": "Tangerine-Bold.ttf",
+        "scale": 1.0,
+    },
+    {
+        "id": "fell",
+        "name": "IM Fell English",
+        "family": "IM FELL English",
+        "file": "IMFeENrm28P.ttf",
+        "scale": 0.546,
+    },
+    {
+        "id": "garamond",
+        "name": "EB Garamond",
+        "family": "EB Garamond",
+        "file": "EBGaramond[wght].ttf",
+        "scale": 0.640,
+    },
+    {
+        "id": "caveat",
+        "name": "Caveat",
+        "family": "Caveat",
+        "file": "Caveat[wght].ttf",
+        "scale": 0.640,
+    },
+)
+
+DEFAULT_HAND: Final = "tangerine"
+
+# Tangerine ships a regular face too; it is loaded but never named, because
+# `Theme.handwritingFont` asks for bold.
+EXTRA_FONT_FILES: Final = ("Tangerine-Regular.ttf",)
+
+
+def hand_by_id(hand_id: str) -> Hand:
+    """The hand with this id, or the default -- a hand that left the project
+    must not take the diary's lettering down with it."""
+
+    for hand in HANDS:
+        if hand["id"] == hand_id:
+            return hand
+
+    return HANDS[0]
+
+
+# Five wells each. The first of every row is that mode's default, which is what
+# makes a swatch the way back from any colour someone regrets.
+SWATCHES: Final = {
+    LIGHT: {
+        "pen": ("#000000", "#3a2418", "#1f2a44", "#6b2a1f", "#2f3d22"),
+        "paper": ("#d8c192", "#e8ddc4", "#cbb488", "#dcc3b0", "#c8cbb0"),
+    },
+    NIGHT: {
+        "pen": ("#f0e6d2", "#ffffff", "#e8c07a", "#cfe0f0", "#c9c9c9"),
+        "paper": ("#141414", "#101823", "#1e1e1e", "#241a10", "#0a0a0a"),
+    },
+}
+
+
+def defaults_for(mode: str) -> dict[str, str]:
+    """The paper and pen a mode starts from."""
+
+    wells = SWATCHES.get(mode, SWATCHES[LIGHT])
+
+    return {"paper": wells["paper"][0], "pen": wells["pen"][0]}
+
+
+def parse_color(text: str) -> str | None:
+    """`#rrggbb` from what someone typed, or None if it is not one yet.
+
+    Deliberately strict about length: half a colour is what a field looks like
+    mid-keystroke, and repainting the page on every letter would make the diary
+    flicker while someone types.
+    """
+
+    digits = text.strip().lstrip("#").lower()
+    if len(digits) != 6 or any(c not in "0123456789abcdef" for c in digits):
+        return None
+
+    return f"#{digits}"

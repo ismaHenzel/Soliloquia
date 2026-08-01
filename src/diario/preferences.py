@@ -8,7 +8,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Final
 
 from PySide6.QtCore import Property, QObject, Signal
 from PySide6.QtQml import QmlElement, QmlSingleton
@@ -19,21 +18,17 @@ from diario.qmlmodule import (
     QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
     provided,
 )
-
-DEFAULT_FONT_SIZE: Final = 38
-MIN_FONT_SIZE: Final = 16
-MAX_FONT_SIZE: Final = 72
-FONT_SIZE_STEP: Final = 2
+from diario.theme import (
+    DEFAULT_FONT_SIZE,
+    FONT_SIZE_STEP,
+    MAX_FONT_SIZE,
+    MIN_FONT_SIZE,
+    clamp_font_size,
+)
 
 
 def default_preferences_file() -> Path:
     return default_data_file().parent / "preferences.json"
-
-
-def clamp_font_size(size: int) -> int:
-    """Return `size` pulled back inside the range the UI offers."""
-
-    return max(MIN_FONT_SIZE, min(MAX_FONT_SIZE, size))
 
 
 def parse_font_size(text: str) -> int | None:

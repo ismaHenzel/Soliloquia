@@ -2,7 +2,23 @@
 
 import pytest
 
-from diario.theme import LIGHT, NIGHT, palette
+from diario.theme import (
+    DEFAULT_HAND,
+    HANDS,
+    LIGHT,
+    MAX_APPARENT_SIZE,
+    MAX_FONT_SIZE,
+    MIN_APPARENT_SIZE,
+    MIN_FONT_SIZE,
+    NIGHT,
+    SWATCHES,
+    apparent_to_stored,
+    defaults_for,
+    hand_by_id,
+    palette,
+    parse_color,
+    stored_to_apparent,
+)
 
 # Theme.qml as it stood before this feature. The derivation has to reproduce
 # it: this is what stops a new theme from quietly changing the diary people
@@ -69,3 +85,66 @@ def test_a_reddish_paper_does_not_wrap_the_hue_into_green():
     ink = palette(LIGHT, "#e8c9c4", "#000000")["ink"]
     red, green, blue = channels(ink)
     assert red >= green and blue >= green
+
+
+def test_todays_default_size_is_exact_in_both_directions():
+    """38 stored is 14 in the menu, and 14 typed is 38 again."""
+    assert stored_to_apparent(38) == 14
+    assert apparent_to_stored(14) == 38
+
+
+@pytest.mark.parametrize("apparent", range(MIN_APPARENT_SIZE, MAX_APPARENT_SIZE + 1))
+def test_the_menu_scale_round_trips(apparent):
+    assert stored_to_apparent(apparent_to_stored(apparent)) == apparent
+
+
+def test_the_menu_scale_is_monotonic():
+    sizes = [stored_to_apparent(s) for s in range(MIN_FONT_SIZE, MAX_FONT_SIZE + 1)]
+    assert sizes == sorted(sizes)
+    assert sizes[0] == MIN_APPARENT_SIZE
+    assert sizes[-1] == MAX_APPARENT_SIZE
+
+
+@pytest.mark.parametrize(
+    "apparent,expected", [(0, MIN_FONT_SIZE), (999, MAX_FONT_SIZE)]
+)
+def test_a_size_out_of_range_is_clamped(apparent, expected):
+    assert apparent_to_stored(apparent) == expected
+
+
+def test_tangerine_is_the_ruler_the_other_hands_are_measured_against():
+    assert hand_by_id(DEFAULT_HAND)["scale"] == 1.0
+    assert all(0.4 <= hand["scale"] <= 1.0 for hand in HANDS)
+
+
+def test_an_unknown_hand_falls_back_to_the_default():
+    assert hand_by_id("no-such-hand")["id"] == DEFAULT_HAND
+
+
+@pytest.mark.parametrize(
+    "text,expected",
+    [
+        ("#d8c192", "#d8c192"),
+        ("#D8C192", "#d8c192"),
+        ("d8c192", "#d8c192"),
+        ("  #d8c192  ", "#d8c192"),
+        ("#d8c19", None),
+        ("#d8c1922", None),
+        ("#gggggg", None),
+        ("", None),
+        ("azul", None),
+    ],
+)
+def test_parse_color(text, expected):
+    assert parse_color(text) == expected
+
+
+def test_every_mode_offers_its_defaults_as_the_first_swatch():
+    for mode, wells in SWATCHES.items():
+        defaults = defaults_for(mode)
+        assert wells["pen"][0] == defaults["pen"]
+        assert wells["paper"][0] == defaults["paper"]
+
+
+def test_the_light_defaults_are_todays_diary():
+    assert defaults_for(LIGHT) == {"paper": "#d8c192", "pen": "#000000"}
