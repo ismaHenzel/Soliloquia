@@ -1,6 +1,6 @@
 """The appearance panel: the scroll on the right-hand edge."""
 
-from PySide6.QtCore import Q_ARG, QMetaObject
+from PySide6.QtCore import Q_ARG, QMetaObject, QPointF
 from qmltree import find, has_property, spin, until
 
 from diario.diary_store import DiaryStore
@@ -39,15 +39,25 @@ def test_the_panel_opens_and_closes(tmp_path, ui):
 
     QMetaObject.invokeMethod(settings, "toggle")
     assert until(lambda: settings.property("open") is False)
+    assert until(lambda: settings.property("x") >= root.property("width"))
 
 
 def test_opening_one_panel_closes_the_other(tmp_path, ui):
-    """Both cover the page-turn zones; two at once is two ways to be lost."""
+    """Both cover the page-turn zones; two at once is two ways to be lost.
+
+    Both directions, because they are two separate handlers: opening the
+    appearance panel over the search one is the `Ctrl+,` path, and opening the
+    search panel over the appearance one is the `Ctrl+P` path.
+    """
     root, _ = opened(tmp_path, ui)
     settings, filters = find_settings(root), find_filters(root)
 
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert until(lambda: settings.property("open") is True)
+
     QMetaObject.invokeMethod(filters, "toggle")
     assert until(lambda: filters.property("open") is True)
+    assert settings.property("open") is False
 
     QMetaObject.invokeMethod(settings, "toggle")
     assert until(lambda: settings.property("open") is True)
@@ -79,14 +89,94 @@ def test_the_size_stepper_shows_the_menu_scale(tmp_path, ui):
     assert prefs.fontSize == 54
 
 
+def _items(item, found=None):
+    """Every item under `item` in the visual tree.
+
+    `findChildren` is the wrong sweep here: it follows QObject parents, and a
+    Repeater's delegates are laid out in an item that is not their parent.
+    """
+    if found is None:
+        found = []
+
+    for child in item.childItems():
+        found.append(child)
+        _items(child, found)
+
+    return found
+
+
+def test_nothing_in_the_panel_is_painted_over_its_neighbour(tmp_path, ui):
+    """Every label and every control fits in the space the layout gave it.
+
+    The panel is lettered in the diary's own hand, so a label is as wide as the
+    chosen hand makes it -- and nothing clips it: `Parchment` only clips while
+    it is rolling shut. A row that does not fit is not truncated, it is painted
+    across whatever is beside it, which is why this measures rather than reads.
+    """
+    root, _ = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert until(lambda: settings.property("open") is True)
+    spin()
+
+    rows = [i for i in _items(settings) if i.metaObject().className() == "SettingRow"]
+    assert len(rows) == 5, f"expected the five settings, found {len(rows)}"
+
+    # Half a point of slack: the layout rounds, the text engine does not.
+    overflowing = []
+    for row in rows:
+        label, holder = row.childItems()[0], row.childItems()[1]
+        control = holder.childItems()[0]
+        for what, wanted, given in (
+            ("the label", label.property("contentWidth"), label.property("width")),
+            (
+                "its control",
+                control.property("implicitWidth"),
+                holder.property("width"),
+            ),
+        ):
+            if wanted > given + 0.5:
+                overflowing.append(
+                    f"{label.property('text')}: {what} wants {wanted:.1f}"
+                    f" and was given {given:.1f}"
+                )
+
+    assert not overflowing, "; ".join(overflowing)
+
+
+def test_the_longest_mode_name_stays_on_screen(tmp_path, ui):
+    """The mode called Noturno is the widest thing the panel has to letter."""
+    root, _ = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert until(lambda: settings.property("open") is True)
+    spin()
+
+    column = find(settings, lambda c: "ColumnLayout" in c.metaObject().className())
+    noturno = next(i for i in _items(settings) if i.property("text") == "Noturno")
+    edge = QPointF(noturno.property("width"), 0)
+
+    assert noturno.property("contentWidth") <= noturno.property("width") + 0.5
+
+    # Inside the sheet, not merely inside the window: past the writing area is
+    # already over the rod, which is on screen and still wrong.
+    written = noturno.mapToItem(column, edge).x()
+    assert written <= column.property("width") + 0.5, (
+        f"the name runs to {written:.1f} on a sheet {column.property('width'):.1f} wide"
+    )
+    assert noturno.mapToScene(edge).x() <= root.property("width")
+
+
 def _centre_colour(root):
     """The colour at the middle of the window, as the window actually grabbed.
 
-    Not at the middle of the size a test asked for: `setGeometry` does not
-    resize the window under the offscreen platform, so a fixed coordinate lands
-    outside the image, and outside the image `pixelColor` returns an invalid
-    colour -- which reads as black. Two black samples would make a beige page
-    that never changed look exactly like one that went dark.
+    Not at the middle of a size this test never asserted it got. Outside the
+    image `pixelColor` returns an invalid colour, which reads as black, and two
+    black samples would make a beige page that never changed look exactly like
+    one that went dark -- a coordinate that quietly falls off the edge is a
+    coordinate that proves nothing.
     """
     grab = root.grabWindow()
     assert grab.width() > 0 and grab.height() > 0, "the window grabbed nothing"

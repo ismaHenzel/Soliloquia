@@ -101,19 +101,26 @@ Parchment {
         Item { Layout.fillHeight: true }
     }
 
-    // A label and whatever it names, side by side.
-    component SettingRow: RowLayout {
+    // A label and, under it, whatever it names.
+    //
+    // Side by side is what this wants to be, and it does not fit. The panel is
+    // lettered in the diary's own hand, where "Pergaminho" alone measures 170
+    // of the 287 points a scroll this wide has to write on, and the widest
+    // control -- "Claro Noturno" -- wants 205 more. Side by side would need a
+    // 502-point scroll, and this one is capped at 480. Nothing clips either of
+    // them at rest, so what does not fit is painted straight over its
+    // neighbour. Stacked, every label is whole, every control has the width it
+    // asked for, and the labels still line up: they all start at the margin.
+    component SettingRow: ColumnLayout {
         id: settingRow
 
         required property string label
         default property alias control: holder.data
 
         Layout.fillWidth: true
-        spacing: 12
+        spacing: 4
 
         Text {
-            Layout.alignment: Qt.AlignTop
-            Layout.preferredWidth: 96
             text: settingRow.label
             textFormat: Text.PlainText
             font: Theme.subtitleFont
@@ -123,7 +130,14 @@ Parchment {
         Item {
             id: holder
 
+            // Set in from the label that names it, so the two read as one row.
+            Layout.leftMargin: 14
             Layout.fillWidth: true
+
+            // Both, not just the height: a layout never told how wide the
+            // control wants to be cannot know when it is squeezing one.
+            implicitWidth: holder.children.length > 0
+                           ? holder.children[0].implicitWidth : 0
             implicitHeight: holder.children.length > 0
                             ? holder.children[0].implicitHeight : 0
         }
