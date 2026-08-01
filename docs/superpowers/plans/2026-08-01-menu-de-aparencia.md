@@ -333,7 +333,7 @@ from diario.theme import (
 
 E os testes abaixo vão para o fim do arquivo:
 
-
+```python
 def test_todays_default_size_is_exact_in_both_directions():
     """38 stored is 14 in the menu, and 14 typed is 38 again."""
     assert stored_to_apparent(38) == 14
