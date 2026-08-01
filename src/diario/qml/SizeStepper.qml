@@ -53,9 +53,16 @@ Item {
                 radius: 4
             }
 
-            // `editingFinished` only fires on acceptable input, so a half-typed
-            // number never reaches the page.
-            onEditingFinished: root.picked(parseInt(field.text))
+            // `editingFinished` also fires on focus loss, where the validator
+            // does not gate it, which is why `acceptableInput` is checked
+            // explicitly. Either way the field is resynced to `root.value`,
+            // so it never keeps showing a number the parent did not adopt
+            // (rejected, clamped, or simply never emitted).
+            onEditingFinished: {
+                if (field.acceptableInput)
+                    root.picked(parseInt(field.text))
+                field.text = root.value
+            }
 
             // Whatever was left half-typed goes back to the truth on the way out.
             onActiveFocusChanged: if (!field.activeFocus) field.text = root.value
