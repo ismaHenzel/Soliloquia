@@ -19,10 +19,10 @@ from diario.diary_store import DiaryStore
 from diario.highlight_marker import HighlightMarker  # noqa: F401
 from diario.preferences import Preferences
 from diario.qmlmodule import provide
+from diario.theme import EXTRA_FONT_FILES, HANDS
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 QML_DIR = Path(__file__).parent / "qml"
-FONT_FILES = ("Tangerine-Regular.ttf", "Tangerine-Bold.ttf")
 
 ALREADY_OPEN_MESSAGE = "O Diário Antigo já está aberto em outra janela."
 
@@ -43,10 +43,17 @@ def _acquire_lock() -> QLockFile | None:
 
 
 def _load_fonts() -> None:
-    """Register the handwriting faces the parchment is written in."""
+    """Register every hand the diary can be written in.
 
-    for font_file in FONT_FILES:
-        QFontDatabase.addApplicationFont(str(ASSETS_DIR / font_file))
+    The list lives in `theme.py`, next to the scale each hand is measured at:
+    a font file named in two places is a font file that will disagree with
+    itself one day.
+    """
+
+    files = [hand["file"] for hand in HANDS] + list(EXTRA_FONT_FILES)
+    for font_file in files:
+        if QFontDatabase.addApplicationFont(str(ASSETS_DIR / font_file)) == -1:
+            print(f"could not load the font {font_file}", file=sys.stderr)
 
 
 def _report_already_open() -> None:
