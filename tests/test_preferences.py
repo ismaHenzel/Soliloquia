@@ -159,6 +159,27 @@ def test_the_apparent_size_writes_through_to_the_stored_one(prefs_file, qapp):
     assert prefs.fontSize == 54
 
 
+def test_the_file_holds_the_five_settings_and_nothing_else(prefs_file, qapp):
+    """The guard on the plain-text file sitting beside an encrypted diary.
+
+    `preferences.json` is only defensible in the clear while nothing anyone
+    wrote can reach it, and the whole of that promise is a dict literal in
+    `_save`. So: exercise every setting the panel offers, then pin the shape.
+    A sixth key here is a review, not a rebase.
+    """
+    prefs = Preferences(path=prefs_file)
+    prefs.fontSize = 44
+    prefs.hand = "caveat"
+    prefs.penColor = "#3a2418"
+    prefs.paperColor = "#c8cbb0"
+    prefs.mode = NIGHT
+    prefs.paperColor = "#101823"
+
+    written = json.loads(prefs_file.read_text(encoding="utf-8"))
+
+    assert set(written) == {"fontSize", "mode", "hand", LIGHT, NIGHT}
+
+
 def test_the_hand_scales_the_rendered_size(prefs_file, qapp):
     prefs = Preferences(path=prefs_file)
     prefs.fontSize = 38
