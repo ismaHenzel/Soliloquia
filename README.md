@@ -25,15 +25,25 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   um calendário (clique num dia escrito para ir até ele), uma busca por palavra
   (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
   `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
+- **Aparência (`Ctrl+,`):** um pergaminho sai da borda direita — abri-lo fecha
+  o da busca, e vice-versa — com cinco ajustes: a **luz** (claro ou noturno),
+  a **mão** entre quatro caligrafias embutidas, o **tamanho** da letra, a
+  **cor da caneta** e a **cor do papel** (cada cor tem cinco poços prontos e
+  um campo para o hexadecimal exato). Cada modo lembra o seu próprio par de
+  cores — um pergaminho bege de dia e quase preto de noite convivem — e
+  trocar de luz devolve o que ficou lá da última vez. `Esc` ou `Ctrl+,` fecham.
 - **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
   (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
-  aberturas.
+  aberturas — é o mesmo ajuste da linha "Tamanho" no pergaminho de aparência,
+  só que ali o número usa a régua que se reconhece de outros programas (14 por
+  padrão), em vez do tamanho em pixels que o disco guarda.
 - O texto é salvo automaticamente (sempre criptografado) enquanto você
   escreve e ao fechar. O arquivo fica em
   `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
   segurança `.bak` da gravação anterior.
-- Na mesma pasta fica `preferences.json`, com o tamanho da letra. É o único
-  arquivo em texto puro: não guarda nada do que você escreve.
+- Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão
+  e o par de cores de cada modo. É o único arquivo em texto puro: não guarda
+  nada do que você escreve.
 
 ## Desenvolvimento
 
