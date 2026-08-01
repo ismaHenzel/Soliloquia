@@ -257,9 +257,99 @@ Module {
             notify: "fontSizeChanged"
             index: 0
         }
-        Property { name: "minFontSize"; type: "int"; read: "minFontSize"; index: 1; isReadonly: true }
-        Property { name: "maxFontSize"; type: "int"; read: "maxFontSize"; index: 2; isReadonly: true }
-        Property { name: "fontSizeStep"; type: "int"; read: "fontSizeStep"; index: 3; isReadonly: true }
+        Property {
+            name: "apparentFontSize"
+            type: "int"
+            read: "apparentFontSize"
+            write: "apparentFontSize"
+            notify: "fontSizeChanged"
+            index: 1
+        }
+        Property {
+            name: "minApparentSize"
+            type: "int"
+            read: "minApparentSize"
+            index: 2
+            isReadonly: true
+        }
+        Property {
+            name: "maxApparentSize"
+            type: "int"
+            read: "maxApparentSize"
+            index: 3
+            isReadonly: true
+        }
+        Property { name: "fontSizeStep"; type: "int"; read: "fontSizeStep"; index: 4; isReadonly: true }
+        Property { name: "minFontSize"; type: "int"; read: "minFontSize"; index: 5; isReadonly: true }
+        Property { name: "maxFontSize"; type: "int"; read: "maxFontSize"; index: 6; isReadonly: true }
+        Property {
+            name: "hand"
+            type: "QString"
+            read: "hand"
+            write: "hand"
+            notify: "handChanged"
+            index: 7
+        }
+        Property {
+            name: "handFamily"
+            type: "QString"
+            read: "handFamily"
+            notify: "handChanged"
+            index: 8
+            isReadonly: true
+        }
+        Property {
+            name: "handPixelSize"
+            type: "int"
+            read: "handPixelSize"
+            notify: "fontSizeChanged"
+            index: 9
+            isReadonly: true
+        }
+        Property { name: "hands"; type: "list"; read: "hands"; index: 10; isReadonly: true }
+        Property {
+            name: "mode"
+            type: "QString"
+            read: "mode"
+            write: "mode"
+            notify: "modeChanged"
+            index: 11
+        }
+        Property {
+            name: "paperColor"
+            type: "QString"
+            read: "paperColor"
+            write: "paperColor"
+            notify: "colorsChanged"
+            index: 12
+        }
+        Property {
+            name: "penColor"
+            type: "QString"
+            read: "penColor"
+            write: "penColor"
+            notify: "colorsChanged"
+            index: 13
+        }
+        Property {
+            name: "palette"
+            type: "QVariantMap"
+            read: "palette"
+            notify: "colorsChanged"
+            index: 14
+            isReadonly: true
+        }
+        Property {
+            name: "swatches"
+            type: "QVariantMap"
+            read: "swatches"
+            notify: "modeChanged"
+            index: 15
+            isReadonly: true
+        }
         Signal { name: "fontSizeChanged" }
+        Signal { name: "modeChanged" }
+        Signal { name: "handChanged" }
+        Signal { name: "colorsChanged" }
     }
 }

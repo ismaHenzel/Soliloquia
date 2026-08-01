@@ -6,110 +6,21 @@ destroy user data even though every store-level unit test passes.
 
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
-import shiboken6
 from pixels import changed_pixels
-from PySide6.QtCore import (
-    Q_ARG,
-    QCoreApplication,
-    QEvent,
-    QEventLoop,
-    QMetaObject,
-    QObject,
-    QPointF,
-    Qt,
-    QTimer,
-    QUrl,
-)
-from PySide6.QtGui import QMouseEvent
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, QRectF, QSizeF, Qt
+from qmltree import click as _click
+from qmltree import click_at as _click_at
+from qmltree import cursor_at as _cursor_at
+from qmltree import find as _find
+from qmltree import has_property as _has_property
+from qmltree import spin as _spin
+from qmltree import until as _until
 
-# Importing these registers them into the `Diario` QML module: the @QmlElement
-# decorators run at import time, so HighlightMarker and ChapterFormatter have
-# to be imported here even though the tests never name them.
-from diario.chapter_format import ChapterFormatter  # noqa: F401
 from diario.diary_store import DiaryStore
-from diario.highlight_marker import HighlightMarker  # noqa: F401
-from diario.main import QML_DIR
 from diario.preferences import Preferences
-from diario.qmlmodule import provide
-
-
-class _Ui:
-    """Loads Main.qml and disposes of engines deterministically.
-
-    The app only ever runs one engine; a test that leaves one alive lets its
-    components and animations run during the next test's event loop.
-    """
-
-    def __init__(self):
-        self._engines = []
-
-    def load(self, store, prefs=None):
-        """Points the QML singletons at this test's store before loading.
-
-        `DiaryStore.create()` reads what `provide` stashed, so handing over the
-        instance is what keeps each test on its own temp file instead of the
-        real diary in the user's data directory.
-        """
-        provide(DiaryStore, store)
-        provide(
-            Preferences,
-            prefs or Preferences(path=Path(tempfile.mkdtemp()) / "preferences.json"),
-        )
-
-        engine = QQmlApplicationEngine()
-        engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
-        roots = engine.rootObjects()
-        assert roots, "Main.qml failed to load"
-        self._engines.append(engine)
-        return roots[0]
-
-    def close_all(self):
-        for engine in self._engines:
-            engine.deleteLater()
-        self._engines.clear()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        QCoreApplication.processEvents()
-
-
-@pytest.fixture
-def ui(qapp):
-    helper = _Ui()
-    yield helper
-    helper.close_all()
-    # A leaked instance would silently become the next test's store.
-    provide(DiaryStore, None)
-    provide(Preferences, None)
-
-
-def _find(root, matches):
-    """The first object in the QML tree `matches` accepts, or None.
-
-    `QObject`, not `object`. Sweeping with `object` asks PySide for every
-    child whatever its type, which wraps things that are not QObjects at all
-    -- a bare QMetaObject among them -- and leaves those wrappers behind in
-    shiboken's address-to-wrapper map. A later engine allocated on the same
-    freed memory was then handed one of them, which is how `rootObjects()[0]`
-    could come back as a QMetaObject a dozen tests afterwards. Filtering by
-    QObject never creates them. `isValid` covers the rest: a child whose C++
-    half died mid-sweep raises from inside shiboken rather than returning.
-    """
-    return next(
-        (
-            child
-            for child in root.findChildren(QObject)
-            if shiboken6.isValid(child) and matches(child)
-        ),
-        None,
-    )
-
-
-def _has_property(name):
-    return lambda child: child.metaObject().indexOfProperty(name) >= 0
 
 
 def _find_editor(root):
@@ -189,27 +100,6 @@ def _find_edge_zones(root):
         for zone in root.findChildren(QObject)
         if _has_property("glyph")(zone)
     }
-
-
-def _spin(ms=400):
-    """Runs the event loop so page-turn animations and deferred signals land."""
-    loop = QEventLoop()
-    QTimer.singleShot(ms, loop.quit)
-    loop.exec()
-
-
-def _until(condition, timeout_ms=3000, slice_ms=25):
-    """Spins only until `condition` holds.
-
-    Waiting a fixed stretch instead would run past whatever the animation does
-    next -- and after the scroll rolls shut, what comes next is the app leaving.
-    """
-    for _ in range(timeout_ms // slice_ms):
-        if condition():
-            return True
-        _spin(slice_ms)
-
-    return False
 
 
 def _written_diary(tmp_path, text="meu texto secreto", today=None):
@@ -423,6 +313,115 @@ def test_closing_the_diary_scroll_locks_it(tmp_path, ui, rod):
     assert _find_password_screen(root) is not None
 
 
+def test_a_rod_still_closes_the_diary_when_really_clicked(tmp_path, ui):
+    """The test above taps the grip's signal; this one aims a press at the rod.
+
+    `Parchment` now has a sheet that takes presses, and it lies under the two
+    grips. A stacking order the other way round would leave the diary with no
+    way to be shut and every test above still green.
+    """
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    _click(root, _grips(_find_parchment(_find_page(root)))[0])
+
+    assert _until(lambda: store.state == "locked"), "the rod did not answer the click"
+
+
+def _scene_rect(item):
+    return QRectF(
+        item.mapToScene(QPointF(0, 0)),
+        QSizeF(item.property("width"), item.property("height")),
+    )
+
+
+def _bare_sheet_over(panel, rod):
+    """A point on `panel`'s bare paper lying over `rod`, in window coordinates.
+
+    Across the roll it is the margin `Parchment` keeps clear of the content:
+    nothing is ever drawn in there, so a press landing on it is a press on the
+    sheet and on nothing else. Along the roll, the middle of what the two share.
+    """
+    sheet = _scene_rect(panel)
+    margin = QRectF(sheet.x(), sheet.y(), sheet.width(), panel.property("crossMargin"))
+    over = margin.intersected(_scene_rect(rod))
+
+    assert not over.isEmpty(), (
+        f"the panel's margin {margin} never reaches the rod at {_scene_rect(rod)}"
+    )
+    return over.center()
+
+
+@pytest.mark.parametrize(
+    "panel", ["viewNames", "swatchesShown"], ids=["search panel", "appearance panel"]
+)
+def test_a_panel_takes_the_clicks_on_its_own_paper(tmp_path, ui, panel):
+    """Both panels lie over the rods that shut the diary and ask for the password.
+
+    At the smallest window the app allows, which is where the two overlap most:
+    the page keeps 95% of the height whatever the height is, so its rod stays 46
+    points thick while the strip of desk above the panel shrinks away.
+    """
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    root.setProperty("width", 640)
+    root.setProperty("height", 480)
+    assert _until(lambda: root.property("height") == 480)
+
+    page = _find_page(root)
+    scroll = _find_parchment(page)
+    sliding = _find(page, _has_property(panel))
+    assert sliding is not None, f"no panel in the tree owns {panel}"
+
+    QMetaObject.invokeMethod(sliding, "toggle")
+    assert _until(lambda: sliding.property("open") is True)
+    _spin()
+
+    _click_at(root, _bare_sheet_over(sliding, _rollers(scroll)[0]))
+    _spin(200)
+
+    assert scroll.property("closing") is False, "the click reached the diary's rod"
+    assert store.state == "unlocked"
+
+
+def test_the_pointer_reads_a_panel_as_paper_and_not_as_text(tmp_path, ui):
+    """The other half of the same question -- see the selection bar's fix.
+
+    Down the roll the appearance panel lies over the writing, and an I-beam
+    there says the field below is still the thing under the pointer.
+    """
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    page = _find_page(root)
+    editor = _find_editor(page)
+    settings = _find(page, _has_property("swatchesShown"))
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert _until(lambda: settings.property("open") is True)
+    _spin()
+
+    # The strip of margin the panel keeps clear along the roll, halfway down it.
+    corner = settings.mapToScene(QPointF(0, 0))
+    paper = QPointF(
+        corner.x()
+        + settings.property("rollerSize")
+        + settings.property("alongMargin") / 2,
+        corner.y() + settings.property("height") / 2,
+    )
+    over = editor.mapFromScene(paper)
+    assert 0 <= over.x() <= editor.property("width"), "the point misses the writing"
+    assert 0 <= over.y() <= editor.property("height"), "the point misses the writing"
+
+    assert _cursor_at(root, paper) == Qt.CursorShape.ArrowCursor
+
+
 def test_the_password_form_is_dead_while_its_scroll_closes(tmp_path, ui):
     """An Enter landing mid-animation would unlock the diary on the way out."""
     store = DiaryStore(data_file=_written_diary(tmp_path))
@@ -544,6 +543,36 @@ def test_zoom_chosen_with_the_shortcut_comes_back_next_launch(tmp_path, ui):
     root2 = ui.load(reopened, Preferences(path=prefs_path))
     reopened.unlock("segredo")
     assert _find_editor(root2).property("font").pixelSize() == zoomed
+
+
+def test_the_page_follows_the_chosen_paper(tmp_path, ui):
+    """Theme is a mirror of Preferences now, not a table of constants."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    root = ui.load(store, prefs)
+    store.createPassword("segredo")
+    _spin()
+
+    parchment = _find(_find_page(root), _has_property("rollerSize"))
+    before = parchment.property("paperColor")
+
+    prefs.paperColor = "#c8cbb0"
+    assert _until(lambda: parchment.property("paperColor") != before)
+    assert parchment.property("paperColor").name() == "#c8cbb0"
+
+
+def test_the_editor_renders_at_the_hands_own_size(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    root = ui.load(store, prefs)
+    store.createPassword("segredo")
+    _spin()
+
+    editor = _find_editor(root)
+    prefs.fontSize = 38
+    prefs.hand = "fell"
+    assert _until(lambda: editor.property("font").pixelSize() == 21)
+    assert editor.property("font").family() == "IM FELL English"
 
 
 def test_diary_parchment_has_no_shadow(tmp_path, ui):
@@ -692,34 +721,6 @@ def test_the_selection_bar_appears_only_with_a_selection(tmp_path, ui):
 
     editor.select(5, 13)
     assert _until(lambda: actions.property("visible") is True)
-
-
-def _click(window, item):
-    """A real press and release at the centre of `item`, in window coordinates.
-
-    `QMetaObject.invokeMethod` on the signal would pass over the very thing
-    that was broken: the bar floats on the text field, and the field used to
-    take every click aimed at it.
-    """
-    centre = item.mapToScene(
-        QPointF(item.property("width") / 2, item.property("height") / 2)
-    )
-
-    for kind, buttons in (
-        (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton),
-        (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
-    ):
-        QCoreApplication.sendEvent(
-            window,
-            QMouseEvent(
-                kind,
-                centre,
-                centre,
-                Qt.MouseButton.LeftButton,
-                buttons,
-                Qt.KeyboardModifier.NoModifier,
-            ),
-        )
 
 
 def test_the_selection_bar_takes_the_click_itself(tmp_path, ui):

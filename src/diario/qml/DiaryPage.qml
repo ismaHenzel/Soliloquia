@@ -11,8 +11,8 @@ Item {
     property alias editor: editor
 
     // Handwriting size: owned by Preferences so Ctrl+/Ctrl- outlives the
-    // session. Clamping happens there too.
-    readonly property int fontSize: Preferences.fontSize
+    // session. What arrives here is already in the chosen hand's units.
+    readonly property int fontSize: Preferences.handPixelSize
 
     // Held as a property rather than pushed straight into the label, so the
     // toast's text stays a binding.
@@ -20,6 +20,9 @@ Item {
 
     // While the scroll winds itself shut, nothing else may move the page.
     readonly property bool closing: parchment.closing
+
+    // Either panel covers the page-turn zones; neither is a place to read.
+    readonly property bool browsing: filters.open || settings.open
 
     // A passage the panel asked for, held until the page turn has swapped the
     // text: revealing sooner would scroll the page that is fading out.
@@ -47,7 +50,6 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.deskTint
-        opacity: 0.35
     }
 
     Parchment {
@@ -240,12 +242,48 @@ Item {
         width: Math.min(parent.width * 0.44, 480)
 
         onPicked: filters.close()
+
+        // Only one panel at a time, and the rule lives here rather than in
+        // either panel: neither has any business knowing the other exists,
+        // and put here it holds however the panel was opened -- shortcut,
+        // accessibility action or test.
+        onOpenChanged: if (filters.open) settings.close()
+    }
+
+    SettingsScroll {
+        id: settings
+
+        anchors.verticalCenter: parent.verticalCenter
+
+        // The same 80% the search panel takes, floored the same way the width
+        // below is: below roughly 580 the share alone is shorter than the five
+        // rows, and nothing here clips, so they paint straight down the page.
+        // At the 480 `Main.qml` allows, the floor makes the panel 96% of it.
+        height: Math.min(parent.height,
+                         Math.max(settings.minimumHeight, parent.height * 0.8))
+
+        // The same 44% of the window the search panel takes, but floored at
+        // what the wells actually need: below roughly 890 the share alone
+        // squeezes the swatch rows narrower than five discs, and nothing here
+        // clips, so they paint straight over the right-hand rod. At the 640
+        // the window can be dragged to, the floor makes the panel 61% of it.
+        width: Math.min(parent.width,
+                        Math.max(settings.minimumWidth,
+                                 Math.min(parent.width * 0.44, 480)))
+
+        onOpenChanged: if (settings.open) filters.close()
     }
 
     Shortcut {
         sequences: ["Ctrl+P"]
         enabled: !root.closing
         onActivated: filters.toggle()
+    }
+
+    Shortcut {
+        sequences: ["Ctrl+,"]
+        enabled: !root.closing
+        onActivated: settings.toggle()
     }
 
     // Fade-and-slide page turn.
@@ -309,7 +347,7 @@ Item {
 
     Shortcut {
         sequence: "Ctrl+M"
-        enabled: !root.closing && !filters.open
+        enabled: !root.closing && !root.browsing
         onActivated: {
             if (editor.selectionStart < editor.selectionEnd)
                 DiaryStore.toggleHighlight(editor.selectionStart,
@@ -321,7 +359,7 @@ Item {
         anchors.left: parent.left
         glyph: "❮"
         description: "Página anterior"
-        enabled: !root.closing && !filters.open && DiaryStore.currentIndex > 0
+        enabled: !root.closing && !root.browsing && DiaryStore.currentIndex > 0
 
         onActivated: DiaryStore.goPrevious()
     }
@@ -330,7 +368,7 @@ Item {
         anchors.right: parent.right
         glyph: "❯"
         description: "Próxima página"
-        enabled: !root.closing && !filters.open
+        enabled: !root.closing && !root.browsing
                  && DiaryStore.currentIndex < DiaryStore.pageCount - 1
 
         onActivated: DiaryStore.goNext()
@@ -340,24 +378,26 @@ Item {
     // every page takes writing now, so Escape is what hands the arrows back.
     Shortcut {
         sequence: "Left"
-        enabled: !root.closing && !editor.activeFocus
+        enabled: !root.closing && !editor.activeFocus && !settings.open
         onActivated: filters.open ? filters.step(-1) : DiaryStore.goPrevious()
     }
 
     Shortcut {
         sequence: "Right"
-        enabled: !root.closing && !editor.activeFocus
+        enabled: !root.closing && !editor.activeFocus && !settings.open
         onActivated: filters.open ? filters.step(1) : DiaryStore.goNext()
     }
 
     Shortcut {
         sequence: "Escape"
-        enabled: filters.open || editor.activeFocus
+        enabled: root.browsing || editor.activeFocus
         onActivated: {
-            if (filters.open)
+            if (root.browsing) {
                 filters.close()
-            else
+                settings.close()
+            } else {
                 root.forceActiveFocus()
+            }
         }
     }
 

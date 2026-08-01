@@ -10,6 +10,11 @@ Item {
     property int rollerSize: 46
     property bool shadow: true
 
+    // The sheet's own colours. Public here rather than only on the shader
+    // below: a caller tinting a scroll should not have to know there is one.
+    property color paperColor: Theme.paper
+    property color edgeColor: Theme.ink
+
     // 0 open, 1 rolled shut, when the travelling rod comes to rest against the
     // fixed one. Left writable: `close()` drives it shut, and a screen that
     // wants to make an entrance drives it the other way at its own pace.
@@ -76,6 +81,11 @@ Item {
     ShaderEffect {
         id: paper
 
+        // Named to match the uniform block members: that is how ShaderEffect
+        // binds a QML property to a shader uniform.
+        property color paperColor: root.paperColor
+        property color edgeColor: root.edgeColor
+
         fragmentShader: "parchment.frag.qsb"
         anchors {
             fill: parent
@@ -84,6 +94,26 @@ Item {
             leftMargin: root.horizontal ? root.rollerSize / 2 : 0
             rightMargin: root.horizontal ? root.rollerSize / 2 + root.rollShift : 0
         }
+    }
+
+    // Paper is opaque to clicks as well as to light. A scroll laid over another
+    // screen -- the two panels are -- is otherwise only paint: nothing here
+    // takes a press, so one aimed at its blank sheet goes straight through to
+    // whatever is behind, and behind the panels are the diary's own rods, which
+    // shut the diary and ask for the password again.
+    //
+    // Here rather than in each panel because a panel cannot reach this far: the
+    // default property drops its children inside the viewport, which stops at
+    // the margins, and the band that overlaps those rods is the sheet outside
+    // them. Filling `root` rather than `paper` for the same reason -- the sheet
+    // is inset by half a rod at each end, and those two halves are scroll too.
+    //
+    // Beneath the viewport and both rods, so the content and the grips are
+    // still the first thing under the pointer where they are drawn.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.ArrowCursor
     }
 
     // The window onto the page: it shrinks with the paper while the content

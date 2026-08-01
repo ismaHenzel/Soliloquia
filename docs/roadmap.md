@@ -39,18 +39,19 @@ mecanicamente, quase tudo.
 
 - Onde o cronômetro mora: no `DiaryStore` (que já tem o `_autosave` como
   precedente de timer) ou no QML, junto do gesto que ele imita.
-- Uma preferência de tempo limite, se o tempo for configurável — `Preferences`
-  hoje só guarda `fontSize`, e o padrão do arquivo é ser o único em texto puro
-  sem nada do que se escreveu.
+- Uma preferência de tempo limite, se o tempo for configurável — falta só a
+  chave: o padrão de ficar em texto puro, sem nada do que se escreveu, é o
+  mesmo que `Preferences` já segue para tudo que guarda hoje.
 
 ### Em aberto
 
 - **O que conta como inatividade.** Só teclas no editor, ou também mover o
   mouse e virar páginas? Uma página passada sendo lida devagar não gera tecla
   nenhuma, e trancar no meio de uma leitura seria pior que não trancar.
-- **Quanto tempo**, e se isso é ajustável ou uma constante. Sendo ajustável,
-  falta decidir por onde se ajusta: o projeto não tem tela de configuração e
-  não quer botões.
+- **Quanto tempo**, e se isso é ajustável ou uma constante. Desde o menu de
+  aparência (`Ctrl+,`) o projeto tem onde pôr um ajuste destes, e o
+  `preferences.json` já guarda mais que o tamanho da letra — o que sobra é
+  decidir se o tempo merece uma linha lá.
 - **Se avisa antes.** Trancar sem aviso pode engolir uma frase pela metade —
   ainda que `lock()` grave antes de apagar, quem estava pensando perde o fio.
   Um pergaminho que começa a enrolar sozinho e para se você tocar numa tecla é

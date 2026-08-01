@@ -16,3 +16,16 @@
   monochrome scan of the same print exists at the Library of Congress
   (Wikimedia Commons: File:Reading a love letter LCCN2008680284.jpg, 4363×7629)
   and is a drop-in replacement.
+
+## Fontes
+
+| Arquivo | Família | Origem | Licença |
+|---|---|---|---|
+| `Tangerine-Regular.ttf`, `Tangerine-Bold.ttf` | Tangerine | Google Fonts (`ofl/tangerine`) | SIL OFL 1.1 |
+| `IMFeENrm28P.ttf` | IM FELL English | Google Fonts (`ofl/imfellenglish`) | SIL OFL 1.1 |
+| `EBGaramond[wght].ttf` | EB Garamond | Google Fonts (`ofl/ebgaramond`) | SIL OFL 1.1 |
+| `Caveat[wght].ttf` | Caveat | Google Fonts (`ofl/caveat`) | SIL OFL 1.1 |
+
+As três últimas foram baixadas de `raw.githubusercontent.com/google/fonts/main`.
+Os arquivos com colchetes no nome são fontes variáveis, e o nome é o do upstream.
+O texto da licença está em `OFL.txt`, e vale para todas.
