@@ -34,6 +34,7 @@ Column {
 
             Accessible.role: Accessible.RadioButton
             Accessible.name: sample.modelData.name
+            Accessible.checked: sample.chosen
             Accessible.onPressAction: root.picked(sample.modelData.id)
 
             Behavior on opacity { NumberAnimation { duration: 120 } }
