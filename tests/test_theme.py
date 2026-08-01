@@ -56,6 +56,21 @@ def gap(first, second):
     )
 
 
+def luminance(color):
+    """WCAG relative luminance: the channels linearised and weighted by eye."""
+    linear = [
+        c / 3294.6 if c <= 10.3 else ((c / 255 + 0.055) / 1.055) ** 2.4
+        for c in channels(color)
+    ]
+    return sum(w * c for w, c in zip((0.2126, 0.7152, 0.0722), linear, strict=True))
+
+
+def contrast(first, second):
+    """The WCAG ratio between two colours, 1:1 to 21:1."""
+    light, dark = sorted((luminance(first), luminance(second)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
 @pytest.mark.parametrize("key,expected", sorted(TODAY.items()))
 def test_the_default_light_palette_reproduces_todays_theme(key, expected):
     got = palette(LIGHT, "#d8c192", "#000000")[key]
@@ -78,6 +93,34 @@ def test_the_pen_is_never_derived():
     """The letter is a choice, not a consequence of the paper."""
     for pen in ("#000000", "#1f2a44", "#f0e6d2"):
         assert palette(LIGHT, "#d8c192", pen)["handwriting"] == pen
+
+
+# WCAG AA for body text. `danger` letters one thing -- the refusal under the
+# password field -- and it is the only word that says which refusal it was.
+MIN_DANGER_CONTRAST = 4.5
+
+WELLS = [
+    (mode, paper, pen)
+    for mode, wells in SWATCHES.items()
+    for paper in wells["paper"]
+    for pen in wells["pen"]
+]
+
+
+@pytest.mark.parametrize("mode,paper,pen", WELLS)
+def test_the_refusal_red_can_be_read_on_every_paper_offered(mode, paper, pen):
+    """The guard on the one colour that is authored rather than derived.
+
+    Held at its light-sheet value it scored 1.62:1 on the night wells, which
+    left a wrong password with nothing but the shake to say so. Measured worst
+    case now: 5.57:1 in daylight, 6.54:1 at night.
+    """
+    colors = palette(mode, paper, pen)
+    ratio = contrast(colors["danger"], colors["paper"])
+
+    assert ratio >= MIN_DANGER_CONTRAST, (
+        f"{mode} {paper}: {colors['danger']} reads at only {ratio:.2f}:1"
+    )
 
 
 def test_a_reddish_paper_does_not_wrap_the_hue_into_green():

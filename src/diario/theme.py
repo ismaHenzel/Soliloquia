@@ -26,12 +26,20 @@ MODES: Final = (LIGHT, NIGHT)
 Rgb = tuple[float, float, float]
 
 # Not derived from anything, and deliberately: the desk is furniture of the
-# room rather than of the scroll, and danger and absence do not follow taste.
+# room rather than of the scroll, and absence does not follow taste.
 DESK: Final = {LIGHT: "#241a10", NIGHT: "#0a0705"}
 
 # The veil over the wave, with its opacity baked into the alpha channel so
 # that `palette()` returns colours and nothing else.
 DESK_TINT: Final = {LIGHT: "#591a1206", NIGHT: "#bf0a0a0a"}
+
+# How much red `danger` carries: the gap between the brightest and the dimmest
+# channel of #7a1f1f, the red the diary has always refused a password in. This
+# is the one part of the colour that is authored, because red is what "wrong"
+# looks like on any paper -- the lightness is derived like everything else.
+# Chroma rather than saturation, which is the same number only at one
+# lightness: 0.746 saturation at a night value comes back a pale pink.
+DANGER_CHROMA: Final = (0x7A - 0x1F) / 255
 
 
 def _to_rgb(color: str) -> Rgb:
@@ -68,6 +76,22 @@ def _shift(rgb: Rgb, *, value: float, hue: float = 0.0, sat: float = 1.0) -> Rgb
 
 def _mix(start: float, end: float, amount: float) -> float:
     return start + (end - start) * amount
+
+
+def _danger(mode: str, value: float) -> Rgb:
+    """The refusal red, at the lightness a sheet of `value` can be read against.
+
+    Pure red at a fixed chroma, so the only thing the mode changes is how light
+    it is: down towards the sheet's own shadow on a light page, and up towards
+    white on a dark one -- 0.88 of the way, the same distance the ink takes.
+    Authored as one colour for the light sheet it scored 1.62:1 on black paper,
+    which is a message nobody can read.
+    """
+
+    lightness = _mix(value, 1.0, 0.88) if mode == NIGHT else value * 0.565
+    saturation = min(1.0, DANGER_CHROMA / lightness) if lightness else 1.0
+
+    return colorsys.hsv_to_rgb(0.0, saturation, lightness)
 
 
 def palette(mode: str, paper: str, pen: str) -> dict[str, str]:
@@ -115,7 +139,7 @@ def palette(mode: str, paper: str, pen: str) -> dict[str, str]:
         "fieldFill": "#30ffffff",
         "castShadow": "#33000000",
         "scrim": "#000000",
-        "danger": "#7a1f1f",
+        "danger": _to_hex(_danger(mode, value)),
     }
 
 
