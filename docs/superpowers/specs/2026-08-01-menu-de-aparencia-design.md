@@ -27,37 +27,48 @@ botões"*. Passa a ter uma; e continua sem botões.
 
 ## Modelo
 
-### Duas cores escolhidas, o resto derivado
+### O papel e a caneta são escolhidos; a moldura é derivada
 
-O `Theme.qml` de hoje são quinze constantes escritas à mão. Olhando os números,
-elas já são deriváveis umas das outras:
+O `Theme.qml` de hoje são quinze constantes escritas à mão, e a primeira coisa
+que os números revelam é que **`ink` e `handwriting` são duas coisas
+diferentes**: a letra que se escreve é preto puro (`#000000` — *"the parchment
+shader already warms it"*), enquanto a moldura impressa do pergaminho é sépia
+(`#3a2418`). Confundir as duas ou muda a cor do texto de hoje, ou faz os títulos
+não seguirem a escolha de ninguém.
 
-| Constante | Valor | Do que é |
+Então são **duas coisas escolhidas** — o papel e a caneta — e o resto da paleta
+é derivado **do papel**, que é o que a torna coerente nos dois modos: moldura
+escura em folha clara, moldura clara em folha escura.
+
+| Constante | Valor hoje | De onde vem |
 |---|---|---|
-| `paper` | `#d8c192` | escolhida |
-| `ink` | `#3a2418` | escolhida |
-| `roll` | `#c2a163` | o papel escurecido (≈ ×0.90, ×0.83, ×0.68) |
-| `gold` | `#c9a96b` | o rolo clareado (≈ +4%) |
-| `inkMuted` | `#5e4726` | a tinta puxada ~20% em direção ao papel |
-| `inkFaint` | `#803a2418` | a tinta a 50% de alfa |
-| `rollLine` | `#663a2418` | a tinta a 40% de alfa |
+| `paper` | `#d8c192` | **escolhido** |
+| `handwriting` | `#000000` | **escolhido** (a caneta) |
+| `ink` | `#3a2418` | do papel: matiz −19°, saturação ×1.81, valor ×0.268 |
+| `roll` | `#c2a163` | do papel: saturação ×1.51, valor 13.9% em direção à moldura |
+| `gold` | `#c9a96b` | do papel: saturação ×1.44, valor 9.5% em direção à moldura |
+| `inkMuted` | `#5e4726` | a moldura 75% em direção ao matiz do papel, valor 22.9% |
+| `inkFaint` | `#803a2418` | a moldura a 50% de alfa |
+| `rollLine` | `#663a2418` | a moldura a 40% de alfa |
 | `selection` | `#805e4726` | `inkMuted` a 50% de alfa |
 
-Então a paleta inteira é **função de três coisas**: o modo, a cor do papel e a
-cor da tinta. É o que torna "papel preto" uma escolha e não uma segunda paleta
-escrita à mão: rolos, réguas, realces e o dourado das bordas acompanham
-sozinhos.
+No modo noturno a moldura inverte o sentido — valor 88% em direção ao branco,
+saturação ×0.55 para o quente não virar berrante — e todo o resto acompanha
+sem mudar de fórmula.
 
 ```python
-def palette(mode: str, paper: str, ink: str) -> dict[str, str]:
-    """A paleta inteira a partir das duas cores escolhidas."""
+def palette(mode: str, paper: str, pen: str) -> dict[str, str]:
+    """A paleta inteira a partir do papel, da caneta e do modo."""
 ```
+
+A aritmética é em HSV (`colorsys`, da biblioteca padrão): é o que faz "escurecer
+mantendo a cor" ser uma multiplicação em vez de três.
 
 As cores derivadas podem carregar alfa, no formato `#aarrggbb` que o Qt já
 entende — `inkFaint` e `rollLine` são exatamente isso hoje. O campo do menu, que
 é entrada de gente, aceita só `#rrggbb`.
 
-O que **não** é derivado das duas cores:
+O que **não** é derivado:
 
 - `desk` e a imagem de fundo — a onda de Hokusai é a mesma nos dois modos; o
   que muda é o véu por cima dela. Hoje o véu é `Theme.deskTint` com um
@@ -68,16 +79,18 @@ O que **não** é derivado das duas cores:
   ao trancar) — significam perigo e ausência, não decoração, e não seguem o
   gosto de ninguém.
 
-**Teste que ancora tudo isso:** `palette("light", "#d8c192", "#3a2418")` tem que
-reproduzir as constantes de hoje dentro de uns poucos pontos de RGB. É o que
-impede o tema novo de mudar, sem querer, a cara do diário atual.
+**Teste que ancora tudo isso:** `palette("light", "#d8c192", "#000000")` tem que
+reproduzir as constantes de hoje. As fórmulas acima foram calibradas contra elas
+e erram no máximo **2 pontos de RGB** (`roll`; as outras erram 0 ou 1), então o
+teste vale com tolerância 3. É o que impede o tema novo de mudar, sem querer, a
+cara do diário atual.
 
 ### Cada modo lembra o seu par
 
 ```json
 {"fontSize": 38, "mode": "night", "hand": "tangerine",
- "light": {"paper": "#d8c192", "ink": "#3a2418"},
- "night": {"paper": "#141414", "ink": "#f0e6d2"}}
+ "light": {"paper": "#d8c192", "pen": "#000000"},
+ "night": {"paper": "#141414", "pen": "#f0e6d2"}}
 ```
 
 Trocar de modo troca **qual par está no ar**; mexer numa cor mexe na do modo em
@@ -90,12 +103,17 @@ mesma pessoa com dois gostos, não uma contradição a resolver.
 Quatro fontes, todas OFL, todas registradas em `assets/ART_SOURCES.md` e
 `assets/OFL.txt` como as imagens e a Tangerine já são:
 
-| id | Nome | O que é |
-|---|---|---|
-| `tangerine` | Tangerine | a de hoje: caligrafia fina, o padrão |
-| `fell` | IM Fell English | tipo impresso do século XVII |
-| `garamond` | EB Garamond | serifada de livro |
-| `caveat` | Caveat | letra de mão moderna |
+| id | Família (como o Qt a nomeia) | O que é | Escala |
+|---|---|---|---|
+| `tangerine` | `Tangerine` | a de hoje: caligrafia fina, o padrão | 1.000 |
+| `fell` | `IM FELL English` | tipo impresso do século XVII | 0.546 |
+| `garamond` | `EB Garamond` | serifada de livro | 0.640 |
+| `caveat` | `Caveat` | letra de mão moderna | 0.640 |
+
+As escalas já estão medidas: são a razão entre a altura-de-x da Tangerine e a de
+cada mão, em negrito, no mesmo `pixelSize` — o número que faz as quatro
+renderem do mesmo tamanho aparente. Repare no nome que o Qt dá à IM Fell:
+`IM FELL English`, com FELL em maiúsculas.
 
 Duas escritas e duas impressas. A escolha vale para **toda a escrita à mão** —
 o texto, o título da página, as abas do painel de busca — porque é uma mão só;
@@ -117,11 +135,17 @@ nada para quem escolhe tamanho de letra em qualquer outro programa. Duas
 funções puras fazem a ponte:
 
 ```python
-APARENTE_POR_ARMAZENADO: Final = 0.37   # 38 px de Tangerine ≈ 14 pt de texto comum
+APARENTE_POR_ARMAZENADO: Final = 14 / 38   # 0.368
 
 def stored_to_apparent(size: int) -> int      # 38 -> 14
 def apparent_to_stored(size: int) -> int      # 14 -> 38, preso em 16..72
 ```
+
+A constante foi calibrada por medição: a altura-de-x da Tangerine em negrito é
+0.2559 do `pixelSize`, a da fonte de interface é 0.5359, e um tamanho em pontos
+vale 4/3 de pixel a 96 DPI — o que dá 0.358. `14/38` fica a 3% disso **e** faz o
+padrão de hoje ser exato nos dois sentidos (38 → 14 → 38), o que nenhum decimal
+redondo consegue.
 
 A faixa 16–72 vira **6–27** no menu. A seta anda de 1 em 1 na escala do menu; o
 `Ctrl++` continua andando de 2 em 2 na do disco. As duas sobem, e nenhuma
@@ -153,9 +177,9 @@ Duas consequências que precisam ser escritas, ou passam batidas:
 
 Na linhagem de `crypto.py` e `chapters.py`: testável sem `QApplication`.
 
-- `HANDS` — as quatro mãos: id, nome, arquivo, escala.
+- `HANDS` — as quatro mãos: id, família, arquivo, escala.
 - `SWATCHES` — os poços de cor oferecidos, por modo (ver abaixo).
-- `palette(mode, paper, ink) -> dict[str, str]`.
+- `palette(mode, paper, pen) -> dict[str, str]`.
 - `stored_to_apparent`, `apparent_to_stored`, `clamp_apparent`.
 - `parse_color(text) -> str | None` — aceita `#rrggbb`, devolve `None` no lixo.
 - `defaults_for(mode) -> dict[str, str]` — o par padrão de cada modo.
@@ -167,7 +191,7 @@ módulo fora do Qt.
 
 Continua o **único** que escreve o `preferences.json`. Ganha:
 
-- `mode`, `hand`, `paperColor`, `inkColor` (com `Signal` cada, como `fontSize`).
+- `mode`, `hand`, `paperColor`, `penColor` (com `Signal` cada, como `fontSize`).
 - `palette` — `Property(dict)` com a paleta inteira em hexadecimais.
 - `handFamily` e `handPixelSize` — derivados, o que o QML consome.
 - `swatches` — `Property(dict)` com os poços do modo atual, para o QML desenhar.
@@ -252,10 +276,13 @@ que uma affordance não deve querer dizer duas coisas.
 
 Cinco de cada, por modo. O primeiro de cada fileira é o padrão daquele modo.
 
-| | Tinta | Pergaminho |
+| | Tinta (a caneta) | Pergaminho |
 |---|---|---|
-| **Claro** | sépia `#3a2418`, fumo `#151008`, ferrogálica `#1f2a44`, sanguínea `#6b2a1f`, oliva `#2f3d22` | pergaminho `#d8c192`, marfim `#e8ddc4`, areia `#cbb488`, rosa antigo `#dcc3b0`, verde-chá `#c8cbb0` |
+| **Claro** | nanquim `#000000`, sépia `#3a2418`, ferrogálica `#1f2a44`, sanguínea `#6b2a1f`, oliva `#2f3d22` | pergaminho `#d8c192`, marfim `#e8ddc4`, areia `#cbb488`, rosa antigo `#dcc3b0`, verde-chá `#c8cbb0` |
 | **Noturno** | cal `#f0e6d2`, branco `#ffffff`, âmbar `#e8c07a`, azul-gelo `#cfe0f0`, cinza `#c9c9c9` | carvão `#141414`, tinta `#101823`, ardósia `#1e1e1e`, sépia escura `#241a10`, quase-preto `#0a0a0a` |
+
+O primeiro poço de tinta do modo claro é o **preto de hoje**, não a sépia: a
+sépia é a moldura impressa, e a caneta sempre foi preta.
 
 ### Os atalhos, e quem cede a vez
 
