@@ -20,7 +20,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 from diario.chapter_format import ChapterFormatter  # noqa: F401
 from diario.diary_store import DiaryStore
 from diario.highlight_marker import HighlightMarker  # noqa: F401
-from diario.main import QML_DIR
+from diario.main import QML_DIR, _load_fonts
 from diario.preferences import Preferences
 from diario.qmlmodule import provide
 
@@ -76,8 +76,26 @@ class _Ui:
         QCoreApplication.processEvents()
 
 
+@pytest.fixture(scope="session")
+def hands(qapp):
+    """The diary's hands, registered before anything measures a glyph.
+
+    `main()` does this at startup and the tests did not, so every QML test was
+    laid out in whatever Qt substitutes for a family it has never been given.
+    There is no sign of it in the tree: `font.family` keeps reporting the name
+    that was asked for, and only the metrics differ -- which cost a review
+    round arguing about a panel that overflowed by 74 points in the substitute
+    and fits with 1.8 to spare in Tangerine.
+
+    Session-scoped, and after `qapp`: there has to be an application before a
+    font can be registered, and registering the same file twice would hand Qt
+    a second copy of a family it already has.
+    """
+    _load_fonts()
+
+
 @pytest.fixture
-def ui(qapp):
+def ui(qapp, hands):
     helper = _Ui()
     yield helper
     helper.close_all()
