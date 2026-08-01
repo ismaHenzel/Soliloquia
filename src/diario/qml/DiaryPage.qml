@@ -11,8 +11,8 @@ Item {
     property alias editor: editor
 
     // Handwriting size: owned by Preferences so Ctrl+/Ctrl- outlives the
-    // session. Clamping happens there too.
-    readonly property int fontSize: Preferences.fontSize
+    // session. What arrives here is already in the chosen hand's units.
+    readonly property int fontSize: Preferences.handPixelSize
 
     // Held as a property rather than pushed straight into the label, so the
     // toast's text stays a binding.
@@ -47,7 +47,6 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.deskTint
-        opacity: 0.35
     }
 
     Parchment {

@@ -546,6 +546,36 @@ def test_zoom_chosen_with_the_shortcut_comes_back_next_launch(tmp_path, ui):
     assert _find_editor(root2).property("font").pixelSize() == zoomed
 
 
+def test_the_page_follows_the_chosen_paper(tmp_path, ui):
+    """Theme is a mirror of Preferences now, not a table of constants."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    root = ui.load(store, prefs)
+    store.createPassword("segredo")
+    _spin()
+
+    parchment = _find(_find_page(root), _has_property("rollerSize"))
+    before = parchment.property("paperColor")
+
+    prefs.paperColor = "#c8cbb0"
+    assert _until(lambda: parchment.property("paperColor") != before)
+    assert parchment.property("paperColor").name() == "#c8cbb0"
+
+
+def test_the_editor_renders_at_the_hands_own_size(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    root = ui.load(store, prefs)
+    store.createPassword("segredo")
+    _spin()
+
+    editor = _find_editor(root)
+    prefs.fontSize = 38
+    prefs.hand = "fell"
+    assert _until(lambda: editor.property("font").pixelSize() == 21)
+    assert editor.property("font").family() == "IM FELL English"
+
+
 def test_diary_parchment_has_no_shadow(tmp_path, ui):
     """The wave print behind it should not be darkened by a fake cast shadow."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
