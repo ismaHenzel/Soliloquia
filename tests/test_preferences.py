@@ -8,6 +8,7 @@ from diario.preferences import (
     MIN_FONT_SIZE,
     Preferences,
 )
+from diario.theme import LIGHT, NIGHT, defaults_for
 
 
 @pytest.fixture
@@ -27,7 +28,7 @@ def test_font_size_survives_a_restart(prefs_file, qapp):
 
 def test_font_size_is_written_in_the_clear(prefs_file, qapp):
     Preferences(path=prefs_file).fontSize = 44
-    assert json.loads(prefs_file.read_text(encoding="utf-8")) == {"fontSize": 44}
+    assert json.loads(prefs_file.read_text(encoding="utf-8"))["fontSize"] == 44
 
 
 def test_setting_font_size_emits_the_change(prefs_file, qapp):
@@ -74,3 +75,83 @@ def test_unwritable_location_does_not_raise(tmp_path, qapp):
     (tmp_path / "missing-dir").write_text("I am a file, not a directory")
     prefs.fontSize = 50
     assert prefs.fontSize == 50  # kept in memory even though the save failed
+
+
+def test_the_appearance_survives_a_restart(prefs_file, qapp):
+    first = Preferences(path=prefs_file)
+    first.mode = NIGHT
+    first.hand = "garamond"
+    first.paperColor = "#101823"
+
+    again = Preferences(path=prefs_file)
+    assert (again.mode, again.hand, again.paperColor) == (NIGHT, "garamond", "#101823")
+
+
+def test_each_mode_keeps_its_own_pair(prefs_file, qapp):
+    """Coming back to daylight gives back the paper left there."""
+    prefs = Preferences(path=prefs_file)
+    prefs.paperColor = "#c8cbb0"
+    prefs.mode = NIGHT
+    assert prefs.paperColor == defaults_for(NIGHT)["paper"]
+
+    prefs.paperColor = "#101823"
+    prefs.mode = LIGHT
+    assert prefs.paperColor == "#c8cbb0"
+
+
+def test_the_palette_follows_the_paper(prefs_file, qapp):
+    prefs = Preferences(path=prefs_file)
+    before = prefs.palette["roll"]
+    prefs.paperColor = "#c8cbb0"
+    assert prefs.palette["roll"] != before
+    assert prefs.palette["paper"] == "#c8cbb0"
+
+
+def test_an_old_file_with_only_a_font_size_still_loads(prefs_file, qapp):
+    prefs_file.write_text('{"fontSize": 44}', encoding="utf-8")
+    prefs = Preferences(path=prefs_file)
+    assert prefs.fontSize == 44
+    assert prefs.mode == LIGHT
+    assert prefs.paperColor == defaults_for(LIGHT)["paper"]
+
+
+def test_one_damaged_key_does_not_take_the_others_down(prefs_file, qapp):
+    prefs_file.write_text(
+        '{"fontSize": 44, "hand": 12, "mode": "roxo",'
+        ' "light": {"paper": "azul", "pen": "#1f2a44"}}',
+        encoding="utf-8",
+    )
+    prefs = Preferences(path=prefs_file)
+
+    assert prefs.fontSize == 44  # a boa sobrevive
+    assert prefs.hand == "tangerine"  # a ruim cai no padrão
+    assert prefs.mode == LIGHT
+    assert prefs.paperColor == defaults_for(LIGHT)["paper"]
+    assert prefs.penColor == "#1f2a44"  # e a boa ao lado dela
+
+
+def test_half_a_colour_is_not_a_colour(prefs_file, qapp):
+    """A field mid-keystroke must not repaint the page letter by letter."""
+    prefs = Preferences(path=prefs_file)
+    before = prefs.penColor
+    prefs.penColor = "#2f3d2"
+    assert prefs.penColor == before
+
+    prefs.penColor = "#2f3d22"
+    assert prefs.penColor == "#2f3d22"
+
+
+def test_the_apparent_size_writes_through_to_the_stored_one(prefs_file, qapp):
+    prefs = Preferences(path=prefs_file)
+    prefs.apparentFontSize = 20
+    assert prefs.apparentFontSize == 20
+    assert prefs.fontSize == 54
+
+
+def test_the_hand_scales_the_rendered_size(prefs_file, qapp):
+    prefs = Preferences(path=prefs_file)
+    prefs.fontSize = 38
+    assert prefs.handPixelSize == 38  # tangerine is the ruler
+    prefs.hand = "fell"
+    assert prefs.handPixelSize == 21  # round(38 * 0.546)
+    assert prefs.handFamily == "IM FELL English"
