@@ -46,19 +46,11 @@ Item {
         RowLayout {
             Layout.fillWidth: true
 
-            Text {
-                text: "‹"
-                textFormat: Text.PlainText
-                font: Theme.subtitleFont
-                color: Theme.ink
-                opacity: backHover.hovered ? 1 : 0.6
+            MonthStep {
+                glyph: "❮"
+                description: "Mês anterior"
 
-                Accessible.role: Accessible.Button
-                Accessible.name: "Mês anterior"
-                Accessible.onPressAction: root.stepMonth(-1)
-
-                HoverHandler { id: backHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.stepMonth(-1) }
+                onActivated: root.stepMonth(-1)
             }
 
             Text {
@@ -71,19 +63,11 @@ Item {
                 color: Theme.ink
             }
 
-            Text {
-                text: "›"
-                textFormat: Text.PlainText
-                font: Theme.subtitleFont
-                color: Theme.ink
-                opacity: forwardHover.hovered ? 1 : 0.6
+            MonthStep {
+                glyph: "❯"
+                description: "Próximo mês"
 
-                Accessible.role: Accessible.Button
-                Accessible.name: "Próximo mês"
-                Accessible.onPressAction: root.stepMonth(1)
-
-                HoverHandler { id: forwardHover; cursorShape: Qt.PointingHandCursor }
-                TapHandler { onTapped: root.stepMonth(1) }
+                onActivated: root.stepMonth(1)
             }
         }
 
@@ -105,8 +89,14 @@ Item {
         MonthGrid {
             id: grid
 
+            // The grid sizes its own cells to whatever height it is given, so
+            // filling the pane is what spreads the numbers out. Asking for six
+            // rows of a stated height keeps the month reading as a month.
+            readonly property int rowHeight: Math.round(Theme.fieldSize * 1.8)
+
             Layout.fillWidth: true
-            Layout.fillHeight: true
+            Layout.preferredHeight: 6 * grid.rowHeight + 5 * grid.spacing
+                                    + grid.topPadding + grid.bottomPadding
 
             month: root.shownMonth
             year: root.shownYear
@@ -122,10 +112,27 @@ Item {
                 readonly property bool written: cell.inMonth
                                                 && root.writtenSet[cell.iso] === true
 
+                readonly property real disc: Math.min(cell.width, cell.height)
+
+                // A day that has a page carries a disc of gold. It is the only
+                // thing in the month that answers to the pointer, so it is the
+                // only thing that is drawn at all.
                 Rectangle {
                     anchors.centerIn: parent
-                    width: Math.min(cell.width, cell.height)
-                    height: width
+                    width: cell.disc
+                    height: cell.disc
+                    radius: width / 2
+                    color: Theme.gold
+                    opacity: dayHover.hovered ? 0.55 : 0.3
+                    visible: cell.written
+
+                    Behavior on opacity { NumberAnimation { duration: 120 } }
+                }
+
+                Rectangle {
+                    anchors.centerIn: parent
+                    width: cell.disc
+                    height: cell.disc
                     radius: width / 2
                     color: "transparent"
                     border.color: Theme.gold
@@ -138,9 +145,9 @@ Item {
                     text: cell.model.day
                     textFormat: Text.PlainText
                     font.pixelSize: Theme.fieldSize
+                    font.bold: cell.written
                     color: cell.written ? Theme.ink : Theme.inkFaint
-                    opacity: cell.inMonth ? (cell.written && dayHover.hovered ? 1 : 0.9)
-                                          : 0
+                    opacity: cell.inMonth ? (cell.written ? 1 : 0.75) : 0
                 }
 
                 HoverHandler {
@@ -168,5 +175,43 @@ Item {
                 }
             }
         }
+
+        // The month keeps its own height; the pane's spare room stays below it.
+        Item { Layout.fillHeight: true }
+    }
+
+    // A chevron with a hand's worth of target around it: the glyph alone was
+    // a few pixels of ink, and a month one can barely hit is a month one does
+    // not visit.
+    component MonthStep: Item {
+        id: step
+
+        required property string glyph
+        required property string description
+
+        signal activated()
+
+        implicitWidth: 40
+        implicitHeight: 40
+
+        Accessible.role: Accessible.Button
+        Accessible.name: step.description
+        Accessible.onPressAction: step.activated()
+
+        Text {
+            anchors.centerIn: parent
+            text: step.glyph
+            textFormat: Text.PlainText
+            font.pixelSize: Theme.fieldSize
+            color: Theme.ink
+            opacity: stepHover.hovered ? 1 : 0.55
+
+            Accessible.ignored: true
+
+            Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+
+        HoverHandler { id: stepHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: step.activated() }
     }
 }

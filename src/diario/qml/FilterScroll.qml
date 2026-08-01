@@ -24,9 +24,10 @@ Parchment {
     // diary, and one affordance must not mean two things.
     closable: false
 
-    // Open, the left rod stays half off the screen: that is what makes the
-    // panel read as coming out of the edge rather than floating near it.
-    x: root.open ? -root.rollerSize / 2 : -root.width
+    // Open, the panel comes to rest flush against the left edge: a rod cut in
+    // half by the screen reads as a drawing error, not as depth. Where that
+    // puts the panel over the page, it is a panel lying on the page.
+    x: root.open ? 0 : -root.width
     visible: root.x > -root.width
 
     Behavior on x {
