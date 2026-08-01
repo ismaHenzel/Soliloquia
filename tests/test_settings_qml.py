@@ -1,5 +1,6 @@
 """The appearance panel: the scroll on the right-hand edge."""
 
+import pytest
 from PySide6.QtCore import Q_ARG, QMetaObject, QPointF
 from qmltree import find, has_property, spin, until
 
@@ -105,16 +106,25 @@ def _items(item, found=None):
     return found
 
 
-def test_nothing_in_the_panel_is_painted_over_its_neighbour(tmp_path, ui):
+@pytest.mark.parametrize("window_width", [1000, 640])
+def test_nothing_in_the_panel_is_painted_over_its_neighbour(tmp_path, ui, window_width):
     """Every label and every control fits in the space the layout gave it.
 
     The panel is lettered in the diary's own hand, so a label is as wide as the
     chosen hand makes it -- and nothing clips it: `Parchment` only clips while
     it is rolling shut. A row that does not fit is not truncated, it is painted
     across whatever is beside it, which is why this measures rather than reads.
+
+    Both ends of the range a window can be dragged to, because the squeeze is
+    not at either end but in between: the panel's 44% share is enough at the
+    1000 the diary opens at and 110 points short of the wells at the 640
+    `Main.qml` allows, so only one of the two ever caught the missing floor.
     """
     root, _ = opened(tmp_path, ui)
     settings = find_settings(root)
+
+    root.setProperty("width", window_width)
+    assert until(lambda: root.property("width") == window_width)
 
     QMetaObject.invokeMethod(settings, "toggle")
     assert until(lambda: settings.property("open") is True)

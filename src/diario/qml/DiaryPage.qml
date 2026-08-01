@@ -255,7 +255,15 @@ Item {
 
         anchors.verticalCenter: parent.verticalCenter
         height: parent.height * 0.8
-        width: Math.min(parent.width * 0.44, 480)
+
+        // The same 44% of the window the search panel takes, but floored at
+        // what the wells actually need: below roughly 890 the share alone
+        // squeezes the swatch rows narrower than five discs, and nothing here
+        // clips, so they paint straight over the right-hand rod. At the 640
+        // the window can be dragged to, the floor makes the panel 61% of it.
+        width: Math.min(parent.width,
+                        Math.max(settings.minimumWidth,
+                                 Math.min(parent.width * 0.44, 480)))
 
         onOpenChanged: if (settings.open) filters.close()
     }

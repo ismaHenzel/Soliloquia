@@ -14,6 +14,15 @@ Parchment {
     // What the tests reach for, and what the panel is: the wells on show.
     readonly property var swatchesShown: Preferences.swatches
 
+    // The narrowest this scroll can be drawn and still hold every row: what
+    // the layout says its widest row wants, plus the rod and the two margins
+    // `Parchment` keeps off the sheet. Asked of the layout rather than written
+    // down the way the label column's 96 is -- that one is one glyph run and
+    // this is the sum of five rows, and a sum written down goes stale the
+    // first time a row gains a well. It comes to 392 as the panel stands.
+    readonly property real minimumWidth: rows.implicitWidth + root.rollerSize
+                                         + 2 * root.alongMargin
+
     horizontal: true
 
     // The rods here are inert, as on the search panel: on the diary page they
@@ -40,6 +49,8 @@ Parchment {
     }
 
     ColumnLayout {
+        id: rows
+
         anchors.fill: parent
         spacing: 16
 
