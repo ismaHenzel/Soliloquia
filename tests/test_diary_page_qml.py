@@ -6,110 +6,19 @@ destroy user data even though every store-level unit test passes.
 
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 import pytest
-import shiboken6
 from pixels import changed_pixels
-from PySide6.QtCore import (
-    Q_ARG,
-    QCoreApplication,
-    QEvent,
-    QEventLoop,
-    QMetaObject,
-    QObject,
-    QPointF,
-    Qt,
-    QTimer,
-    QUrl,
-)
-from PySide6.QtGui import QMouseEvent
-from PySide6.QtQml import QQmlApplicationEngine
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject
+from qmltree import click as _click
+from qmltree import find as _find
+from qmltree import has_property as _has_property
+from qmltree import spin as _spin
+from qmltree import until as _until
 
-# Importing these registers them into the `Diario` QML module: the @QmlElement
-# decorators run at import time, so HighlightMarker and ChapterFormatter have
-# to be imported here even though the tests never name them.
-from diario.chapter_format import ChapterFormatter  # noqa: F401
 from diario.diary_store import DiaryStore
-from diario.highlight_marker import HighlightMarker  # noqa: F401
-from diario.main import QML_DIR
 from diario.preferences import Preferences
-from diario.qmlmodule import provide
-
-
-class _Ui:
-    """Loads Main.qml and disposes of engines deterministically.
-
-    The app only ever runs one engine; a test that leaves one alive lets its
-    components and animations run during the next test's event loop.
-    """
-
-    def __init__(self):
-        self._engines = []
-
-    def load(self, store, prefs=None):
-        """Points the QML singletons at this test's store before loading.
-
-        `DiaryStore.create()` reads what `provide` stashed, so handing over the
-        instance is what keeps each test on its own temp file instead of the
-        real diary in the user's data directory.
-        """
-        provide(DiaryStore, store)
-        provide(
-            Preferences,
-            prefs or Preferences(path=Path(tempfile.mkdtemp()) / "preferences.json"),
-        )
-
-        engine = QQmlApplicationEngine()
-        engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
-        roots = engine.rootObjects()
-        assert roots, "Main.qml failed to load"
-        self._engines.append(engine)
-        return roots[0]
-
-    def close_all(self):
-        for engine in self._engines:
-            engine.deleteLater()
-        self._engines.clear()
-        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
-        QCoreApplication.processEvents()
-
-
-@pytest.fixture
-def ui(qapp):
-    helper = _Ui()
-    yield helper
-    helper.close_all()
-    # A leaked instance would silently become the next test's store.
-    provide(DiaryStore, None)
-    provide(Preferences, None)
-
-
-def _find(root, matches):
-    """The first object in the QML tree `matches` accepts, or None.
-
-    `QObject`, not `object`. Sweeping with `object` asks PySide for every
-    child whatever its type, which wraps things that are not QObjects at all
-    -- a bare QMetaObject among them -- and leaves those wrappers behind in
-    shiboken's address-to-wrapper map. A later engine allocated on the same
-    freed memory was then handed one of them, which is how `rootObjects()[0]`
-    could come back as a QMetaObject a dozen tests afterwards. Filtering by
-    QObject never creates them. `isValid` covers the rest: a child whose C++
-    half died mid-sweep raises from inside shiboken rather than returning.
-    """
-    return next(
-        (
-            child
-            for child in root.findChildren(QObject)
-            if shiboken6.isValid(child) and matches(child)
-        ),
-        None,
-    )
-
-
-def _has_property(name):
-    return lambda child: child.metaObject().indexOfProperty(name) >= 0
 
 
 def _find_editor(root):
@@ -189,27 +98,6 @@ def _find_edge_zones(root):
         for zone in root.findChildren(QObject)
         if _has_property("glyph")(zone)
     }
-
-
-def _spin(ms=400):
-    """Runs the event loop so page-turn animations and deferred signals land."""
-    loop = QEventLoop()
-    QTimer.singleShot(ms, loop.quit)
-    loop.exec()
-
-
-def _until(condition, timeout_ms=3000, slice_ms=25):
-    """Spins only until `condition` holds.
-
-    Waiting a fixed stretch instead would run past whatever the animation does
-    next -- and after the scroll rolls shut, what comes next is the app leaving.
-    """
-    for _ in range(timeout_ms // slice_ms):
-        if condition():
-            return True
-        _spin(slice_ms)
-
-    return False
 
 
 def _written_diary(tmp_path, text="meu texto secreto", today=None):
@@ -722,34 +610,6 @@ def test_the_selection_bar_appears_only_with_a_selection(tmp_path, ui):
 
     editor.select(5, 13)
     assert _until(lambda: actions.property("visible") is True)
-
-
-def _click(window, item):
-    """A real press and release at the centre of `item`, in window coordinates.
-
-    `QMetaObject.invokeMethod` on the signal would pass over the very thing
-    that was broken: the bar floats on the text field, and the field used to
-    take every click aimed at it.
-    """
-    centre = item.mapToScene(
-        QPointF(item.property("width") / 2, item.property("height") / 2)
-    )
-
-    for kind, buttons in (
-        (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton),
-        (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
-    ):
-        QCoreApplication.sendEvent(
-            window,
-            QMouseEvent(
-                kind,
-                centre,
-                centre,
-                Qt.MouseButton.LeftButton,
-                buttons,
-                Qt.KeyboardModifier.NoModifier,
-            ),
-        )
 
 
 def test_the_selection_bar_takes_the_click_itself(tmp_path, ui):
