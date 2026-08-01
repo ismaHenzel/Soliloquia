@@ -30,8 +30,9 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   a **mão** entre quatro caligrafias embutidas, o **tamanho** da letra, a
   **cor da caneta** e a **cor do papel** (cada cor tem cinco poços prontos e
   um campo para o hexadecimal exato). Cada modo lembra o seu próprio par de
-  cores — um pergaminho bege de dia e quase preto de noite convivem — e
-  trocar de luz devolve o que ficou lá da última vez. `Esc` ou `Ctrl+,` fecham.
+  cores: escolher um pergaminho verde de dia não briga com o quase-preto da
+  noite, e trocar de luz devolve o que ficou lá da última vez. `Esc` ou
+  `Ctrl+,` fecham.
 - **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
   (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
   aberturas — é o mesmo ajuste da linha "Tamanho" no pergaminho de aparência,
