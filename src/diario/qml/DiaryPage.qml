@@ -210,6 +210,12 @@ Item {
                     readonly property rect caret: editor.positionToRectangle(
                                                       editor.selectionEnd)
 
+                    // Above the editor for good: `TextArea.flickable` reparents
+                    // the field into the flickable when its binding runs, which
+                    // is after this bar was already a child, and a bar behind
+                    // the field is a bar the field answers for.
+                    z: 1
+
                     visible: !root.closing
                              && editor.selectionStart < editor.selectionEnd
                     x: Math.max(0, Math.min(flick.width - actions.width,

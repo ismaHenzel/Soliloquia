@@ -9,8 +9,18 @@ Item {
     signal markRequested()
     signal chapterRequested()
 
-    implicitWidth: options.width + 24
-    implicitHeight: options.height + 12
+    implicitWidth: options.width + 16
+    implicitHeight: options.height + 10
+
+    // The bar lies over the text field, and a hover handler would let the
+    // field's own I-beam and its click-to-place-the-caret reach straight
+    // through it. Only an item that takes the press stops that, so every
+    // target here is a MouseArea; this one covers the paper between them.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.ArrowCursor
+    }
 
     Rectangle {
         anchors.fill: parent
@@ -24,46 +34,69 @@ Item {
         id: options
 
         anchors.centerIn: parent
-        spacing: 16
+        spacing: 8
 
-        Text {
-            text: "Marcar"
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.fieldSize
-            color: Theme.ink
+        Option {
+            label: "Marcar"
+            description: "Marcar o trecho selecionado"
 
-            Accessible.role: Accessible.Button
-            Accessible.name: "Marcar o trecho selecionado"
-            Accessible.onPressAction: root.markRequested()
-
-            HoverHandler { id: markHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.markRequested() }
-
-            opacity: markHover.hovered ? 1 : 0.75
-            Behavior on opacity { NumberAnimation { duration: 120 } }
+            onActivated: root.markRequested()
         }
 
         Rectangle {
+            anchors.verticalCenter: parent.verticalCenter
             width: 1
-            height: parent.height
+            height: Theme.fieldSize + 8
             color: Theme.inkFaint
         }
 
+        Option {
+            label: "Criar Capítulo"
+            description: "Criar um capítulo com o trecho selecionado"
+
+            onActivated: root.chapterRequested()
+        }
+    }
+
+    // A word with enough room around it to be aimed at, rather than a word.
+    component Option: Item {
+        id: option
+
+        required property string label
+        required property string description
+
+        signal activated()
+
+        implicitWidth: caption.implicitWidth + 20
+        implicitHeight: caption.implicitHeight + 12
+
+        Accessible.role: Accessible.Button
+        Accessible.name: option.description
+        Accessible.onPressAction: option.activated()
+
         Text {
-            text: "Criar Capítulo"
+            id: caption
+
+            anchors.centerIn: parent
+            text: option.label
             textFormat: Text.PlainText
             font.pixelSize: Theme.fieldSize
             color: Theme.ink
+            opacity: target.containsMouse ? 1 : 0.75
 
-            Accessible.role: Accessible.Button
-            Accessible.name: "Criar um capítulo com o trecho selecionado"
-            Accessible.onPressAction: root.chapterRequested()
+            Accessible.ignored: true
 
-            HoverHandler { id: chapterHover; cursorShape: Qt.PointingHandCursor }
-            TapHandler { onTapped: root.chapterRequested() }
-
-            opacity: chapterHover.hovered ? 1 : 0.75
             Behavior on opacity { NumberAnimation { duration: 120 } }
+        }
+
+        MouseArea {
+            id: target
+
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape: Qt.PointingHandCursor
+
+            onClicked: option.activated()
         }
     }
 }

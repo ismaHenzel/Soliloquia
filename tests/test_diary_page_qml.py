@@ -19,9 +19,12 @@ from PySide6.QtCore import (
     QEventLoop,
     QMetaObject,
     QObject,
+    QPointF,
+    Qt,
     QTimer,
     QUrl,
 )
+from PySide6.QtGui import QMouseEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
 # Importing these registers them into the `Diario` QML module: the @QmlElement
@@ -689,6 +692,61 @@ def test_the_selection_bar_appears_only_with_a_selection(tmp_path, ui):
 
     editor.select(5, 13)
     assert _until(lambda: actions.property("visible") is True)
+
+
+def _click(window, item):
+    """A real press and release at the centre of `item`, in window coordinates.
+
+    `QMetaObject.invokeMethod` on the signal would pass over the very thing
+    that was broken: the bar floats on the text field, and the field used to
+    take every click aimed at it.
+    """
+    centre = item.mapToScene(
+        QPointF(item.property("width") / 2, item.property("height") / 2)
+    )
+
+    for kind, buttons in (
+        (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton),
+        (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
+    ):
+        QCoreApplication.sendEvent(
+            window,
+            QMouseEvent(
+                kind,
+                centre,
+                centre,
+                Qt.MouseButton.LeftButton,
+                buttons,
+                Qt.KeyboardModifier.NoModifier,
+            ),
+        )
+
+
+def test_the_selection_bar_takes_the_click_itself(tmp_path, ui):
+    """It sits over the editor, which used to answer for every click on it."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    _spin()
+
+    editor = _find_editor(root)
+    editor.select(5, 13)
+    _spin()
+
+    actions = _find_selection_actions(root)
+    mark = _find(actions, lambda child: child.property("label") == "Marcar")
+    assert mark is not None, "the selection bar has no Marcar option"
+
+    _click(root, mark)
+    _spin()
+
+    assert store.currentHighlights == [[5, 13]]
+    # The click must not have reached the field and moved the caret.
+    assert editor.property("selectionStart") == 5
+    assert editor.property("selectionEnd") == 13
 
 
 def test_the_selection_bar_creates_a_chapter(tmp_path, ui):
