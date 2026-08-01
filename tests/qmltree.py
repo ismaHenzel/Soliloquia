@@ -67,10 +67,20 @@ def click(window, item):
     that was broken: the bar floats on the text field, and the field used to
     take every click aimed at it.
     """
-    centre = item.mapToScene(
-        QPointF(item.property("width") / 2, item.property("height") / 2)
+    click_at(
+        window,
+        item.mapToScene(
+            QPointF(item.property("width") / 2, item.property("height") / 2)
+        ),
     )
 
+
+def click_at(window, centre):
+    """The same click, aimed at a point rather than at an item.
+
+    What a press does where nothing is drawn cannot be asked of an item: the
+    whole question is which of the things stacked there answers for it.
+    """
     for kind, buttons in (
         (QEvent.Type.MouseButtonPress, Qt.MouseButton.LeftButton),
         (QEvent.Type.MouseButtonRelease, Qt.MouseButton.NoButton),
@@ -86,3 +96,26 @@ def click(window, item):
                 Qt.KeyboardModifier.NoModifier,
             ),
         )
+
+
+def cursor_at(window, point):
+    """The shape the window shows once the pointer has been moved to `point`.
+
+    Which item is under the pointer is the same question a press asks, and it
+    is answered separately: an item can let a press through and still change
+    the cursor, or take the press and leave the cursor to whatever is beneath.
+    """
+    QCoreApplication.sendEvent(
+        window,
+        QMouseEvent(
+            QEvent.Type.MouseMove,
+            point,
+            point,
+            Qt.MouseButton.NoButton,
+            Qt.MouseButton.NoButton,
+            Qt.KeyboardModifier.NoModifier,
+        ),
+    )
+    spin(50)
+
+    return window.cursor().shape()

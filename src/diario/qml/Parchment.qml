@@ -96,6 +96,26 @@ Item {
         }
     }
 
+    // Paper is opaque to clicks as well as to light. A scroll laid over another
+    // screen -- the two panels are -- is otherwise only paint: nothing here
+    // takes a press, so one aimed at its blank sheet goes straight through to
+    // whatever is behind, and behind the panels are the diary's own rods, which
+    // shut the diary and ask for the password again.
+    //
+    // Here rather than in each panel because a panel cannot reach this far: the
+    // default property drops its children inside the viewport, which stops at
+    // the margins, and the band that overlaps those rods is the sheet outside
+    // them. Filling `root` rather than `paper` for the same reason -- the sheet
+    // is inset by half a rod at each end, and those two halves are scroll too.
+    //
+    // Beneath the viewport and both rods, so the content and the grips are
+    // still the first thing under the pointer where they are drawn.
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton | Qt.RightButton
+        cursorShape: Qt.ArrowCursor
+    }
+
     // The window onto the page: it shrinks with the paper while the content
     // inside it holds still, so the text is covered rather than reflowed.
     // Clipping costs an offscreen pass, so it is only paid for while rolling.

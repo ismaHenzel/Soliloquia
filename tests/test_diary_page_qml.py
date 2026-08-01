@@ -10,8 +10,10 @@ from pathlib import Path
 
 import pytest
 from pixels import changed_pixels
-from PySide6.QtCore import Q_ARG, QMetaObject, QObject
+from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, QRectF, QSizeF, Qt
 from qmltree import click as _click
+from qmltree import click_at as _click_at
+from qmltree import cursor_at as _cursor_at
 from qmltree import find as _find
 from qmltree import has_property as _has_property
 from qmltree import spin as _spin
@@ -309,6 +311,115 @@ def test_closing_the_diary_scroll_locks_it(tmp_path, ui, rod):
     assert store.state == "locked"
     assert store.currentText == ""
     assert _find_password_screen(root) is not None
+
+
+def test_a_rod_still_closes_the_diary_when_really_clicked(tmp_path, ui):
+    """The test above taps the grip's signal; this one aims a press at the rod.
+
+    `Parchment` now has a sheet that takes presses, and it lies under the two
+    grips. A stacking order the other way round would leave the diary with no
+    way to be shut and every test above still green.
+    """
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    _click(root, _grips(_find_parchment(_find_page(root)))[0])
+
+    assert _until(lambda: store.state == "locked"), "the rod did not answer the click"
+
+
+def _scene_rect(item):
+    return QRectF(
+        item.mapToScene(QPointF(0, 0)),
+        QSizeF(item.property("width"), item.property("height")),
+    )
+
+
+def _bare_sheet_over(panel, rod):
+    """A point on `panel`'s bare paper lying over `rod`, in window coordinates.
+
+    Across the roll it is the margin `Parchment` keeps clear of the content:
+    nothing is ever drawn in there, so a press landing on it is a press on the
+    sheet and on nothing else. Along the roll, the middle of what the two share.
+    """
+    sheet = _scene_rect(panel)
+    margin = QRectF(sheet.x(), sheet.y(), sheet.width(), panel.property("crossMargin"))
+    over = margin.intersected(_scene_rect(rod))
+
+    assert not over.isEmpty(), (
+        f"the panel's margin {margin} never reaches the rod at {_scene_rect(rod)}"
+    )
+    return over.center()
+
+
+@pytest.mark.parametrize(
+    "panel", ["viewNames", "swatchesShown"], ids=["search panel", "appearance panel"]
+)
+def test_a_panel_takes_the_clicks_on_its_own_paper(tmp_path, ui, panel):
+    """Both panels lie over the rods that shut the diary and ask for the password.
+
+    At the smallest window the app allows, which is where the two overlap most:
+    the page keeps 95% of the height whatever the height is, so its rod stays 46
+    points thick while the strip of desk above the panel shrinks away.
+    """
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    root.setProperty("width", 640)
+    root.setProperty("height", 480)
+    assert _until(lambda: root.property("height") == 480)
+
+    page = _find_page(root)
+    scroll = _find_parchment(page)
+    sliding = _find(page, _has_property(panel))
+    assert sliding is not None, f"no panel in the tree owns {panel}"
+
+    QMetaObject.invokeMethod(sliding, "toggle")
+    assert _until(lambda: sliding.property("open") is True)
+    _spin()
+
+    _click_at(root, _bare_sheet_over(sliding, _rollers(scroll)[0]))
+    _spin(200)
+
+    assert scroll.property("closing") is False, "the click reached the diary's rod"
+    assert store.state == "unlocked"
+
+
+def test_the_pointer_reads_a_panel_as_paper_and_not_as_text(tmp_path, ui):
+    """The other half of the same question -- see the selection bar's fix.
+
+    Down the roll the appearance panel lies over the writing, and an I-beam
+    there says the field below is still the thing under the pointer.
+    """
+    store = DiaryStore(data_file=_written_diary(tmp_path))
+    root = ui.load(store)
+    store.unlock("segredo")
+    _spin(200)
+
+    page = _find_page(root)
+    editor = _find_editor(page)
+    settings = _find(page, _has_property("swatchesShown"))
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert _until(lambda: settings.property("open") is True)
+    _spin()
+
+    # The strip of margin the panel keeps clear along the roll, halfway down it.
+    corner = settings.mapToScene(QPointF(0, 0))
+    paper = QPointF(
+        corner.x()
+        + settings.property("rollerSize")
+        + settings.property("alongMargin") / 2,
+        corner.y() + settings.property("height") / 2,
+    )
+    over = editor.mapFromScene(paper)
+    assert 0 <= over.x() <= editor.property("width"), "the point misses the writing"
+    assert 0 <= over.y() <= editor.property("height"), "the point misses the writing"
+
+    assert _cursor_at(root, paper) == Qt.CursorShape.ArrowCursor
 
 
 def test_the_password_form_is_dead_while_its_scroll_closes(tmp_path, ui):
