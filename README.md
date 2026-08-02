@@ -20,7 +20,9 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   aparece embaixo dele. O trecho vira o título — maior, com uma régua sépia — e
   o texto seguinte pertence a ele até o próximo capítulo ou até você usar
   "Finalizar Capítulo" no botão direito. O nome do capítulo é o próprio texto:
-  corrigir o título o renomeia em toda parte.
+  corrigir o título o renomeia em toda parte. Selecionar de novo um título já
+  marcado troca esse mesmo botão por "Desmarcar Capítulo" — a volta de um
+  capítulo criado por engano, que leva o capítulo e não o que está escrito.
 - **Busca (`Ctrl+P`):** um pergaminho sai da lateral esquerda com três vistas —
   um calendário (clique num dia escrito para ir até ele), uma busca por palavra
   (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.

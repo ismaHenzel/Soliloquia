@@ -225,10 +225,22 @@ Item {
                     y: Math.min(actions.caret.y + actions.caret.height + 6,
                                 flick.contentY + flick.height - actions.height)
 
+                    // Whether the selection touches a title, worked out here
+                    // rather than asked of the store: the word on the bar has
+                    // to change the moment a chapter comes or goes, and only a
+                    // property that announces itself makes a binding re-run --
+                    // `currentChapterTitles` does, a slot call does not. The
+                    // rule is `titled_at`'s, which is what removeChapter obeys.
+                    chaptered: DiaryStore.currentChapterTitles.some(
+                                   (title) => title[0] < editor.selectionEnd
+                                              && editor.selectionStart < title[1])
+
                     onMarkRequested: DiaryStore.toggleHighlight(
                                          editor.selectionStart, editor.selectionEnd)
                     onChapterRequested: DiaryStore.createChapter(
                                             editor.selectionStart, editor.selectionEnd)
+                    onUnchapterRequested: DiaryStore.removeChapter(
+                                              editor.selectionStart, editor.selectionEnd)
                 }
             }
         }

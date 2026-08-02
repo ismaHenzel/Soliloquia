@@ -169,6 +169,11 @@ Module {
             Parameter { name: "a2"; type: "int" }
         }
         Method {
+            name: "removeChapter"
+            Parameter { name: "a1"; type: "int" }
+            Parameter { name: "a2"; type: "int" }
+        }
+        Method {
             name: "finishChapter"
             Parameter { name: "a1"; type: "int" }
         }

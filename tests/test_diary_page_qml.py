@@ -764,6 +764,58 @@ def test_the_selection_bar_creates_a_chapter(tmp_path, ui):
     assert store.currentChapterTitles == [[5, 13]]
 
 
+def test_the_selection_bar_takes_a_chapter_back(tmp_path, ui):
+    """A chapter made by mistake: select the title again and the same word
+    that made it now offers to undo it."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    _spin()
+
+    editor = _find_editor(root)
+    editor.select(5, 13)
+    _spin()
+
+    actions = _find_selection_actions(root)
+    create = _find(actions, lambda child: child.property("label") == "Criar Capítulo")
+    assert create is not None, "the bar never offered to create a chapter"
+
+    _click(root, create)
+    assert _until(lambda: store.currentChapterTitles == [[5, 13]])
+    _spin()
+
+    undo = _find(actions, lambda child: child.property("label") == "Desmarcar Capítulo")
+    assert undo is not None, "the bar never offered to undo the chapter"
+
+    _click(root, undo)
+    assert _until(lambda: store.currentChapterTitles == [])
+    assert editor.property("text") == "Hoje A VIAGEM comecou", "the words went too"
+
+
+def test_the_bar_offers_the_undo_only_over_the_title(tmp_path, ui):
+    """Selecting a sentence the chapter merely holds must not offer to take
+    the chapter away -- only its own title does."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou bem")
+    store.createChapter(5, 13)
+    _spin()
+
+    editor = _find_editor(root)
+    actions = _find_selection_actions(root)
+
+    editor.select(7, 11)  # inside the title
+    assert _until(lambda: actions.property("chaptered") is True)
+
+    editor.select(14, 21)  # inside the chapter, but not its title
+    assert _until(lambda: actions.property("chaptered") is False)
+
+
 # ------------------------------------------------------------- filter panel
 
 

@@ -4,7 +4,9 @@ from diario.chapters import (
     chapters_of,
     close_chapter,
     open_chapter,
+    remove_chapter,
     title_of,
+    titled_at,
     unclosed_at,
 )
 
@@ -149,6 +151,70 @@ def test_closing_outside_any_chapter_changes_nothing():
     page = _page(chapters=[_chapter(5, 13, close=26)])
 
     assert close_chapter(page, 40) == [_chapter(5, 13, close=26)]
+
+
+# -------------------------------------------------- titled_at / remove
+
+
+def test_titled_at_finds_the_chapter_a_selection_covers():
+    page = _page(chapters=[_chapter(5, 13), _chapter(29, 43)])
+
+    assert titled_at(page, 5, 13) == 0
+    assert titled_at(page, 29, 43) == 1
+
+
+def test_titled_at_forgives_a_selection_that_only_touches_the_title():
+    """Nobody re-selects a title to the character, and the bar has to know."""
+    page = _page(chapters=[_chapter(5, 13)])
+
+    assert titled_at(page, 7, 10) == 0  # inside it
+    assert titled_at(page, 0, 8) == 0  # running into it
+    assert titled_at(page, 10, 20) == 0  # running out of it
+
+
+def test_a_selection_beside_a_title_is_not_it():
+    """The span is half-open: the word after the title is not the title."""
+    page = _page(chapters=[_chapter(5, 13)])
+
+    assert titled_at(page, 13, 20) is None
+    assert titled_at(page, 0, 5) is None
+
+
+def test_text_inside_a_chapter_is_not_its_title():
+    """Only the title can be unmarked -- selecting a sentence the chapter
+    happens to hold must never offer to take the chapter away."""
+    page = _page(chapters=[_chapter(5, 13)])
+
+    assert titled_at(page, 20, 26) is None
+
+
+def test_removing_takes_the_chapter_and_leaves_the_text():
+    page = _page(chapters=[_chapter(5, 13), _chapter(29, 43)])
+
+    assert remove_chapter(page, 5, 13) == [_chapter(29, 43)]
+    assert page["text"] == TEXT
+
+
+def test_removing_hands_the_text_back_to_the_chapter_before_it():
+    """Nothing has to be re-opened: a chapter ends where the next one starts,
+    so taking the next one away is what makes the first run on."""
+    page = _page(chapters=[_chapter(5, 13), _chapter(29, 43)])
+    page["chapters"] = remove_chapter(page, 29, 43)
+
+    assert chapter_extent(page, 0) == (5, len(TEXT))
+
+
+def test_removing_where_no_title_is_changes_nothing():
+    page = _page(chapters=[_chapter(5, 13)])
+
+    assert remove_chapter(page, 20, 26) == [_chapter(5, 13)]
+
+
+def test_removing_does_not_mutate_the_page():
+    page = _page(chapters=[_chapter(5, 13)])
+    remove_chapter(page, 5, 13)
+
+    assert page["chapters"] == [_chapter(5, 13)]
 
 
 # ----------------------------------------------------- titles and refs

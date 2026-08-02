@@ -6,8 +6,14 @@ import QtQuick
 Item {
     id: root
 
+    // Whether the selection is a chapter's title already. The second word then
+    // becomes the way back rather than a second chapter -- one place to look,
+    // whichever of the two someone needs.
+    property bool chaptered: false
+
     signal markRequested()
     signal chapterRequested()
+    signal unchapterRequested()
 
     implicitWidth: options.width + 16
     implicitHeight: options.height + 10
@@ -51,10 +57,13 @@ Item {
         }
 
         Option {
-            label: "Criar Capítulo"
-            description: "Criar um capítulo com o trecho selecionado"
+            label: root.chaptered ? "Desmarcar Capítulo" : "Criar Capítulo"
+            description: root.chaptered
+                         ? "Desfazer o capítulo do trecho selecionado"
+                         : "Criar um capítulo com o trecho selecionado"
 
-            onActivated: root.chapterRequested()
+            onActivated: root.chaptered ? root.unchapterRequested()
+                                        : root.chapterRequested()
         }
     }
 

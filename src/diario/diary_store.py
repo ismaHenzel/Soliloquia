@@ -20,7 +20,13 @@ from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Sl
 from PySide6.QtQml import QmlElement, QmlSingleton
 
 from diario import crypto
-from diario.chapters import chapters_of, close_chapter, open_chapter, unclosed_at
+from diario.chapters import (
+    chapters_of,
+    close_chapter,
+    open_chapter,
+    remove_chapter,
+    unclosed_at,
+)
 from diario.edits import edit_span, shift_chapters, shift_ranges
 from diario.page import (
     DiaryFormatError,
@@ -308,6 +314,26 @@ class DiaryStore(QObject):
 
         page = self._pages[self._index]
         page["chapters"] = open_chapter(page, start, end)
+
+        self.chaptersChanged.emit()
+        self._autosave.start()
+
+    @Slot(int, int)
+    def removeChapter(self, start: int, end: int) -> None:
+        """Undo the chapter whose title someone selected again.
+
+        The words stay: this is the way back from a chapter made by mistake,
+        not a way to delete a passage.
+        """
+        if start >= end or not self._pages:
+            return
+
+        page = self._pages[self._index]
+        remaining = remove_chapter(page, start, end)
+        if len(remaining) == len(page["chapters"]):
+            return  # the selection titled nothing
+
+        page["chapters"] = remaining
 
         self.chaptersChanged.emit()
         self._autosave.start()

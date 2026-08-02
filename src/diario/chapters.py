@@ -107,6 +107,40 @@ def open_chapter(page: Page, start: int, end: int) -> list[Chapter]:
     return sorted([*kept, fresh], key=lambda chapter: chapter["start"])
 
 
+def titled_at(page: Page, start: int, end: int) -> int | None:
+    """Index of the chapter whose *title* the span [start, end) touches.
+
+    Overlap rather than an exact match: this is what the selection bar asks
+    before offering to undo a chapter, and nobody re-selects a title to the
+    character. The body of a chapter is deliberately not enough -- a sentence
+    the chapter happens to hold must not offer to take the chapter away.
+    """
+
+    return next(
+        (
+            index
+            for index, chapter in enumerate(page["chapters"])
+            if chapter["start"] < end and start < chapter["end"]
+        ),
+        None,
+    )
+
+
+def remove_chapter(page: Page, start: int, end: int) -> list[Chapter]:
+    """The page's chapters without the one titled inside [start, end).
+
+    Only the chapter goes; the words stay. Nothing has to be re-opened for
+    the text it held, either: a chapter ends where the next one begins, so
+    taking one away is already what makes the one before it run on.
+    """
+
+    index = titled_at(page, start, end)
+    if index is None:
+        return list(page["chapters"])
+
+    return [chapter for i, chapter in enumerate(page["chapters"]) if i != index]
+
+
 def close_chapter(page: Page, at: int) -> list[Chapter]:
     """The page's chapters with the open one covering `at` finished there.
 

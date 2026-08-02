@@ -355,6 +355,55 @@ def test_can_finish_only_inside_an_open_chapter(store):
     assert store.canFinishChapter(2) is False
 
 
+def test_removing_a_chapter_leaves_the_writing_alone(store):
+    """The way back from a chapter made by mistake."""
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+
+    store.removeChapter(5, 13)
+
+    assert store.currentChapterTitles == []
+    assert store.currentText == "Hoje A VIAGEM comecou"
+
+
+def test_removing_takes_only_the_chapter_the_selection_titles(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou. E OUTRO veio depois.")
+    store.createChapter(5, 13)
+    store.createChapter(25, 30)
+
+    store.removeChapter(26, 28)  # part of the second title is enough
+
+    assert store.currentChapterTitles == [[5, 13]]
+
+
+def test_removing_outside_every_title_changes_nothing(store):
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+
+    store.removeChapter(15, 20)
+
+    assert store.currentChapterTitles == [[5, 13]]
+
+
+def test_removing_a_chapter_survives_a_save_and_reopen(tmp_path, qapp):
+    """The undo has to reach the disk, or it comes back on the next unlock."""
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    store.createPassword("segredo")
+    store.setCurrentText("Hoje A VIAGEM comecou")
+    store.createChapter(5, 13)
+    store.removeChapter(5, 13)
+    store.finalize()
+
+    reopened = DiaryStore(data_file=path, today="2026-07-20")
+    reopened.unlock("segredo")
+
+    assert reopened.currentChapterTitles == []
+
+
 def test_chapters_survive_a_save_and_reopen(tmp_path, qapp):
     path = tmp_path / "diary.enc"
     store = DiaryStore(data_file=path, today="2026-07-20")
