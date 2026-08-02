@@ -6,7 +6,7 @@ from qmltree import find, has_property, spin, until
 
 from diario.diary_store import DiaryStore
 from diario.preferences import Preferences
-from diario.theme import LIGHT, NIGHT
+from diario.theme import HANDS, LIGHT, NIGHT
 
 
 def find_settings(root):
@@ -88,6 +88,48 @@ def test_the_size_stepper_shows_the_menu_scale(tmp_path, ui):
     prefs.apparentFontSize = 20
     assert until(lambda: stepper.property("value") == 20)
     assert prefs.fontSize == 54
+
+
+def find_hands(root):
+    return find(root, has_property("rowsShown"))
+
+
+def test_the_hand_list_rolls_instead_of_growing(tmp_path, ui):
+    """Every hand added must cost the panel nothing: the list keeps its height
+    and rolls the rest of the names past."""
+    root, _ = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert until(lambda: settings.property("open") is True)
+    spin()
+
+    hands = find_hands(root)
+    assert hands is not None, "the hand list was never created"
+    assert hands.property("contentHeight") > hands.property("height") + 0.5, (
+        f"the list shows all {hands.property('contentHeight'):.1f} points it holds,"
+        " so nothing is capped and the next hand will make the panel taller"
+    )
+
+    # Capped, not crushed: the names still have to be legible where they show.
+    assert hands.property("height") > 2 * hands.property("rowPitch")
+
+
+def test_the_chosen_hand_is_rolled_into_view(tmp_path, ui):
+    """A hand chosen and then not shown is a hand someone will choose twice."""
+    root, prefs = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    prefs.hand = HANDS[-1]["id"]  # the last of them, past what the list shows
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert until(lambda: settings.property("open") is True)
+    spin()
+
+    hands = find_hands(root)
+    assert until(lambda: hands.property("contentY") > 0), "the list never rolled"
+
+    bottom = hands.property("contentY") + hands.property("height")
+    assert bottom <= hands.property("contentHeight") + 0.5, "it rolled past the end"
 
 
 def _items(item, found=None):

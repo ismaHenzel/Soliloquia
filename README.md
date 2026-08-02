@@ -29,7 +29,8 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
 - **Aparência (`Ctrl+,`):** um pergaminho sai da borda direita — abri-lo fecha
   o da busca, e vice-versa — com cinco ajustes: a **luz** (claro ou noturno),
-  a **mão** entre quatro caligrafias embutidas, o **tamanho** da letra, a
+  a **mão** entre quatro caligrafias embutidas (a lista mostra três e rola até
+  as outras), o **tamanho** da letra, a
   **cor da caneta** e a **cor do papel** (cada cor tem cinco poços prontos e
   um campo para o hexadecimal exato). Cada modo lembra o seu próprio par de
   cores: escolher um pergaminho verde de dia não briga com o couro escuro da
