@@ -247,7 +247,10 @@ SWATCHES: Final = {
     },
     NIGHT: {
         "pen": ("#f0e6d2", "#ffffff", "#e8c07a", "#cfe0f0", "#c9c9c9"),
-        "paper": ("#141414", "#101823", "#1e1e1e", "#241a10", "#0a0a0a"),
+        # The first is what night opens on: tanned leather rather than a grey
+        # slab, which is the sheet the light mode's parchment ages into. It
+        # takes the place of the near-identical #241a10 that used to sit here.
+        "paper": ("#302414", "#141414", "#101823", "#1e1e1e", "#0a0a0a"),
     },
 }
 

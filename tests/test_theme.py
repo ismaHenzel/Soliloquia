@@ -191,3 +191,8 @@ def test_every_mode_offers_its_defaults_as_the_first_swatch():
 
 def test_the_light_defaults_are_todays_diary():
     assert defaults_for(LIGHT) == {"paper": "#d8c192", "pen": "#000000"}
+
+
+def test_the_night_paper_is_the_warm_dark_one():
+    """Night opens on tanned leather, not on a grey slab."""
+    assert defaults_for(NIGHT)["paper"] == "#302414"

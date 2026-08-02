@@ -71,7 +71,7 @@ def test_choosing_night_reaches_the_preferences(tmp_path, ui):
 
     QMetaObject.invokeMethod(settings, "chooseMode", Q_ARG("QVariant", NIGHT))
     assert until(lambda: prefs.mode == NIGHT)
-    assert prefs.palette["paper"] == "#141414"
+    assert prefs.palette["paper"] == "#302414"
 
     QMetaObject.invokeMethod(settings, "chooseMode", Q_ARG("QVariant", LIGHT))
     assert until(lambda: prefs.mode == LIGHT)
