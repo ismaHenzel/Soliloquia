@@ -15,6 +15,11 @@ Item {
     property color paperColor: Theme.paper
     property color edgeColor: Theme.ink
 
+    // Torn down the sides, or cut straight. Same reasoning as the colours,
+    // and the same default as the shader's: this is the sheet as drawn since
+    // the beginning, and a scroll that says nothing gets it.
+    property bool tornEdges: true
+
     // 0 open, 1 rolled shut, when the travelling rod comes to rest against the
     // fixed one. Left writable: `close()` drives it shut, and a screen that
     // wants to make an entrance drives it the other way at its own pace.
@@ -85,6 +90,9 @@ Item {
         // binds a QML property to a shader uniform.
         property color paperColor: root.paperColor
         property color edgeColor: root.edgeColor
+
+        // The uniform is a float; the look is a yes or a no.
+        property real tornEdges: root.tornEdges ? 1 : 0
 
         fragmentShader: "parchment.frag.qsb"
         anchors {

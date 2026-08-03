@@ -36,6 +36,17 @@ def _as_text(value: object) -> str:
     return value if isinstance(value, str) else ""
 
 
+def _as_flag(value: object, default: bool) -> bool:
+    """The stored flag, and the default for anything that is not one.
+
+    JSON's `true` and `false` and nothing else: a file holding "sim" or 1 there
+    was not written by this program, and guessing what it meant is how a
+    preference silently flips on someone.
+    """
+
+    return value if isinstance(value, bool) else default
+
+
 def _clamped_size(value: object) -> int:
     """The stored size, in range -- and the default for anything that is not one.
 
@@ -67,6 +78,7 @@ class Preferences(QObject):
     modeChanged = Signal()
     handChanged = Signal()
     colorsChanged = Signal()
+    edgesChanged = Signal()
 
     def __init__(
         self, path: Path | None = None, *, parent: QObject | None = None
@@ -79,6 +91,7 @@ class Preferences(QObject):
         self._font_size = _clamped_size(stored.get("fontSize"))
         self._mode = stored_mode if stored_mode in theme.MODES else theme.LIGHT
         self._hand = theme.hand_by_id(_as_text(stored.get("hand")))["id"]
+        self._torn_edges = _as_flag(stored.get("tornEdges"), theme.DEFAULT_TORN_EDGES)
         self._colors = {mode: self._stored_pair(stored, mode) for mode in theme.MODES}
 
     @staticmethod
@@ -160,6 +173,22 @@ class Preferences(QObject):
             {"id": hand["id"], "name": hand["name"], "family": hand["family"]}
             for hand in theme.HANDS
         ]
+
+    # ------------------------------------------------------------ the edges
+    @Property(bool, notify=edgesChanged)
+    def tornEdges(self) -> bool:
+        """Whether the diary's sheet is torn down its sides or cut straight."""
+        return self._torn_edges
+
+    @tornEdges.setter
+    def tornEdges(self, value: bool) -> None:
+        value = bool(value)
+        if value == self._torn_edges:
+            return
+
+        self._torn_edges = value
+        self.edgesChanged.emit()
+        self._save()
 
     # ---------------------------------------------------------- the colours
     @Property(str, notify=modeChanged)
@@ -243,6 +272,7 @@ class Preferences(QObject):
                         "fontSize": self._font_size,
                         "mode": self._mode,
                         "hand": self._hand,
+                        "tornEdges": self._torn_edges,
                         **self._colors,
                     }
                 ),

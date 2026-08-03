@@ -77,6 +77,19 @@ def test_choosing_night_reaches_the_preferences(tmp_path, ui):
     assert until(lambda: prefs.mode == LIGHT)
 
 
+def test_choosing_straight_edges_reaches_the_preferences(tmp_path, ui):
+    root, prefs = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    assert prefs.tornEdges is True, "the diary should open on the torn sheet"
+
+    QMetaObject.invokeMethod(settings, "chooseEdges", Q_ARG("QVariant", False))
+    assert until(lambda: prefs.tornEdges is False)
+
+    QMetaObject.invokeMethod(settings, "chooseEdges", Q_ARG("QVariant", True))
+    assert until(lambda: prefs.tornEdges is True)
+
+
 def test_the_size_stepper_shows_the_menu_scale(tmp_path, ui):
     """The panel speaks 14; the disk keeps 38."""
     root, prefs = opened(tmp_path, ui)
@@ -167,9 +180,10 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     `Main.qml` allows, so only one of the two ever caught the missing floor.
 
     And both axes, because the panel can be squeezed on either and the wave
-    that fixed the width measured only the width: the same five rows want 414
-    points down the sheet, which the 80% share does not give until the window
-    is about 580 tall, well above the 480 `Main.qml` also allows.
+    that fixed the width measured only the width: the six rows want 428 points
+    down the sheet, which at the 480 `Main.qml` also allows is exactly what the
+    floor leaves them -- four points of daylight, so the height is checked the
+    same way the width is, and what does not fit has to roll rather than spill.
     """
     root, _ = opened(tmp_path, ui)
     settings = find_settings(root)
@@ -184,7 +198,7 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     spin()
 
     rows = [i for i in _items(settings) if i.metaObject().className() == "SettingRow"]
-    assert len(rows) == 5, f"expected the five settings, found {len(rows)}"
+    assert len(rows) == 6, f"expected the six settings, found {len(rows)}"
 
     # Half a point of slack: the layout rounds, the text engine does not.
     overflowing = []
@@ -211,13 +225,25 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
                 )
 
     # The rows together, not only one at a time: a column squeezed shorter than
-    # the sum of its rows spills past the sheet even when every row it holds
-    # was handed the height it asked for.
+    # the sum of its rows used to spill past the sheet even when every row it
+    # held was handed the height it asked for. It rolls now, so what has to
+    # hold is that the roll reaches every row and hides the ones it cannot
+    # show -- an unclipped roll paints them over the rod just the same.
     column = find(settings, lambda c: "ColumnLayout" in c.metaObject().className())
-    if column.property("implicitHeight") > column.property("height") + 0.5:
+    roll = column.parentItem().parentItem()  # the contentItem, then the Flickable
+
+    wanted = column.property("implicitHeight")
+
+    if wanted > roll.property("contentHeight") + 0.5:
         overflowing.append(
-            f"the five rows want {column.property('implicitHeight'):.1f} down the"
-            f" sheet and were given {column.property('height'):.1f}"
+            f"the roll carries {roll.property('contentHeight'):.1f} points of the"
+            f" {wanted:.1f} the rows want, so the last of them is out of reach"
+        )
+
+    if wanted > roll.property("height") + 0.5 and not roll.property("clip"):
+        overflowing.append(
+            f"the six rows want {wanted:.1f} down a sheet"
+            f" {roll.property('height'):.1f} tall and nothing clips them"
         )
 
     assert not overflowing, "; ".join(overflowing)

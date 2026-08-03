@@ -9,6 +9,10 @@ layout(std140, binding = 0) uniform buf {
     // Colours arrive premultiplied, which for opaque ones is the identity.
     vec4 paperColor;
     vec4 edgeColor;
+    // 1 for a sheet torn down its sides, 0 for one cut straight. A number
+    // rather than a bool because that is what a uniform block can hold, and
+    // it doubles as the amplitude: the tear scales to nothing on its way out.
+    float tornEdges;
 };
 
 float hash(vec2 p) {
@@ -42,10 +46,13 @@ float fbm(vec2 p) {
 void main() {
     vec2 uv = qt_TexCoord0;
 
-    // Wobbly torn side edges.
-    float wobble = 0.012 * sin(uv.y * 40.0 + fbm(vec2(uv.y * 6.0, 0.0)) * 8.0);
-    float leftEdge = 0.015 + wobble;
-    float rightEdge = 0.985 + wobble;
+    // Wobbly torn side edges, or none: at tornEdges 0 the wobble and the inset
+    // both go to zero, which leaves the sheet cut square at uv 0 and 1. The
+    // outline below is measured off these two, so it hugs whichever edge the
+    // sheet ended up with rather than needing a second branch.
+    float wobble = tornEdges * 0.012 * sin(uv.y * 40.0 + fbm(vec2(uv.y * 6.0, 0.0)) * 8.0);
+    float leftEdge = tornEdges * 0.015 + wobble;
+    float rightEdge = 1.0 - tornEdges * 0.015 + wobble;
     if (uv.x < leftEdge || uv.x > rightEdge) {
         fragColor = vec4(0.0);
         return;

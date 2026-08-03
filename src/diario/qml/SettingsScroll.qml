@@ -18,15 +18,18 @@ Parchment {
     // the layout says its widest row wants, plus the rod and the two margins
     // `Parchment` keeps off the sheet. Asked of the layout rather than written
     // down the way the label column's 96 is -- that one is one glyph run and
-    // this is the sum of five rows, and a sum written down goes stale the
-    // first time a row gains a well. It comes to 392 as the panel stands.
+    // this is the sum of six rows, and a sum written down goes stale the
+    // first time a row gains a well.
     readonly property real minimumWidth: rows.implicitWidth + root.rollerSize
                                          + 2 * root.alongMargin
 
     // And the shortest, for the same reason and asked the same way. No rod in
     // this sum: lying down, the rods stand at the two ends of the roll and take
     // nothing off the height, so what the sheet keeps across the roll is the
-    // two cross margins and nothing else. It comes to 462 as the panel stands.
+    // two cross margins and nothing else.
+    //
+    // A floor, not a promise: a short window overrules it, and the rows roll
+    // inside the sheet when it does.
     readonly property real minimumHeight: rows.implicitHeight + 2 * root.crossMargin
 
     horizontal: true
@@ -54,68 +57,125 @@ Parchment {
         Preferences.mode = mode
     }
 
-    ColumnLayout {
-        id: rows
+    function chooseEdges(torn) {
+        Preferences.tornEdges = torn
+    }
+
+    // The rows roll when the sheet is too short to hold them, which today it
+    // never quite is: at the 480 `Main.qml` allows, the floor makes the panel
+    // 476 tall and the six rows want exactly the 428 that leaves them. Four
+    // points of daylight is not a design -- a row that does not fit is not
+    // truncated, it is painted straight across the rod -- so this is where the
+    // seventh setting goes instead of over the edge.
+    //
+    // Clipped only while it is rolling, like the diary's own viewport: the pass
+    // costs something, and a panel with room to spare has nothing to hide.
+    Flickable {
+        id: sheet
 
         anchors.fill: parent
-        spacing: 16
+        contentWidth: rows.width
+        contentHeight: rows.height
+        clip: sheet.contentHeight > sheet.height
+        boundsBehavior: Flickable.StopAtBounds
 
-        SettingRow {
-            label: "Luz"
+        // No filler row under these: the column is exactly as tall as its rows,
+        // so what is left over is the roll's, not a stretch inside the layout.
+        ColumnLayout {
+            id: rows
 
-            Row {
-                spacing: 14
+            width: sheet.width
+            height: rows.implicitHeight
+            spacing: 16
 
-                Mode { mode: "light"; label: "Claro" }
-                Mode { mode: "night"; label: "Noturno" }
+            SettingRow {
+                label: "Luz"
+
+                Row {
+                    spacing: 14
+
+                    Pick {
+                        label: "Claro"
+                        chosen: Preferences.mode === "light"
+
+                        onChose: root.chooseMode("light")
+                    }
+
+                    Pick {
+                        label: "Noturno"
+                        chosen: Preferences.mode === "night"
+
+                        onChose: root.chooseMode("night")
+                    }
+                }
+            }
+
+            SettingRow {
+                label: "Mão"
+
+                HandList {
+                    current: Preferences.hand
+
+                    onPicked: (handId) => Preferences.hand = handId
+                }
+            }
+
+            SettingRow {
+                label: "Tamanho"
+
+                SizeStepper {
+                    value: Preferences.apparentFontSize
+                    minimum: Preferences.minApparentSize
+                    maximum: Preferences.maxApparentSize
+
+                    onPicked: (size) => Preferences.apparentFontSize = size
+                }
+            }
+
+            SettingRow {
+                label: "Tinta"
+
+                SwatchRow {
+                    colors: Preferences.swatches.pen
+                    current: Preferences.penColor
+
+                    onPicked: (color) => Preferences.penColor = color
+                }
+            }
+
+            SettingRow {
+                label: "Pergaminho"
+
+                SwatchRow {
+                    colors: Preferences.swatches.paper
+                    current: Preferences.paperColor
+
+                    onPicked: (color) => Preferences.paperColor = color
+                }
+            }
+
+            SettingRow {
+                label: "Bordas"
+
+                Row {
+                    spacing: 14
+
+                    Pick {
+                        label: "Recortadas"
+                        chosen: Preferences.tornEdges
+
+                        onChose: root.chooseEdges(true)
+                    }
+
+                    Pick {
+                        label: "Retas"
+                        chosen: !Preferences.tornEdges
+
+                        onChose: root.chooseEdges(false)
+                    }
+                }
             }
         }
-
-        SettingRow {
-            label: "Mão"
-
-            HandList {
-                current: Preferences.hand
-
-                onPicked: (handId) => Preferences.hand = handId
-            }
-        }
-
-        SettingRow {
-            label: "Tamanho"
-
-            SizeStepper {
-                value: Preferences.apparentFontSize
-                minimum: Preferences.minApparentSize
-                maximum: Preferences.maxApparentSize
-
-                onPicked: (size) => Preferences.apparentFontSize = size
-            }
-        }
-
-        SettingRow {
-            label: "Tinta"
-
-            SwatchRow {
-                colors: Preferences.swatches.pen
-                current: Preferences.penColor
-
-                onPicked: (color) => Preferences.penColor = color
-            }
-        }
-
-        SettingRow {
-            label: "Pergaminho"
-
-            SwatchRow {
-                colors: Preferences.swatches.paper
-                current: Preferences.paperColor
-
-                onPicked: (color) => Preferences.paperColor = color
-            }
-        }
-
-        Item { Layout.fillHeight: true }
     }
 
     // A label and whatever it names, side by side.
@@ -156,28 +216,34 @@ Parchment {
         }
     }
 
-    // A mode is a choice, not a view: it looks like the search panel's tabs and
+    // One of a pair of named choices, underlined while it is the one in force.
+    // A choice, not a view: it looks like the search panel's tabs and
     // deliberately is not one -- Accessible.RadioButton against PageTab.
-    component Mode: Column {
-        id: modeChoice
+    //
+    // What it stands for is the caller's business, which is what lets the light
+    // and the edges -- a string on one side, a flag on the other -- be offered
+    // by the same control instead of by two that drift apart.
+    component Pick: Column {
+        id: pick
 
-        required property string mode
         required property string label
+        required property bool chosen
 
-        readonly property bool chosen: Preferences.mode === modeChoice.mode
+        signal chose()
 
         spacing: 3
 
         Accessible.role: Accessible.RadioButton
-        Accessible.name: modeChoice.label
-        Accessible.onPressAction: root.chooseMode(modeChoice.mode)
+        Accessible.name: pick.label
+        Accessible.checked: pick.chosen
+        Accessible.onPressAction: pick.chose()
 
         Text {
-            text: modeChoice.label
+            text: pick.label
             textFormat: Text.PlainText
             font: Theme.subtitleFont
             color: Theme.ink
-            opacity: modeChoice.chosen ? 1 : (modeHover.hovered ? 0.8 : 0.5)
+            opacity: pick.chosen ? 1 : (pickHover.hovered ? 0.8 : 0.5)
 
             Behavior on opacity { NumberAnimation { duration: 120 } }
         }
@@ -186,10 +252,10 @@ Parchment {
             width: parent.width
             height: 1
             color: Theme.ink
-            opacity: modeChoice.chosen ? 0.8 : 0
+            opacity: pick.chosen ? 0.8 : 0
         }
 
-        HoverHandler { id: modeHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: root.chooseMode(modeChoice.mode) }
+        HoverHandler { id: pickHover; cursorShape: Qt.PointingHandCursor }
+        TapHandler { onTapped: pick.chose() }
     }
 }

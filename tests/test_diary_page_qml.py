@@ -816,6 +816,23 @@ def test_the_bar_offers_the_undo_only_over_the_title(tmp_path, ui):
     assert _until(lambda: actions.property("chaptered") is False)
 
 
+def test_the_sheet_follows_the_edge_setting_and_the_panels_do_not(tmp_path, ui):
+    """The setting speaks for the page being written on, not for the desk."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    root = ui.load(store, prefs)
+    store.createPassword("segredo")
+    _spin()
+
+    parchment = _find_parchment(root)
+    settings = _find(root, _has_property("swatchesShown"))
+    assert parchment.property("tornEdges") is True
+
+    prefs.tornEdges = False
+    assert _until(lambda: parchment.property("tornEdges") is False)
+    assert settings.property("tornEdges") is True, "the panel followed the page"
+
+
 # ------------------------------------------------------------- filter panel
 
 

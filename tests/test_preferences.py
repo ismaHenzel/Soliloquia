@@ -159,17 +159,18 @@ def test_the_apparent_size_writes_through_to_the_stored_one(prefs_file, qapp):
     assert prefs.fontSize == 54
 
 
-def test_the_file_holds_the_five_settings_and_nothing_else(prefs_file, qapp):
+def test_the_file_holds_the_six_settings_and_nothing_else(prefs_file, qapp):
     """The guard on the plain-text file sitting beside an encrypted diary.
 
     `preferences.json` is only defensible in the clear while nothing anyone
     wrote can reach it, and the whole of that promise is a dict literal in
     `_save`. So: exercise every setting the panel offers, then pin the shape.
-    A sixth key here is a review, not a rebase.
+    A seventh key here is a review, not a rebase.
     """
     prefs = Preferences(path=prefs_file)
     prefs.fontSize = 44
     prefs.hand = "caveat"
+    prefs.tornEdges = False
     prefs.penColor = "#3a2418"
     prefs.paperColor = "#c8cbb0"
     prefs.mode = NIGHT
@@ -177,7 +178,27 @@ def test_the_file_holds_the_five_settings_and_nothing_else(prefs_file, qapp):
 
     written = json.loads(prefs_file.read_text(encoding="utf-8"))
 
-    assert set(written) == {"fontSize", "mode", "hand", LIGHT, NIGHT}
+    assert set(written) == {"fontSize", "mode", "hand", "tornEdges", LIGHT, NIGHT}
+
+
+def test_the_sheet_starts_torn(prefs_file, qapp):
+    assert Preferences(path=prefs_file).tornEdges is True
+
+
+def test_straight_edges_survive_a_restart(prefs_file, qapp):
+    first = Preferences(path=prefs_file)
+    first.tornEdges = False
+
+    assert Preferences(path=prefs_file).tornEdges is False
+
+
+def test_an_edge_setting_that_is_not_a_flag_falls_back(prefs_file, qapp):
+    """A file holding "sim" there was not written by this program."""
+    prefs_file.write_text('{"tornEdges": "sim", "fontSize": 44}', encoding="utf-8")
+    prefs = Preferences(path=prefs_file)
+
+    assert prefs.tornEdges is True
+    assert prefs.fontSize == 44  # and the good key beside it survives
 
 
 def test_the_hand_scales_the_rendered_size(prefs_file, qapp):

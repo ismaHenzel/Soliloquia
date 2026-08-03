@@ -313,12 +313,20 @@ Module {
         }
         Property { name: "hands"; type: "list"; read: "hands"; index: 10; isReadonly: true }
         Property {
+            name: "tornEdges"
+            type: "bool"
+            read: "tornEdges"
+            write: "tornEdges"
+            notify: "edgesChanged"
+            index: 11
+        }
+        Property {
             name: "mode"
             type: "QString"
             read: "mode"
             write: "mode"
             notify: "modeChanged"
-            index: 11
+            index: 12
         }
         Property {
             name: "paperColor"
@@ -326,7 +334,7 @@ Module {
             read: "paperColor"
             write: "paperColor"
             notify: "colorsChanged"
-            index: 12
+            index: 13
         }
         Property {
             name: "penColor"
@@ -334,14 +342,14 @@ Module {
             read: "penColor"
             write: "penColor"
             notify: "colorsChanged"
-            index: 13
+            index: 14
         }
         Property {
             name: "palette"
             type: "QVariantMap"
             read: "palette"
             notify: "colorsChanged"
-            index: 14
+            index: 15
             isReadonly: true
         }
         Property {
@@ -349,12 +357,13 @@ Module {
             type: "QVariantMap"
             read: "swatches"
             notify: "modeChanged"
-            index: 15
+            index: 16
             isReadonly: true
         }
         Signal { name: "fontSizeChanged" }
         Signal { name: "modeChanged" }
         Signal { name: "handChanged" }
         Signal { name: "colorsChanged" }
+        Signal { name: "edgesChanged" }
     }
 }

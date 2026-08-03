@@ -59,6 +59,10 @@ Item {
         width: Math.min(parent.width * 0.86, 980)
         height: parent.height * 0.95
         shadow: false
+
+        // The one sheet the setting speaks for: the panels stay torn, being
+        // furniture of the desk rather than the page being written on.
+        tornEdges: Preferences.tornEdges
         closable: true
         closeDescription: "Fechar e trancar o diário"
 

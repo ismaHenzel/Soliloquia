@@ -177,6 +177,12 @@ def apparent_to_stored(size: int) -> int:
     return clamp_font_size(round(size / APPARENT_PER_STORED))
 
 
+# Whether the sheet is torn down its sides or cut straight. Torn by default:
+# it is the diary the app has always opened on, and a preference that changes
+# how the diary looks on an upgrade is a preference nobody asked for.
+DEFAULT_TORN_EDGES: Final = True
+
+
 class Hand(TypedDict):
     id: str
     name: str

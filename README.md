@@ -28,11 +28,14 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
   `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
 - **Aparência (`Ctrl+,`):** um pergaminho sai da borda direita — abri-lo fecha
-  o da busca, e vice-versa — com cinco ajustes: a **luz** (claro ou noturno),
+  o da busca, e vice-versa — com seis ajustes: a **luz** (claro ou noturno),
   a **mão** entre quatro caligrafias embutidas (a lista mostra três e rola até
   as outras), o **tamanho** da letra, a
-  **cor da caneta** e a **cor do papel** (cada cor tem cinco poços prontos e
-  um campo para o hexadecimal exato). Cada modo lembra o seu próprio par de
+  **cor da caneta**, a **cor do papel** (cada cor tem cinco poços prontos e
+  um campo para o hexadecimal exato) e as **bordas** da folha, recortadas como
+  papel rasgado ou retas. As bordas valem para a página do diário; os dois
+  painéis continuam rasgados, por serem móveis da mesa e não a página escrita.
+  Cada modo lembra o seu próprio par de
   cores: escolher um pergaminho verde de dia não briga com o couro escuro da
   noite, e trocar de luz devolve o que ficou lá da última vez. `Esc` ou
   `Ctrl+,` fecham.
@@ -45,9 +48,9 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   escreve e ao fechar. O arquivo fica em
   `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
   segurança `.bak` da gravação anterior.
-- Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão
-  e o par de cores de cada modo. É o único arquivo em texto puro: não guarda
-  nada do que você escreve.
+- Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão,
+  as bordas e o par de cores de cada modo. É o único arquivo em texto puro: não
+  guarda nada do que você escreve.
 
 ## Desenvolvimento
 
@@ -76,6 +79,19 @@ QML — senão o qmllint checa o QML contra uma API desatualizada.
 
 O `qmllint` do sistema (`/usr/bin/qmllint`) pode ser o do Qt 5, que só confere
 sintaxe e passa em tudo. Use o `pyside6-qmllint` do venv.
+
+### O shader do pergaminho
+
+`src/diario/shaders/parchment.frag` é a fonte; o que o QML carrega é o pacote
+compilado ao lado dele, versionado. Depois de mexer no `.frag`:
+
+```bash
+uv run pyside6-qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
+  -o src/diario/qml/parchment.frag.qsb src/diario/shaders/parchment.frag
+```
+
+Esqueça esse passo e nada quebra: um uniforme ignorado compila perfeitamente e
+o pergaminho continua o de antes. É o que `tests/test_parchment_qml.py` pega.
 
 ## Empacotamento
 
