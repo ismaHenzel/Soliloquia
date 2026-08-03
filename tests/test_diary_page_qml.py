@@ -15,6 +15,7 @@ from qmltree import click as _click
 from qmltree import click_at as _click_at
 from qmltree import cursor_at as _cursor_at
 from qmltree import find as _find
+from qmltree import find_all as _find_all
 from qmltree import has_property as _has_property
 from qmltree import spin as _spin
 from qmltree import until as _until
@@ -831,6 +832,75 @@ def test_the_sheet_follows_the_edge_setting_and_the_panels_do_not(tmp_path, ui):
     prefs.tornEdges = False
     assert _until(lambda: parchment.property("tornEdges") is False)
     assert settings.property("tornEdges") is True, "the panel followed the page"
+
+
+# -------------------------------------------------------------- desk tools
+
+
+def _find_tools(root):
+    """The two icons on the desk, left to right."""
+    found = _find_all(root, lambda child: "DeskTool" in child.metaObject().className())
+
+    return sorted(found, key=lambda tool: tool.mapToScene(QPointF(0, 0)).x())
+
+
+def test_the_glasses_open_the_search_and_the_quill_the_appearance(tmp_path, ui):
+    """Both panels had only ever been reachable by shortcut."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    glasses, quill = _find_tools(root)
+    filters = _find(root, _has_property("viewNames"))
+    settings = _find(root, _has_property("swatchesShown"))
+
+    _click(root, glasses)
+    assert _until(lambda: filters.property("open") is True)
+    assert settings.property("open") is False
+
+    _click(root, quill)
+    assert _until(lambda: settings.property("open") is True)
+    assert _until(lambda: filters.property("open") is False)  # one panel at a time
+
+
+def test_a_tool_takes_its_own_click_instead_of_turning_the_page(tmp_path, ui):
+    """The page-turn strips run the height of the window, tools and all."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc", today="2026-07-20")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    before = store.currentIndex
+    glasses, _ = _find_tools(root)
+    _click(root, glasses)
+    _spin()
+
+    assert store.currentIndex == before, "the click turned the page as well"
+
+
+def test_the_tools_stay_off_the_sheet_at_the_narrowest_window(tmp_path, ui):
+    """`Main.qml` allows 640, where the desk beside the scroll is 45 wide."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 640, 480)
+    store.createPassword("segredo")
+    assert _until(lambda: root.property("width") == 640)
+    _spin()
+
+    parchment = _find_parchment(root)
+    sheet_left = parchment.mapToScene(QPointF(0, 0)).x()
+    sheet_right = sheet_left + parchment.property("width")
+    glasses, quill = _find_tools(root)
+
+    assert (
+        glasses.mapToScene(QPointF(glasses.property("width"), 0)).x() <= sheet_left
+    ), "the glasses are drawn over the scroll"
+    assert quill.mapToScene(QPointF(0, 0)).x() >= sheet_right, (
+        "the quill is drawn over the scroll"
+    )
 
 
 # ------------------------------------------------------------- filter panel

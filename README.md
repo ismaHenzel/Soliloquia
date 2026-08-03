@@ -23,6 +23,9 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   corrigir o título o renomeia em toda parte. Selecionar de novo um título já
   marcado troca esse mesmo botão por "Desmarcar Capítulo" — a volta de um
   capítulo criado por engano, que leva o capítulo e não o que está escrito.
+- **Na mesa:** um óculos no canto inferior esquerdo abre a busca e um tinteiro
+  no canto inferior direito abre a aparência — os mesmos painéis dos atalhos
+  abaixo, para quem prefere o mouse.
 - **Busca (`Ctrl+P`):** um pergaminho sai da lateral esquerda com três vistas —
   um calendário (clique num dia escrito para ir até ele), uma busca por palavra
   (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.

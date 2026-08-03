@@ -17,6 +17,23 @@
   (Wikimedia Commons: File:Reading a love letter LCCN2008680284.jpg, 4363×7629)
   and is a drop-in replacement.
 
+- `glasses.png` — ícone "glasses" (id 3015225) do Flaticon:
+  https://www.flaticon.com/free-icon/glasses_3015225
+- `quill.png` — ícone "quill" (id 2633006) do Flaticon:
+  https://www.flaticon.com/free-icon/quill_2633006
+
+  Os dois estão sob a **Flaticon Free License**, que permite uso pessoal e
+  comercial **mediante atribuição ao autor do ícone e ao Flaticon**. O crédito
+  ainda está incompleto: falta o nome de cada autor, que aparece na página do
+  ícone e não pôde ser lido daqui (o site responde 403 a requisições fora do
+  navegador). Abra os dois endereços acima e complete a linha abaixo antes de
+  distribuir o app:
+
+  > Ícones de _(autor do óculos)_ e _(autor da pena)_, via Flaticon.
+
+  A alternativa, se o crédito incomodar, é redesenhar os dois em QML vetorial e
+  soltar a dependência.
+
 ## Fontes
 
 | Arquivo | Família | Origem | Licença |

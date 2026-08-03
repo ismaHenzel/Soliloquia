@@ -28,6 +28,13 @@ Item {
     // text: revealing sooner would scroll the page that is fading out.
     property var pendingReveal: null
 
+    // How far the desk tools sit from the corner, and how much room the
+    // page-turn strips leave them. The margin is what keeps them off the sheet:
+    // at the 640 `Main.qml` allows, the desk beside the scroll is 44.8 points
+    // wide, and a 32-point tool set 9 in reaches 41 of them.
+    readonly property real toolMargin: 9
+    readonly property real toolRoom: 52
+
     // Raised once the two rods have met. Main.qml darkens the screen and locks.
     signal lockRequested()
 
@@ -371,8 +378,12 @@ Item {
         }
     }
 
+    // The page-turn strips stop short of the desk tools below them: they run
+    // the height of the window, and a strip that reached the corner would take
+    // the tool's click and turn the page instead of opening the panel.
     EdgeZone {
         anchors.left: parent.left
+        anchors.bottomMargin: root.toolRoom
         glyph: "❮"
         description: "Página anterior"
         enabled: !root.closing && !root.browsing && DiaryStore.currentIndex > 0
@@ -382,12 +393,36 @@ Item {
 
     EdgeZone {
         anchors.right: parent.right
+        anchors.bottomMargin: root.toolRoom
         glyph: "❯"
         description: "Próxima página"
         enabled: !root.closing && !root.browsing
                  && DiaryStore.currentIndex < DiaryStore.pageCount - 1
 
         onActivated: DiaryStore.goNext()
+    }
+
+    // Reachable by mouse at last: both panels have only ever had a shortcut.
+    DeskTool {
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        anchors.margins: root.toolMargin
+        source: "../assets/glasses.png"
+        description: "Abrir a busca"
+        enabled: !root.closing
+
+        onActivated: filters.toggle()
+    }
+
+    DeskTool {
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: root.toolMargin
+        source: "../assets/quill.png"
+        description: "Abrir a aparência"
+        enabled: !root.closing
+
+        onActivated: settings.toggle()
     }
 
     // Arrow keys turn pages whenever the cursor is not busy in the text --

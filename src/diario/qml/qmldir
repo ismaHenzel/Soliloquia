@@ -16,3 +16,4 @@ SizeStepper 1.0 SizeStepper.qml
 SwatchRow 1.0 SwatchRow.qml
 HandList 1.0 HandList.qml
 SettingsScroll 1.0 SettingsScroll.qml
+DeskTool 1.0 DeskTool.qml

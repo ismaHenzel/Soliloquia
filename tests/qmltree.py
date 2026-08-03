@@ -25,14 +25,19 @@ def find(root, matches):
     QObject never creates them. `isValid` covers the rest: a child whose C++
     half died mid-sweep raises from inside shiboken rather than returning.
     """
-    return next(
-        (
-            child
-            for child in root.findChildren(QObject)
-            if shiboken6.isValid(child) and matches(child)
-        ),
-        None,
-    )
+    return next(iter(find_all(root, matches)), None)
+
+
+def find_all(root, matches):
+    """Every object in the QML tree `matches` accepts, in the order swept.
+
+    The same sweep as `find`, for the same reasons -- see above.
+    """
+    return [
+        child
+        for child in root.findChildren(QObject)
+        if shiboken6.isValid(child) and matches(child)
+    ]
 
 
 def has_property(name):
