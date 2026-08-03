@@ -76,6 +76,13 @@ O `detail` de `errorOccurred` carrega o que não se traduz: a mensagem do
 sistema operacional dentro da exceção. O QML monta
 `Strings.text[key] + (detail ? ": " + detail : "")`.
 
+Sobra uma frase fora dessa fronteira: o aviso de que o diário já está aberto
+noutra janela (`main.py:27`), mostrado num `QMessageBox` **antes** de o engine
+subir, quando não há singleton nenhum. Ela é traduzida por
+`strings.text_for(preferences.language)` direto, com o `Preferences`
+construído antes do teste do lock — ler um JSON pequeno não custa nada, e o
+aviso tem de sair na língua de quem escolheu.
+
 Quem distingue título de data no resultado da busca é o `ResultList.qml` — que
 **já** faz essa distinção hoje, nas linhas 26-27 (`label` contra `dateLabel`).
 A mudança expõe uma diferença que o QML já tratava.
