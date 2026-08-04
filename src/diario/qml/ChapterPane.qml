@@ -28,7 +28,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
 
             echoMode: TextInput.Normal
-            placeholderText: "buscar capítulo"
+            placeholderText: Strings.text.searchChapter
             placeholderTextColor: Theme.inkFaint
 
             onTextChanged: debounce.restart()

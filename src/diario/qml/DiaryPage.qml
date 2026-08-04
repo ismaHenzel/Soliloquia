@@ -71,7 +71,7 @@ Item {
         // furniture of the desk rather than the page being written on.
         tornEdges: Preferences.tornEdges
         closable: true
-        closeDescription: "Fechar e trancar o diário"
+        closeDescription: Strings.text.closeAndLock
 
         onCloseRequested: {
             root.forceActiveFocus()  // no cursor blinking on a page being put away
@@ -192,7 +192,7 @@ Item {
                         id: pageMenu
 
                         MenuItem {
-                            text: "Finalizar Capítulo"
+                            text: Strings.text.endChapter
                             enabled: DiaryStore.canFinishChapter(editor.cursorPosition)
 
                             onTriggered: DiaryStore.finishChapter(editor.cursorPosition)
@@ -393,7 +393,7 @@ Item {
         anchors.left: parent.left
         anchors.bottomMargin: root.toolRoom
         glyph: "❮"
-        description: "Página anterior"
+        description: Strings.text.previousPage
         enabled: !root.closing && !root.browsing && DiaryStore.currentIndex > 0
 
         onActivated: DiaryStore.goPrevious()
@@ -403,7 +403,7 @@ Item {
         anchors.right: parent.right
         anchors.bottomMargin: root.toolRoom
         glyph: "❯"
-        description: "Próxima página"
+        description: Strings.text.nextPage
         enabled: !root.closing && !root.browsing
                  && DiaryStore.currentIndex < DiaryStore.pageCount - 1
 
@@ -416,7 +416,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.margins: root.toolMargin
         source: "../assets/glasses.png"
-        description: "Abrir a busca"
+        description: Strings.text.openSearch
         enabled: !root.closing
 
         onActivated: filters.toggle()
@@ -427,7 +427,7 @@ Item {
         anchors.bottom: parent.bottom
         anchors.margins: root.toolMargin
         source: "../assets/quill.png"
-        description: "Abrir a aparência"
+        description: Strings.text.openAppearance
         enabled: !root.closing
 
         onActivated: settings.toggle()

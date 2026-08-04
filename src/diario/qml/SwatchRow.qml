@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls.Basic
+import Diario
 
 // The wells, and a field for the person who wants an exact tone. The wells are
 // discs rather than words on purpose: whatever someone does to the ink, they
@@ -33,7 +34,7 @@ Column {
                 height: 26
 
                 Accessible.role: Accessible.RadioButton
-                Accessible.name: "Cor " + well.modelData
+                Accessible.name: Strings.text.colorNamed + " " + well.modelData
                 Accessible.checked: well.chosen
                 Accessible.onPressAction: root.picked(well.modelData)
 
@@ -76,7 +77,7 @@ Column {
             radius: 4
         }
 
-        Accessible.name: "Cor exata, em hexadecimal"
+        Accessible.name: Strings.text.exactColor
 
         onEditingFinished: root.picked(
             field.text.startsWith("#") ? field.text.toLowerCase()

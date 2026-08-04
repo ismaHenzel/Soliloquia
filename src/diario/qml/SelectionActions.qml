@@ -1,4 +1,5 @@
 import QtQuick
+import Diario
 
 // The two things a selected passage can become, offered where the eye already
 // is. Not at the foot of the page: that is where the rods are, and they close
@@ -43,8 +44,8 @@ Item {
         spacing: 8
 
         Option {
-            label: "Marcar"
-            description: "Marcar o trecho selecionado"
+            label: Strings.text.mark
+            description: Strings.text.markDescription
 
             onActivated: root.markRequested()
         }
@@ -57,7 +58,7 @@ Item {
         }
 
         Option {
-            label: root.chaptered ? "Desmarcar Capítulo" : "Criar Capítulo"
+            label: root.chaptered ? Strings.text.unmarkChapter : Strings.text.createChapter
             description: root.chaptered
                          ? "Desfazer o capítulo do trecho selecionado"
                          : "Criar um capítulo com o trecho selecionado"

@@ -23,7 +23,7 @@ Item {
             Layout.alignment: Qt.AlignHCenter
 
             echoMode: TextInput.Normal
-            placeholderText: "buscar palavra"
+            placeholderText: Strings.text.searchWord
             placeholderTextColor: Theme.inkFaint
 
             // Searching walks every page's text. It is milliseconds, but not
@@ -35,7 +35,7 @@ Item {
             Layout.fillWidth: true
 
             visible: root.results.length > 0
-            text: "Encontrado em:"
+            text: Strings.text.foundIn
             textFormat: Text.PlainText
             font.pixelSize: Theme.noticeSize
             color: Theme.inkMuted
@@ -46,7 +46,7 @@ Item {
 
             visible: query.text.trim() !== "" && root.results.length === 0
             horizontalAlignment: Text.AlignHCenter
-            text: "Nada encontrado"
+            text: Strings.text.nothingFound
             textFormat: Text.PlainText
             font.pixelSize: Theme.noticeSize
             color: Theme.inkMuted

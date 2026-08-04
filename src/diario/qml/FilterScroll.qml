@@ -2,6 +2,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Layouts
+import Diario
 
 // The search panel: the same parchment as the password screen, lying on its
 // side and coming out of the left edge of the desk.
@@ -10,10 +11,12 @@ Parchment {
 
     property bool open: false
 
-    // 0 Data, 1 Palavras, 2 Capítulos.
+    // 0 Dates, 1 Words, 2 Chapters.
     property int view: 0
 
-    readonly property var viewNames: ["Data", "Palavras", "Capítulos"]
+    readonly property var viewNames: [Strings.text.viewDates,
+                                      Strings.text.viewWords,
+                                      Strings.text.viewChapters]
 
     // Something in the panel was chosen; the page below decides what that means.
     signal picked()

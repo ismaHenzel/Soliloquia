@@ -48,7 +48,7 @@ Item {
 
             MonthStep {
                 glyph: "❮"
-                description: "Mês anterior"
+                description: Strings.text.previousMonth
 
                 onActivated: root.stepMonth(-1)
             }
@@ -56,7 +56,7 @@ Item {
             Text {
                 Layout.fillWidth: true
                 horizontalAlignment: Text.AlignHCenter
-                text: Qt.locale("pt_BR").standaloneMonthName(root.shownMonth)
+                text: Qt.locale(Preferences.locale).standaloneMonthName(root.shownMonth)
                       + " " + root.shownYear
                 textFormat: Text.PlainText
                 font: Theme.subtitleFont
@@ -65,7 +65,7 @@ Item {
 
             MonthStep {
                 glyph: "❯"
-                description: "Próximo mês"
+                description: Strings.text.nextMonth
 
                 onActivated: root.stepMonth(1)
             }
@@ -73,7 +73,7 @@ Item {
 
         DayOfWeekRow {
             Layout.fillWidth: true
-            locale: Qt.locale("pt_BR")
+            locale: Qt.locale(Preferences.locale)
 
             delegate: Text {
                 required property string shortName
@@ -100,7 +100,7 @@ Item {
 
             month: root.shownMonth
             year: root.shownYear
-            locale: Qt.locale("pt_BR")
+            locale: Qt.locale(Preferences.locale)
 
             delegate: Item {
                 id: cell
@@ -168,7 +168,7 @@ Item {
 
                 Accessible.role: Accessible.Button
                 Accessible.ignored: !cell.written
-                Accessible.name: cell.model.day + " — ir para esta página"
+                Accessible.name: cell.model.day + " — " + Strings.text.goToThisPage
                 Accessible.onPressAction: {
                     DiaryStore.goToDate(cell.iso)
                     root.picked()

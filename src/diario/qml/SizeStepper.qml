@@ -1,5 +1,6 @@
 import QtQuick
 import QtQuick.Controls.Basic
+import Diario
 
 // A number with a hand's worth of target on either side. The number is the one
 // people know from other programs; what the disk keeps is another (see
@@ -29,7 +30,7 @@ Item {
 
         Galley {
             glyph: "❮"
-            description: "Diminuir a letra"
+            description: Strings.text.smaller
             enabled: root.value > root.minimum
 
             onActivated: root.picked(root.value - 1)
@@ -70,7 +71,7 @@ Item {
 
         Galley {
             glyph: "❯"
-            description: "Aumentar a letra"
+            description: Strings.text.larger
             enabled: root.value < root.maximum
 
             onActivated: root.picked(root.value + 1)

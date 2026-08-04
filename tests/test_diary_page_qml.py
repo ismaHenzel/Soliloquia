@@ -727,7 +727,9 @@ def test_the_selection_bar_appears_only_with_a_selection(tmp_path, ui):
 def test_the_selection_bar_takes_the_click_itself(tmp_path, ui):
     """It sits over the editor, which used to answer for every click on it."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
-    root = ui.load(store)
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    prefs.language = "pt"
+    root = ui.load(store, prefs)
     root.setGeometry(0, 0, 1000, 700)
 
     store.createPassword("segredo")
@@ -769,7 +771,9 @@ def test_the_selection_bar_takes_a_chapter_back(tmp_path, ui):
     """A chapter made by mistake: select the title again and the same word
     that made it now offers to undo it."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
-    root = ui.load(store)
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    prefs.language = "pt"
+    root = ui.load(store, prefs)
     root.setGeometry(0, 0, 1000, 700)
 
     store.createPassword("segredo")
