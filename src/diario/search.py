@@ -12,7 +12,11 @@ from collections.abc import Sequence
 from typing import Final, NamedTuple
 
 from diario.chapters import ChapterRef, chapter_at, title_of
-from diario.page import Page, format_date_pt
+from diario.page import Page
+
+# TODO(temporary): still hardcoded to "pt" until Tasks 7-9 thread the chosen
+# language through here.
+from diario.strings import format_date
 
 SNIPPET_MARGIN: Final = 30
 DEFAULT_LIMIT: Final = 200
@@ -106,7 +110,7 @@ def find_occurrences(
                     label=(
                         title_of(page, chapter)
                         if chapter is not None
-                        else format_date_pt(page["date"])
+                        else format_date(page["date"], "pt")
                     ),
                     snippet=snippet_around(page["text"], at, end),
                     start=at,

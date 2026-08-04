@@ -9,22 +9,7 @@ from __future__ import annotations
 
 import datetime
 import json
-from typing import Final, TypedDict
-
-_MONTHS_PT: Final = (
-    "janeiro",
-    "fevereiro",
-    "março",
-    "abril",
-    "maio",
-    "junho",
-    "julho",
-    "agosto",
-    "setembro",
-    "outubro",
-    "novembro",
-    "dezembro",
-)
+from typing import TypedDict
 
 
 class Chapter(TypedDict):
@@ -65,14 +50,6 @@ def blank_page(date: str) -> Page:
     """Return an empty entry for `date`."""
 
     return {"date": date, "text": "", "highlights": [], "chapters": []}
-
-
-def format_date_pt(iso_date: str) -> str:
-    """Return an ISO date written out in Portuguese: "20 de julho de 2026"."""
-
-    date = datetime.date.fromisoformat(iso_date)
-
-    return f"{date.day} de {_MONTHS_PT[date.month - 1]} de {date.year}"
 
 
 def load_pages(payload: bytes, today: str) -> list[Page]:

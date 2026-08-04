@@ -1,9 +1,9 @@
 """DiaryStore: the single backend object exposed to QML.
 
-The pure core -- `Page`, `load_pages`, `toggle_range`, `blank_page` and
-`format_date_pt` -- moved to `page.py` so chapters, search and edit tests can
-import it without PySide6. This module is what is left: `DiaryStore` wiring
-that pure core to signals, a debounce timer and a file.
+The pure core -- `Page`, `load_pages`, `toggle_range` and `blank_page` --
+moved to `page.py` so chapters, search and edit tests can import it without
+PySide6. This module is what is left: `DiaryStore` wiring that pure core to
+signals, a debounce timer and a file.
 """
 
 from __future__ import annotations
@@ -32,7 +32,6 @@ from diario.page import (
     DiaryFormatError,
     Page,
     blank_page,
-    format_date_pt,
     load_pages,
     today_iso,
     toggle_range,
@@ -48,6 +47,10 @@ from diario.search import (
     find_occurrences,
     written_dates,
 )
+
+# TODO(temporary): still hardcoded to "pt" until Tasks 7-9 thread the chosen
+# language through here.
+from diario.strings import format_date
 
 StateName = Literal["first_run", "locked", "unlocked"]
 
@@ -171,7 +174,7 @@ class DiaryStore(QObject):
     def currentDate(self) -> str:
         if not self._pages:
             return ""
-        return format_date_pt(self._pages[self._index]["date"])
+        return format_date(self._pages[self._index]["date"], "pt")
 
     @Property(str, notify=currentPageChanged)
     def currentText(self) -> str:
@@ -405,7 +408,7 @@ class DiaryStore(QObject):
         return [
             {
                 "date": ref.date,
-                "dateLabel": format_date_pt(ref.date),
+                "dateLabel": format_date(ref.date, "pt"),
                 "title": ref.title,
                 "start": ref.start,
                 "end": ref.end,

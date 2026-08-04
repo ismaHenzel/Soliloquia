@@ -2,7 +2,10 @@ import pytest
 
 from diario import crypto
 from diario.diary_store import DiaryStore
-from diario.page import format_date_pt
+
+# TODO(temporary): still hardcoded to "pt" until Tasks 7-9 thread the chosen
+# language through here.
+from diario.strings import format_date
 
 
 @pytest.fixture
@@ -468,7 +471,7 @@ def test_list_chapters_carries_the_date_written_out(store):
     listed = store.listChapters("")
 
     assert listed[0]["title"] == "A VIAGEM"
-    assert listed[0]["dateLabel"] == format_date_pt(store.writtenDates[0])
+    assert listed[0]["dateLabel"] == format_date(store.writtenDates[0], "pt")
 
 
 def test_reveal_turns_the_page_before_asking_for_the_passage(tmp_path, qapp):

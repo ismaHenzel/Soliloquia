@@ -5,7 +5,6 @@ import pytest
 from diario.page import (
     DiaryFormatError,
     blank_page,
-    format_date_pt,
     load_pages,
     toggle_range,
 )
@@ -77,10 +76,6 @@ def test_load_pages_keeps_todays_page_when_it_already_exists():
 def test_load_pages_rejects_anything_that_is_not_a_diary(payload):
     with pytest.raises(DiaryFormatError):
         load_pages(payload, "2026-07-20")
-
-
-def test_format_date_pt_writes_the_month_out():
-    assert format_date_pt("2026-03-03") == "3 de março de 2026"
 
 
 def test_toggle_range_adds_to_clean_text():
