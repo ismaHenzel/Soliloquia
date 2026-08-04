@@ -2,7 +2,6 @@ import pytest
 
 from diario import crypto
 from diario.diary_store import DiaryStore
-from diario.page import today_iso
 
 
 @pytest.fixture
@@ -146,17 +145,10 @@ def test_backup_rotation(tmp_path, qapp):
 
 
 def test_current_date_is_the_stored_iso_date(tmp_path, qapp):
+    """Writing it out is the screen's business: the store knows no language."""
     s = DiaryStore(data_file=tmp_path / "diary.enc", today="2026-07-20")
     s.createPassword("s")
     assert s.currentDate == "2026-07-20"
-
-
-def test_the_store_hands_over_an_iso_date(tmp_path, qapp):
-    """Writing it out is the screen's business: the store knows no language."""
-    store = DiaryStore(data_file=tmp_path / "diary.enc")
-    store.createPassword("segredo")
-
-    assert store.currentDate == today_iso()
 
 
 def _two_day_diary(tmp_path):

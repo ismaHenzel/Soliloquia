@@ -37,7 +37,16 @@ class Strings(QObject):
 
     @staticmethod
     def create(_engine) -> Strings:
-        """Hands QML the words `main()` or a test configured."""
+        """Hands QML the words `main()` or a test configured.
+
+        Whoever loads an engine has to `provide` the `Preferences` first.
+        `provided` returns a stashed instance and otherwise builds one without
+        stashing it, so with nothing stashed this would read a second, private
+        `Preferences` -- the picker would write to one and these words would be
+        read off the other, and nothing on screen would ever retranslate.
+        `main()`, `tests/conftest.py` and `tests/test_parchment_qml.py` all
+        provide it first.
+        """
         return provided(Strings, provided(Preferences))
 
     @Property("QVariantMap", notify=textChanged)
