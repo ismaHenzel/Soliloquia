@@ -40,7 +40,7 @@ Item {
         horizontal: true
         rollProgress: 1
         closable: true
-        closeDescription: "Fechar o diário e sair"
+        closeDescription: Strings.text.closeAndQuit
         anchors.centerIn: parent
         width: Math.min(parent.width * 0.62, 560)
 
@@ -77,9 +77,11 @@ Item {
             }
 
             Text {
+                readonly property bool subtitleShown: true
+
                 anchors.horizontalCenter: parent.horizontalCenter
-                text: root.registering ? "Crie a senha do seu diário"
-                                       : "Informe a senha"
+                text: root.registering ? Strings.text.createPassword
+                                       : Strings.text.enterPassword
                 textFormat: Text.PlainText
                 font: Theme.subtitleFont
                 color: Theme.ink
@@ -99,7 +101,7 @@ Item {
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.registering
-                placeholderText: "confirme a senha"
+                placeholderText: Strings.text.confirmPassword
                 placeholderTextColor: Theme.inkFaint
 
                 onAccepted: root.submit()
@@ -111,8 +113,7 @@ Item {
                 width: 280
                 wrapMode: Text.WordWrap
                 horizontalAlignment: Text.AlignHCenter
-                text: "Não há recuperação. Se esquecer a senha, "
-                      + "o diário estará perdido para sempre."
+                text: Strings.text.noRecovery
                 textFormat: Text.PlainText
                 font.pixelSize: Theme.fineSize
                 color: Theme.inkMuted
@@ -129,6 +130,12 @@ Item {
                 font.pixelSize: Theme.noticeSize
                 font.bold: true
                 color: Theme.danger
+            }
+
+            LanguagePicker {
+                readonly property bool languagesShown: true
+
+                anchors.horizontalCenter: parent.horizontalCenter
             }
         }
     }
@@ -189,7 +196,7 @@ Item {
         root.errorText = ""
         if (root.registering) {
             if (password.text !== confirmation.text) {
-                root.errorText = "As senhas não coincidem"
+                root.errorText = Strings.text.passwordsDoNotMatch
                 confirmation.text = ""
                 shake.restart()
                 return
