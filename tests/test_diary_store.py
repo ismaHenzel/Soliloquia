@@ -2,8 +2,9 @@ import pytest
 
 from diario import crypto
 from diario.diary_store import DiaryStore
+from diario.page import today_iso
 
-# TODO(temporary): still hardcoded to "pt" until Tasks 7-9 thread the chosen
+# TODO(temporary): still hardcoded to "pt" until Task 9 threads the chosen
 # language through here.
 from diario.strings import format_date
 
@@ -148,10 +149,18 @@ def test_backup_rotation(tmp_path, qapp):
     assert (tmp_path / "diary.enc.bak").read_bytes() == v1
 
 
-def test_current_date_is_formatted_in_portuguese(tmp_path, qapp):
+def test_current_date_is_the_stored_iso_date(tmp_path, qapp):
     s = DiaryStore(data_file=tmp_path / "diary.enc", today="2026-07-20")
     s.createPassword("s")
-    assert s.currentDate == "20 de julho de 2026"
+    assert s.currentDate == "2026-07-20"
+
+
+def test_the_store_hands_over_an_iso_date(tmp_path, qapp):
+    """Writing it out is the screen's business: the store knows no language."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+
+    assert store.currentDate == today_iso()
 
 
 def _two_day_diary(tmp_path):
@@ -435,14 +444,14 @@ def test_go_to_date_jumps_straight_to_a_page(tmp_path, qapp):
     store = _two_day_diary(tmp_path)
 
     assert store.goToDate("2026-07-18") is True
-    assert store.currentDate == "18 de julho de 2026"
+    assert store.currentDate == "2026-07-18"
 
 
 def test_go_to_a_date_with_no_page_fails_and_stays_put(tmp_path, qapp):
     store = _two_day_diary(tmp_path)
 
     assert store.goToDate("2026-01-01") is False
-    assert store.currentDate == "20 de julho de 2026"
+    assert store.currentDate == "2026-07-20"
 
 
 def test_written_dates_lists_the_pages(tmp_path, qapp):

@@ -170,9 +170,15 @@ class DiaryStore(QObject):
 
     @Property(str, notify=currentPageChanged)
     def currentDate(self) -> str:
+        """The page's date as it is stored, in ISO.
+
+        Written out by `Strings.dateOf`, not here: a store that formatted
+        dates would need to be told the language, and then a test of "a wrong
+        password is refused" would need one too.
+        """
         if not self._pages:
             return ""
-        return format_date(self._pages[self._index]["date"], "pt")
+        return self._pages[self._index]["date"]
 
     @Property(str, notify=currentPageChanged)
     def currentText(self) -> str:

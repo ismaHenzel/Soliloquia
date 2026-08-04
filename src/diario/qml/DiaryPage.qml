@@ -86,7 +86,7 @@ Item {
             spacing: 6
 
             Text {
-                text: DiaryStore.currentDate
+                text: Strings.dateOf(DiaryStore.currentDate, Preferences.language)
                 textFormat: Text.PlainText
                 font: Theme.titleFont
                 color: Theme.ink
