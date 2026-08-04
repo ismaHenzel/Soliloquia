@@ -141,3 +141,17 @@ def test_a_date_that_is_not_one_comes_back_empty(tmp_path, qapp):
 
     assert words.dateOf("", "pt") == ""
     assert words.dateOf("not-a-date", "pt") == ""
+
+
+def test_the_already_open_warning_is_translated(tmp_path, qapp, monkeypatch):
+    """It is shown before the engine is up, and was the last Portuguese
+    sentence left hard-coded."""
+    from diario.main import already_open_message
+    from diario.preferences import Preferences
+
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    prefs.language = "es"
+
+    assert already_open_message(prefs) == (
+        "O Diário Antigo ya está abierto en otra ventana."
+    )

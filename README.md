@@ -31,17 +31,21 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
   `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
 - **Aparência (`Ctrl+,`):** um pergaminho sai da borda direita — abri-lo fecha
-  o da busca, e vice-versa — com seis ajustes: a **luz** (claro ou noturno),
+  o da busca, e vice-versa — com sete ajustes: a **luz** (claro ou noturno),
   a **mão** entre quatro caligrafias embutidas (a lista mostra três e rola até
-  as outras), o **tamanho** da letra, a
-  **cor da caneta**, a **cor do papel** (cada cor tem cinco poços prontos e
-  um campo para o hexadecimal exato) e as **bordas** da folha, recortadas como
-  papel rasgado ou retas. As bordas valem para a página do diário; os dois
-  painéis continuam rasgados, por serem móveis da mesa e não a página escrita.
-  Cada modo lembra o seu próprio par de
-  cores: escolher um pergaminho verde de dia não briga com o couro escuro da
-  noite, e trocar de luz devolve o que ficou lá da última vez. `Esc` ou
-  `Ctrl+,` fecham.
+  as outras), o **tamanho** da letra, a **cor da caneta**, a **cor do papel**
+  (cada cor tem cinco poços prontos e um campo para o hexadecimal exato), as
+  **bordas** da folha, recortadas como papel rasgado ou retas, e o **idioma**.
+  As bordas valem para a página do diário; os dois painéis continuam
+  rasgados, por serem móveis da mesa e não a página escrita. Cada modo lembra
+  o seu próprio par de cores: escolher um pergaminho verde de dia não briga
+  com o couro escuro da noite, e trocar de luz devolve o que ficou lá da
+  última vez. `Esc` ou `Ctrl+,` fecham.
+- **Idioma:** o diário fala português, inglês ou espanhol, e a escolha vale
+  para tudo — os painéis, os avisos e a data escrita no alto da folha. O
+  seletor fica no pé do pergaminho que pede a senha e na última linha do
+  pergaminho de aparência. Na primeira abertura o idioma é o do sistema; um
+  sistema que fale outra língua abre em inglês.
 - **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
   (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
   aberturas — é o mesmo ajuste da linha "Tamanho" no pergaminho de aparência,
@@ -52,8 +56,8 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
   segurança `.bak` da gravação anterior.
 - Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão,
-  as bordas e o par de cores de cada modo. É o único arquivo em texto puro: não
-  guarda nada do que você escreve.
+  o idioma, as bordas e o par de cores de cada modo. É o único arquivo em texto
+  puro: não guarda nada do que você escreve.
 
 ## Desenvolvimento
 

@@ -10,6 +10,8 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMessageBox
 
+from diario import strings
+
 # Importing these is what registers them into the `Diario` QML module -- the
 # @QmlElement decorators run at import time, so HighlightMarker and
 # ChapterFormatter must be imported even though nothing here references them
@@ -24,8 +26,6 @@ from diario.theme import EXTRA_FONT_FILES, HANDS
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 QML_DIR = Path(__file__).parent / "qml"
-
-ALREADY_OPEN_MESSAGE = "O Diário Antigo já está aberto em outra janela."
 
 
 def _acquire_lock() -> QLockFile | None:
@@ -57,28 +57,37 @@ def _load_fonts() -> None:
             print(f"could not load the font {font_file}", file=sys.stderr)
 
 
-def _report_already_open() -> None:
+def already_open_message(preferences: Preferences) -> str:
+    """What a second copy is told, in the language of the first one's owner."""
+
+    return strings.text_for(preferences.language)["alreadyOpen"]
+
+
+def _report_already_open(preferences: Preferences) -> None:
     """Say so on both channels: the terminal and, for a double-click, a dialog."""
 
-    sys.stderr.write(ALREADY_OPEN_MESSAGE + "\n")
-    QMessageBox.warning(None, "Diário Antigo", ALREADY_OPEN_MESSAGE)
+    message = already_open_message(preferences)
+    sys.stderr.write(message + "\n")
+    QMessageBox.warning(None, "Diário Antigo", message)
 
 
 def main() -> int:
     QApplication.setApplicationName("DiarioAntigo")
     app = QApplication(sys.argv)
 
+    # Before the lock, because the warning a second copy gets has to be in the
+    # language the first one's owner chose. Reading a small JSON costs nothing.
+    preferences = Preferences()
+
     lock = _acquire_lock()  # stays bound: releasing it would let a second copy in
     if lock is None:
-        _report_already_open()
+        _report_already_open(preferences)
         return 1
 
     _load_fonts()
 
     store = DiaryStore()
     app.aboutToQuit.connect(store.finalize)
-
-    preferences = Preferences()
 
     # QML reaches these as the `Diario` module's singletons. Handing the
     # instances over before the engine loads lets it adopt these rather than
