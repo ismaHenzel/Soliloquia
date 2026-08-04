@@ -192,23 +192,36 @@ def _rows_of(settings):
 def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     tmp_path, ui, window_width, window_height
 ):
-    """Every label and every control fits in the space the layout gave it.
+    """Every label and every control fits the room left beside it.
 
     The panel is lettered in the diary's own hand, so a label is as wide as the
     chosen hand makes it -- and nothing clips it: `Parchment` only clips while
     it is rolling shut. A row that does not fit is not truncated, it is painted
     across whatever is beside it, which is why this measures rather than reads.
 
-    Both ends of the range a window can be dragged to, because the squeeze is
-    not at either end but in between: the panel's 44% share is enough at the
-    1000 the diary opens at and 110 points short of the wells at the 640
-    `Main.qml` allows, so only one of the two ever caught the missing floor.
+    The room beside it, and never its own size. Now that the rows are a
+    `GridLayout` held at its own implicit width, the layout hands every item
+    exactly the size that item asked for, so "is this control narrower than it
+    wants" is a question that can no longer come out yes. The check that used
+    to ask it asked it of the old `holder`, which filled the row and so could
+    be squeezed along with the panel; both are gone, and with them per-control
+    detection of a *local* squeeze. Nothing here would now catch one control
+    mis-sized on its own -- by a `Layout.maximumWidth` or a `columnSpan` added
+    later, say. What replaces it catches the squeeze at its source instead, by
+    measuring each control against the sheet it has to fit across, which is
+    what was really failing when the wells were last painted over the rod.
 
-    And both axes, because the panel can be squeezed on either and the wave
-    that fixed the width measured only the width: six rows already wanted the
-    whole 428 points the floor leaves them at the 480 `Main.qml` also allows,
-    and there are seven now, so the height is checked the same way the width
-    is, and what does not fit has to roll rather than spill.
+    Both ends of the range a window can be dragged to. The squeeze used to sit
+    between them: the panel's 44% share was enough at the 1000 the diary opens
+    at and short of the wells at the 640 `Main.qml` allows, so only one of the
+    two ever caught a missing floor. With a seventh row the share is short at
+    both -- by roughly 20 points at 1000 and 175 at 640 -- and it is the floor
+    that carries the panel at either end.
+
+    And both axes, because the panel can be squeezed on either: six rows wanted
+    the whole 428 points the floor left them at the 480 `Main.qml` also allows,
+    and seven want 478 of the 432 there now, so what does not fit has to roll
+    rather than spill.
     """
     root, _ = opened(tmp_path, ui)
     settings = find_settings(root)
@@ -225,27 +238,27 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     grid, pairs = _rows_of(settings)
     assert len(pairs) == 7, f"expected the seven settings, found {len(pairs)}"
 
+    roll = grid.parentItem().parentItem()  # the contentItem, then the Flickable
+
     # Half a point of slack: the layout rounds, the text engine does not.
     overflowing = []
     for label, control in pairs:
-        # What the label is given is the left-hand column, which ends where the
+        # The label's room is the left-hand column, which ends where the
         # controls begin: a name that reaches past it is painted on the control
         # beside it, and reading the label's own width would never say so.
         column = control.property("x") - label.property("x")
         column -= grid.property("columnSpacing")
 
+        # The control's room is whatever the sheet still has to the right of
+        # where that column left off. The sheet does clip sideways, so an
+        # overrun is not painted over the rod -- but sideways is not where
+        # anyone thinks to look for the rest of a row, so across the sheet the
+        # width floor has to be enough on its own.
+        across = roll.property("width") - control.property("x")
+
         for what, wanted, given in (
             ("the label", label.property("contentWidth"), column),
-            (
-                "its control",
-                control.property("implicitWidth"),
-                control.property("width"),
-            ),
-            (
-                "its control, in height",
-                control.property("implicitHeight"),
-                control.property("height"),
-            ),
+            ("its control", control.property("implicitWidth"), across),
         ):
             if wanted > given + 0.5:
                 overflowing.append(
@@ -258,8 +271,6 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     # held was handed the height it asked for. It rolls now, so what has to
     # hold is that the roll reaches every row and hides the ones it cannot
     # show -- an unclipped roll paints them over the rod just the same.
-    roll = grid.parentItem().parentItem()  # the contentItem, then the Flickable
-
     wanted = grid.property("implicitHeight")
 
     if wanted > roll.property("contentHeight") + 0.5:
@@ -274,14 +285,6 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
             f" {roll.property('height'):.1f} tall and nothing clips them"
         )
 
-    # Across the sheet there is no roll to fall back on -- nothing clips
-    # sideways -- so the width floor has to be enough on its own.
-    if grid.property("width") > roll.property("width") + 0.5:
-        overflowing.append(
-            f"the rows are {grid.property('width'):.1f} across a sheet"
-            f" {roll.property('width'):.1f} wide, so they reach the rod"
-        )
-
     assert not overflowing, "; ".join(overflowing)
 
 
@@ -289,11 +292,18 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     ("language", "night"), [("pt", "Noturno"), ("en", "Night"), ("es", "Nocturno")]
 )
 def test_the_longest_mode_name_stays_on_screen(tmp_path, ui, language, night):
-    """The name of the night mode is the widest thing the panel has to letter.
+    """The night mode's name stays inside the sheet, in all three languages.
 
-    Named rather than searched for, and named in each of the three: the panel
-    speaks three languages now, so a test that goes looking for a word has to
-    say which language it expects that word in.
+    Not the widest thing the panel letters -- "Pergaminho" is wider, and the
+    language row letters "Português" whatever language is in force -- nor what
+    now ends furthest across, which is that row of three language names. It is
+    the word this panel has been watched with since its width was floored, and
+    it is kept, and kept named rather than searched for: a sweep for the widest
+    text on the panel would also turn up the hand names, which the hand list
+    clips on purpose and which would fail this for no reason.
+
+    Named in each of the three, because the panel speaks three now: a test that
+    goes looking for a word has to say which language it expects it in.
     """
     root, prefs = opened(tmp_path, ui)
     prefs.language = language
@@ -351,12 +361,22 @@ def test_the_label_column_is_measured_rather_than_written_down(tmp_path, ui):
     and what is checked is that the column is exactly as wide as the widest
     name standing in it. A column pinned to a constant is only ever
     accidentally that wide, and never in three languages at once.
+
+    Twice over, and the second time without arithmetic: the exact check leans
+    on the layout rounding a fractional width up to the whole point, and if
+    some other Qt or some other screen ever rounded it another way this would
+    go red over nothing at all. So the columns the three languages produce are
+    also simply compared with each other. Three different numbers is a column
+    that followed the names; one number three times is a column that was
+    written down, whatever the rounding did.
     """
     root, prefs = opened(tmp_path, ui)
     settings = find_settings(root)
 
     QMetaObject.invokeMethod(settings, "toggle")
     assert until(lambda: settings.property("open") is True)
+
+    measured = {}
 
     for language in ("pt", "en", "es"):
         prefs.language = language
@@ -380,6 +400,12 @@ def test_the_label_column_is_measured_rather_than_written_down(tmp_path, ui):
             f"in {language} the labels are given {column:.1f} points for a widest"
             f" name of {widest:.1f}"
         )
+
+        measured[language] = column
+
+    assert len(set(measured.values())) == 3, (
+        f"the column comes to {measured}, so it is not following the names"
+    )
 
 
 def _centre_colour(root):

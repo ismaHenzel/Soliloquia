@@ -279,17 +279,20 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         // The same 80% the search panel takes, floored the same way the width
-        // below is: below roughly 580 the share alone is shorter than the five
-        // rows, and nothing here clips, so they paint straight down the page.
-        // At the 480 `Main.qml` allows, the floor makes the panel 96% of it.
+        // below is: below roughly 660 the share alone is shorter than the seven
+        // rows, and what does not fit rolls inside the sheet instead of being
+        // shown. At the 480 `Main.qml` allows even the floor is more than the
+        // window has, so the panel takes the whole of it and the rows roll.
         height: Math.min(parent.height,
                          Math.max(settings.minimumHeight, parent.height * 0.8))
 
         // The same 44% of the window the search panel takes, but floored at
-        // what the wells actually need: below roughly 890 the share alone
-        // squeezes the swatch rows narrower than five discs, and nothing here
-        // clips, so they paint straight over the right-hand rod. At the 640
-        // the window can be dragged to, the floor makes the panel 61% of it.
+        // what the rows actually need: below roughly 1040 the share alone is
+        // narrower than the widest row, and the sheet would have to be rolled
+        // sideways to reach the end of it. Roughly, because the floor is
+        // measured off the labels and moves with the language -- 1040 is
+        // Portuguese, the widest of the three. At the 640 the window can be
+        // dragged to, the floor makes the panel 72% of it.
         width: Math.min(parent.width,
                         Math.max(settings.minimumWidth,
                                  Math.min(parent.width * 0.44, 480)))

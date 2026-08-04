@@ -78,6 +78,11 @@ Parchment {
     //
     // Clipped only while it is rolling, like the diary's own viewport: the pass
     // costs something, and a panel with room to spare has nothing to hide.
+    //
+    // Across as well as down, though sideways it should never happen: the width
+    // floor is meant to keep the rows inside the sheet, and only a window
+    // narrower than `Main.qml` allows can beat it. Improbable is not impossible,
+    // and an unclipped overrun is rows painted over the rod.
     Flickable {
         id: sheet
 
@@ -85,6 +90,7 @@ Parchment {
         contentWidth: rows.width
         contentHeight: rows.height
         clip: sheet.contentHeight > sheet.height
+              || sheet.contentWidth > sheet.width
         boundsBehavior: Flickable.StopAtBounds
 
         // Two columns, so the controls of every row start on the same line
