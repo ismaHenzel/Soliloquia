@@ -58,7 +58,7 @@ Item {
 
             model: root.truncated ? root.results.slice(0, DiaryStore.searchLimit)
                                   : root.results
-            footerText: root.truncated ? "há mais ocorrências" : ""
+            footerText: root.truncated ? Strings.text.moreResults : ""
 
             onActivated: (item) => {
                 DiaryStore.reveal(item.date, item.start, item.end)

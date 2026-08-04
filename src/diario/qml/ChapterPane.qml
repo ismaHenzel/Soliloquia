@@ -39,8 +39,8 @@ Item {
 
             visible: root.chapters.length === 0
             horizontalAlignment: Text.AlignHCenter
-            text: query.text.trim() === "" ? "Nenhum capítulo ainda"
-                                           : "Nenhum capítulo com esse nome"
+            text: query.text.trim() === "" ? Strings.text.noChaptersYet
+                                           : Strings.text.noChapterNamed
             textFormat: Text.PlainText
             font.pixelSize: Theme.noticeSize
             color: Theme.inkMuted

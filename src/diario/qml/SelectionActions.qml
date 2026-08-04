@@ -60,8 +60,8 @@ Item {
         Option {
             label: root.chaptered ? Strings.text.unmarkChapter : Strings.text.createChapter
             description: root.chaptered
-                         ? "Desfazer o capítulo do trecho selecionado"
-                         : "Criar um capítulo com o trecho selecionado"
+                         ? Strings.text.unmarkChapterDescription
+                         : Strings.text.createChapterDescription
 
             onActivated: root.chaptered ? root.unchapterRequested()
                                         : root.chapterRequested()
