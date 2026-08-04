@@ -5,8 +5,10 @@ import pytest
 
 from diario.preferences import Preferences
 from diario.strings import (
+    DATE_FORMATS,
     DEFAULT_LANGUAGE,
     LANGUAGES,
+    MONTHS,
     TEXTS,
     format_date,
     language_by_id,
@@ -15,7 +17,15 @@ from diario.strings import (
 )
 from diario.strings_qml import Strings
 
-QML_DIR = Path(__file__).resolve().parents[1] / "src" / "diario" / "qml"
+SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "diario"
+QML_DIR = SOURCE_DIR / "qml"
+STORE_FILE = SOURCE_DIR / "diary_store.py"
+
+# What `DiaryStore` reports through `errorOccurred` and `saveFailed`. Named
+# here so the extraction below cannot quietly stop finding anything.
+STORE_KEYS = frozenset(
+    {"wrongPassword", "emptyPassword", "corrupted", "readFailed", "saveFailed"}
+)
 
 
 def test_the_three_languages_are_offered():
@@ -37,6 +47,15 @@ def test_the_tables_hold_exactly_the_same_keys():
     expected = set(TEXTS[DEFAULT_LANGUAGE])
     for language, table in TEXTS.items():
         assert set(table) == expected, f"{language} does not match {DEFAULT_LANGUAGE}"
+
+
+def test_every_language_has_months_a_date_format_and_phrases():
+    """A fourth language with no `MONTHS` writes English months into an
+    otherwise translated diary; with no `DATE_FORMATS` the lookup raises a
+    `KeyError`, which `dateOf` does not catch and a binding would wear."""
+    offered = {language["id"] for language in LANGUAGES}
+
+    assert set(MONTHS) == set(DATE_FORMATS) == set(TEXTS) == offered
 
 
 def test_no_phrase_is_left_empty():
@@ -77,7 +96,7 @@ def test_the_date_is_written_out_in_each_language(language, expected):
     assert format_date("2026-07-20", language) == expected
 
 
-def test_a_hand_that_left_the_project_falls_back():
+def test_a_language_that_left_the_project_falls_back():
     assert language_by_id("klingon")["id"] == DEFAULT_LANGUAGE
     assert language_by_id("")["id"] == DEFAULT_LANGUAGE
 
@@ -88,10 +107,34 @@ def test_every_key_the_qml_reaches_for_exists():
     for qml_file in QML_DIR.glob("*.qml"):
         source = qml_file.read_text(encoding="utf-8")
         used |= set(re.findall(r"Strings\.text\.(\w+)", source))
+        # `PasswordScroll` holds a key and binds the line to
+        # `Strings.text[key]`, so the one key the QML names itself -- the
+        # passwords that do not match -- is reached through no `Strings.text.x`
+        # at all. Any `somethingKey = "x"` is a key by that convention.
+        used |= set(re.findall(r'\w*Key\s*=\s*"(\w+)"', source))
 
     missing = used - set(TEXTS[DEFAULT_LANGUAGE])
 
     assert not missing, f"the QML asks for keys no table holds: {sorted(missing)}"
+
+
+def test_every_key_the_store_reports_exists():
+    """The other way a key reaches the screen, and the one no scan of the QML
+    can see: `DiaryStore` emits `(key, detail)` and the two screens look the
+    key up as `Strings.text[key]`. Rename one in the three tables and nothing
+    else fails -- a full disk would show "undefined: No space left on device".
+    """
+    source = STORE_FILE.read_text(encoding="utf-8")
+    emitted = set(re.findall(r'\.emit\("(\w+)"', source))
+
+    assert emitted >= STORE_KEYS, (
+        f"the store no longer reports {sorted(STORE_KEYS - emitted)}; "
+        "if that is deliberate, say so in STORE_KEYS"
+    )
+
+    missing = emitted - set(TEXTS[DEFAULT_LANGUAGE])
+
+    assert not missing, f"the store reports keys no table holds: {sorted(missing)}"
 
 
 def test_text_for_an_unknown_language_falls_back():
@@ -143,7 +186,7 @@ def test_a_date_that_is_not_one_comes_back_empty(tmp_path, qapp):
     assert words.dateOf("not-a-date", "pt") == ""
 
 
-def test_the_already_open_warning_is_translated(tmp_path, qapp, monkeypatch):
+def test_the_already_open_warning_is_translated(tmp_path, qapp):
     """It is shown before the engine is up, and was the last Portuguese
     sentence left hard-coded."""
     from diario.main import already_open_message

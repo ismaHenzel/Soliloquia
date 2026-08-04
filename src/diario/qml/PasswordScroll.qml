@@ -7,7 +7,21 @@ Item {
     id: root
 
     readonly property bool registering: DiaryStore.state === "first_run"
-    property string errorText: ""
+
+    // The key and the detail are held; the line itself is a binding on
+    // `Strings.text`, so it retranslates on its own. The language picker sits
+    // eight points under this red line -- assigning a finished string would
+    // leave "Wrong password" standing on an otherwise Portuguese scroll.
+    // The detail is the operating system's own message out of an exception,
+    // and is deliberately left as it came.
+    property string errorKey: ""
+    property string errorDetail: ""
+    readonly property string errorText: {
+        if (root.errorKey === "")
+            return ""
+        const said = Strings.text[root.errorKey]
+        return root.errorDetail === "" ? said : said + ": " + root.errorDetail
+    }
 
     // Raised once the two rods have met. Main.qml darkens the screen and leaves.
     signal quitRequested()
@@ -120,6 +134,8 @@ Item {
             }
 
             Text {
+                readonly property bool errorShown: true
+
                 anchors.horizontalCenter: parent.horizontalCenter
                 visible: root.errorText !== ""
                 width: 280
@@ -183,13 +199,12 @@ Item {
     Connections {
         target: DiaryStore
 
-        // The store reports what went wrong, not how to say it: the detail is
-        // the operating system's own message inside the exception, which no
-        // table of ours could translate anyway.
+        // The store reports what went wrong, not how to say it: the key is
+        // kept as it came, for `errorText` to look up in whatever language is
+        // in force at the moment it is read.
         function onErrorOccurred(key, detail) {
-            root.errorText = detail === ""
-                             ? Strings.text[key]
-                             : Strings.text[key] + ": " + detail
+            root.errorKey = key
+            root.errorDetail = detail
             password.text = ""
             confirmation.text = ""
             password.forceActiveFocus()
@@ -198,10 +213,12 @@ Item {
     }
 
     function submit() {
-        root.errorText = ""
+        // Clearing the error means clearing the key: the line is a binding.
+        root.errorKey = ""
+        root.errorDetail = ""
         if (root.registering) {
             if (password.text !== confirmation.text) {
-                root.errorText = Strings.text.passwordsDoNotMatch
+                root.errorKey = "passwordsDoNotMatch"
                 confirmation.text = ""
                 shake.restart()
                 return

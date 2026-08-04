@@ -14,9 +14,18 @@ Item {
     // session. What arrives here is already in the chosen hand's units.
     readonly property int fontSize: Preferences.handPixelSize
 
-    // Held as a property rather than pushed straight into the label, so the
-    // toast's text stays a binding.
-    property string toastMessage: ""
+    // The key and the detail are held; the message itself is a binding on
+    // `Strings.text`, so a toast still on screen when the language changes
+    // follows it. The detail is the operating system's own message out of an
+    // exception, and is deliberately left as it came.
+    property string toastKey: ""
+    property string toastDetail: ""
+    readonly property string toastMessage: {
+        if (root.toastKey === "")
+            return ""
+        const said = Strings.text[root.toastKey]
+        return root.toastDetail === "" ? said : said + ": " + root.toastDetail
+    }
 
     // While the scroll winds itself shut, nothing else may move the page.
     readonly property bool closing: parchment.closing
@@ -344,13 +353,12 @@ Item {
         // Locking clears every page, which lands here as a page turn: without
         // the guard the turn animation would restart over the rolled-up scroll.
         function onCurrentPageChanged() { if (!root.closing) turnAnim.restart() }
-        // The store reports what went wrong, not how to say it: the detail is
-        // the operating system's own message inside the exception, which no
-        // table of ours could translate anyway.
+        // The store reports what went wrong, not how to say it: the key is
+        // kept as it came, for `toastMessage` to look up in whatever language
+        // is in force at the moment it is read.
         function onSaveFailed(key, detail) {
-            root.toastMessage = detail === ""
-                                 ? Strings.text[key]
-                                 : Strings.text[key] + ": " + detail
+            root.toastKey = key
+            root.toastDetail = detail
             toast.restart()
         }
 

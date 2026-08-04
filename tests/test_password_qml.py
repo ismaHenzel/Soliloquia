@@ -50,3 +50,26 @@ def test_choosing_a_language_retranslates_the_scroll(tmp_path, ui):
     prefs.language = "en"
 
     assert until(lambda: subtitle.property("text") == "Create your diary's password")
+
+
+def test_the_error_retranslates_without_being_provoked_again(tmp_path, ui):
+    """The picker sits eight points under the red line. Someone who mistypes
+    the password and then changes language must not be left with half a
+    scroll in the old one until they submit again."""
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    prefs.language = "en"
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+    store.lock()
+    root = ui.load(store, prefs)
+    spin()
+
+    store.unlock("nao e essa")
+    error = find(root, has_property("errorShown"))
+
+    assert error is not None, "the password scroll has no error line to read"
+    assert until(lambda: error.property("text") == "Wrong password")
+
+    prefs.language = "pt"
+
+    assert until(lambda: error.property("text") == "Senha incorreta")
