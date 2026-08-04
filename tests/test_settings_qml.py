@@ -1,5 +1,7 @@
 """The appearance panel: the scroll on the right-hand edge."""
 
+import math
+
 import pytest
 from PySide6.QtCore import Q_ARG, QMetaObject, QPointF
 from qmltree import find, has_property, spin, until
@@ -161,6 +163,29 @@ def _items(item, found=None):
     return found
 
 
+def _rows_of(settings):
+    """The layout of the rows, and each row as its name and its control.
+
+    The rows are one two-column `GridLayout`, so its children come in pairs
+    down the sheet: a `RowLabel` in the left-hand column, then whatever that
+    row lets you choose in the right-hand one.
+    """
+    grid = find(settings, lambda c: "GridLayout" in c.metaObject().className())
+    assert grid is not None, "the rows are not laid out in a GridLayout"
+
+    children = grid.childItems()
+    pairs = list(zip(children[0::2], children[1::2], strict=True))
+
+    for label, control in pairs:
+        assert label.metaObject().className() == "RowLabel", (
+            f"expected a label at the head of a row, found a"
+            f" {label.metaObject().className()} before"
+            f" {control.metaObject().className()}"
+        )
+
+    return grid, pairs
+
+
 @pytest.mark.parametrize(
     ("window_width", "window_height"), [(1000, 800), (640, 800), (640, 480)]
 )
@@ -180,10 +205,10 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     `Main.qml` allows, so only one of the two ever caught the missing floor.
 
     And both axes, because the panel can be squeezed on either and the wave
-    that fixed the width measured only the width: the six rows want 428 points
-    down the sheet, which at the 480 `Main.qml` also allows is exactly what the
-    floor leaves them -- four points of daylight, so the height is checked the
-    same way the width is, and what does not fit has to roll rather than spill.
+    that fixed the width measured only the width: six rows already wanted the
+    whole 428 points the floor leaves them at the 480 `Main.qml` also allows,
+    and there are seven now, so the height is checked the same way the width
+    is, and what does not fit has to roll rather than spill.
     """
     root, _ = opened(tmp_path, ui)
     settings = find_settings(root)
@@ -197,25 +222,29 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     assert until(lambda: settings.property("open") is True)
     spin()
 
-    rows = [i for i in _items(settings) if i.metaObject().className() == "SettingRow"]
-    assert len(rows) == 6, f"expected the six settings, found {len(rows)}"
+    grid, pairs = _rows_of(settings)
+    assert len(pairs) == 7, f"expected the seven settings, found {len(pairs)}"
 
     # Half a point of slack: the layout rounds, the text engine does not.
     overflowing = []
-    for row in rows:
-        label, holder = row.childItems()[0], row.childItems()[1]
-        control = holder.childItems()[0]
+    for label, control in pairs:
+        # What the label is given is the left-hand column, which ends where the
+        # controls begin: a name that reaches past it is painted on the control
+        # beside it, and reading the label's own width would never say so.
+        column = control.property("x") - label.property("x")
+        column -= grid.property("columnSpacing")
+
         for what, wanted, given in (
-            ("the label", label.property("contentWidth"), label.property("width")),
+            ("the label", label.property("contentWidth"), column),
             (
                 "its control",
                 control.property("implicitWidth"),
-                holder.property("width"),
+                control.property("width"),
             ),
             (
                 "its control, in height",
                 control.property("implicitHeight"),
-                holder.property("height"),
+                control.property("height"),
             ),
         ):
             if wanted > given + 0.5:
@@ -224,15 +253,14 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
                     f" and was given {given:.1f}"
                 )
 
-    # The rows together, not only one at a time: a column squeezed shorter than
+    # The rows together, not only one at a time: a layout squeezed shorter than
     # the sum of its rows used to spill past the sheet even when every row it
     # held was handed the height it asked for. It rolls now, so what has to
     # hold is that the roll reaches every row and hides the ones it cannot
     # show -- an unclipped roll paints them over the rod just the same.
-    column = find(settings, lambda c: "ColumnLayout" in c.metaObject().className())
-    roll = column.parentItem().parentItem()  # the contentItem, then the Flickable
+    roll = grid.parentItem().parentItem()  # the contentItem, then the Flickable
 
-    wanted = column.property("implicitHeight")
+    wanted = grid.property("implicitHeight")
 
     if wanted > roll.property("contentHeight") + 0.5:
         overflowing.append(
@@ -242,35 +270,116 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
 
     if wanted > roll.property("height") + 0.5 and not roll.property("clip"):
         overflowing.append(
-            f"the six rows want {wanted:.1f} down a sheet"
+            f"the seven rows want {wanted:.1f} down a sheet"
             f" {roll.property('height'):.1f} tall and nothing clips them"
+        )
+
+    # Across the sheet there is no roll to fall back on -- nothing clips
+    # sideways -- so the width floor has to be enough on its own.
+    if grid.property("width") > roll.property("width") + 0.5:
+        overflowing.append(
+            f"the rows are {grid.property('width'):.1f} across a sheet"
+            f" {roll.property('width'):.1f} wide, so they reach the rod"
         )
 
     assert not overflowing, "; ".join(overflowing)
 
 
-def test_the_longest_mode_name_stays_on_screen(tmp_path, ui):
-    """The mode called Noturno is the widest thing the panel has to letter."""
-    root, _ = opened(tmp_path, ui)
+@pytest.mark.parametrize(
+    ("language", "night"), [("pt", "Noturno"), ("en", "Night"), ("es", "Nocturno")]
+)
+def test_the_longest_mode_name_stays_on_screen(tmp_path, ui, language, night):
+    """The name of the night mode is the widest thing the panel has to letter.
+
+    Named rather than searched for, and named in each of the three: the panel
+    speaks three languages now, so a test that goes looking for a word has to
+    say which language it expects that word in.
+    """
+    root, prefs = opened(tmp_path, ui)
+    prefs.language = language
     settings = find_settings(root)
 
     QMetaObject.invokeMethod(settings, "toggle")
     assert until(lambda: settings.property("open") is True)
     spin()
 
-    column = find(settings, lambda c: "ColumnLayout" in c.metaObject().className())
-    noturno = next(i for i in _items(settings) if i.property("text") == "Noturno")
+    grid, _ = _rows_of(settings)
+    noturno = next(i for i in _items(settings) if i.property("text") == night)
     edge = QPointF(noturno.property("width"), 0)
 
     assert noturno.property("contentWidth") <= noturno.property("width") + 0.5
 
     # Inside the sheet, not merely inside the window: past the writing area is
     # already over the rod, which is on screen and still wrong.
-    written = noturno.mapToItem(column, edge).x()
-    assert written <= column.property("width") + 0.5, (
-        f"the name runs to {written:.1f} on a sheet {column.property('width'):.1f} wide"
+    written = noturno.mapToItem(grid, edge).x()
+    assert written <= grid.property("width") + 0.5, (
+        f"the name runs to {written:.1f} on a sheet {grid.property('width'):.1f} wide"
     )
     assert noturno.mapToScene(edge).x() <= root.property("width")
+
+
+def test_the_language_row_is_offered(tmp_path, ui):
+    root, _ = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    assert find(settings, has_property("panelLanguagesShown")) is not None, (
+        "the appearance panel offers no language"
+    )
+
+
+def test_the_panel_retranslates_when_the_language_changes(tmp_path, ui):
+    root, prefs = opened(tmp_path, ui)
+    prefs.language = "pt"
+    settings = find_settings(root)
+
+    assert until(lambda: settings.property("labelsShown")[0] == "Luz")
+
+    prefs.language = "en"
+
+    assert until(lambda: settings.property("labelsShown")[0] == "Light")
+
+
+def test_the_label_column_is_measured_rather_than_written_down(tmp_path, ui):
+    """The controls all start on one line, and where that line falls is asked
+    of the labels instead of written down.
+
+    It used to be written down: a measured 96, the width of "Pergaminho" in
+    Tangerine bold 28. A measurement of one language's glyphs stops being true
+    the moment there is a second language, and it fails in both directions --
+    too narrow and the name is painted straight across the control beside it,
+    too wide and there is a ragged gap nobody chose. So all three are checked,
+    and what is checked is that the column is exactly as wide as the widest
+    name standing in it. A column pinned to a constant is only ever
+    accidentally that wide, and never in three languages at once.
+    """
+    root, prefs = opened(tmp_path, ui)
+    settings = find_settings(root)
+
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert until(lambda: settings.property("open") is True)
+
+    for language in ("pt", "en", "es"):
+        prefs.language = language
+        spin()
+
+        grid, pairs = _rows_of(settings)
+        starts = {round(control.property("x"), 1) for _, control in pairs}
+        assert len(starts) == 1, (
+            f"in {language} the controls start on {len(starts)} different lines"
+        )
+
+        column = starts.pop() - min(label.property("x") for label, _ in pairs)
+        widest = max(label.property("contentWidth") for label, _ in pairs)
+
+        # The whole point up, not half a point either way: the layout lays out
+        # on whole points and the text engine measures in fractions of one, so
+        # the column is the widest name rounded up and never anything else.
+        wanted = math.ceil(widest) + grid.property("columnSpacing")
+
+        assert column == pytest.approx(wanted, abs=0.5), (
+            f"in {language} the labels are given {column:.1f} points for a widest"
+            f" name of {widest:.1f}"
+        )
 
 
 def _centre_colour(root):

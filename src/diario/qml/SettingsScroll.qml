@@ -14,12 +14,21 @@ Parchment {
     // What the tests reach for, and what the panel is: the wells on show.
     readonly property var swatchesShown: Preferences.swatches
 
+    // What the tests reach for: the seven names down the left-hand column.
+    // Typed rather than a bare `var`, so it crosses into Python as a list of
+    // strings instead of an opaque handle a test has to unwrap.
+    readonly property list<string> labelsShown: [
+        Strings.text.light, Strings.text.hand, Strings.text.size,
+        Strings.text.ink, Strings.text.parchment, Strings.text.edges,
+        Strings.text.language
+    ]
+
     // The narrowest this scroll can be drawn and still hold every row: what
     // the layout says its widest row wants, plus the rod and the two margins
     // `Parchment` keeps off the sheet. Asked of the layout rather than written
-    // down the way the label column's 96 is -- that one is one glyph run and
-    // this is the sum of six rows, and a sum written down goes stale the
-    // first time a row gains a well.
+    // down, the same way the label column is -- a sum written down goes stale
+    // the first time a row gains a well or the diary is read in another
+    // language.
     readonly property real minimumWidth: rows.implicitWidth + root.rollerSize
                                          + 2 * root.alongMargin
 
@@ -61,12 +70,11 @@ Parchment {
         Preferences.tornEdges = torn
     }
 
-    // The rows roll when the sheet is too short to hold them, which today it
-    // never quite is: at the 480 `Main.qml` allows, the floor makes the panel
-    // 476 tall and the six rows want exactly the 428 that leaves them. Four
-    // points of daylight is not a design -- a row that does not fit is not
-    // truncated, it is painted straight across the rod -- so this is where the
-    // seventh setting goes instead of over the edge.
+    // The rows roll when the sheet is too short to hold them, which with the
+    // seventh row it now is: six rows wanted 428 points of the 428 the sheet
+    // had at the 480 `Main.qml` allows, and seven want 478 of 432. A row that
+    // does not fit is not truncated, it is painted straight across the rod, so
+    // what does not fit rolls past instead.
     //
     // Clipped only while it is rolling, like the diary's own viewport: the pass
     // costs something, and a panel with room to spare has nothing to hide.
@@ -79,140 +87,120 @@ Parchment {
         clip: sheet.contentHeight > sheet.height
         boundsBehavior: Flickable.StopAtBounds
 
-        // No filler row under these: the column is exactly as tall as its rows,
-        // so what is left over is the roll's, not a stretch inside the layout.
-        ColumnLayout {
+        // Two columns, so the controls of every row start on the same line
+        // without anybody writing down how wide the labels are. It used to be
+        // a measured constant -- 96, for "Pergaminho" in Tangerine bold 28 --
+        // which held exactly as long as the diary spoke one language: a width
+        // written down is a measurement of one language's glyphs, and there
+        // are three of them now. A name wider than its column is painted
+        // straight across the control beside it, and one narrower leaves a gap
+        // nobody chose. The layout measures its own.
+        GridLayout {
             id: rows
 
-            width: sheet.width
+            // As wide and as tall as the rows want, and no more. Nothing in
+            // here fills, so a layout handed the whole sheet spreads the spare
+            // width over both columns and walks the controls away from the
+            // names it just measured; and a filler row would stretch the same
+            // way down. What is left over is the roll's, not the layout's.
+            width: rows.implicitWidth
             height: rows.implicitHeight
-            spacing: 16
+            columns: 2
+            columnSpacing: 12
+            rowSpacing: 16
 
-            SettingRow {
-                label: "Luz"
+            RowLabel { text: Strings.text.light }
 
-                Row {
-                    spacing: 14
+            Row {
+                spacing: 14
 
-                    Pick {
-                        label: "Claro"
-                        chosen: Preferences.mode === "light"
+                Pick {
+                    label: Strings.text.lightMode
+                    chosen: Preferences.mode === "light"
 
-                        onChose: root.chooseMode("light")
-                    }
+                    onChose: root.chooseMode("light")
+                }
 
-                    Pick {
-                        label: "Noturno"
-                        chosen: Preferences.mode === "night"
+                Pick {
+                    label: Strings.text.nightMode
+                    chosen: Preferences.mode === "night"
 
-                        onChose: root.chooseMode("night")
-                    }
+                    onChose: root.chooseMode("night")
                 }
             }
 
-            SettingRow {
-                label: "Mão"
+            RowLabel { text: Strings.text.hand }
 
-                HandList {
-                    current: Preferences.hand
+            HandList {
+                current: Preferences.hand
 
-                    onPicked: (handId) => Preferences.hand = handId
+                onPicked: (handId) => Preferences.hand = handId
+            }
+
+            RowLabel { text: Strings.text.size }
+
+            SizeStepper {
+                value: Preferences.apparentFontSize
+                minimum: Preferences.minApparentSize
+                maximum: Preferences.maxApparentSize
+
+                onPicked: (size) => Preferences.apparentFontSize = size
+            }
+
+            RowLabel { text: Strings.text.ink }
+
+            SwatchRow {
+                colors: Preferences.swatches.pen
+                current: Preferences.penColor
+
+                onPicked: (color) => Preferences.penColor = color
+            }
+
+            RowLabel { text: Strings.text.parchment }
+
+            SwatchRow {
+                colors: Preferences.swatches.paper
+                current: Preferences.paperColor
+
+                onPicked: (color) => Preferences.paperColor = color
+            }
+
+            RowLabel { text: Strings.text.edges }
+
+            Row {
+                spacing: 14
+
+                Pick {
+                    label: Strings.text.tornEdges
+                    chosen: Preferences.tornEdges
+
+                    onChose: root.chooseEdges(true)
+                }
+
+                Pick {
+                    label: Strings.text.straightEdges
+                    chosen: !Preferences.tornEdges
+
+                    onChose: root.chooseEdges(false)
                 }
             }
 
-            SettingRow {
-                label: "Tamanho"
+            RowLabel { text: Strings.text.language }
 
-                SizeStepper {
-                    value: Preferences.apparentFontSize
-                    minimum: Preferences.minApparentSize
-                    maximum: Preferences.maxApparentSize
-
-                    onPicked: (size) => Preferences.apparentFontSize = size
-                }
-            }
-
-            SettingRow {
-                label: "Tinta"
-
-                SwatchRow {
-                    colors: Preferences.swatches.pen
-                    current: Preferences.penColor
-
-                    onPicked: (color) => Preferences.penColor = color
-                }
-            }
-
-            SettingRow {
-                label: "Pergaminho"
-
-                SwatchRow {
-                    colors: Preferences.swatches.paper
-                    current: Preferences.paperColor
-
-                    onPicked: (color) => Preferences.paperColor = color
-                }
-            }
-
-            SettingRow {
-                label: "Bordas"
-
-                Row {
-                    spacing: 14
-
-                    Pick {
-                        label: "Recortadas"
-                        chosen: Preferences.tornEdges
-
-                        onChose: root.chooseEdges(true)
-                    }
-
-                    Pick {
-                        label: "Retas"
-                        chosen: !Preferences.tornEdges
-
-                        onChose: root.chooseEdges(false)
-                    }
-                }
+            LanguagePicker {
+                // A marker of its own, not the password scroll's
+                // `languagesShown`: two screens tagged the same way is a test
+                // that passes by finding the wrong one.
+                readonly property bool panelLanguagesShown: true
             }
         }
     }
 
-    // A label and whatever it names, side by side.
-    component SettingRow: RowLayout {
-        id: settingRow
-
-        required property string label
-        default property alias control: holder.data
-
-        Layout.fillWidth: true
-        spacing: 12
-
-        Text {
-            Layout.alignment: Qt.AlignTop
-
-            // Measured, not chosen: in Tangerine bold at 28 the longest of the
-            // five, "Pergaminho", is 94.2 points wide. The column is the same
-            // for every row so the controls start on one line -- which is also
-            // why it is a constant and not the widest label's own width.
-            Layout.preferredWidth: 96
-            text: settingRow.label
-            textFormat: Text.PlainText
-            font: Theme.subtitleFont
-            color: Theme.ink
-        }
-
-        Item {
-            id: holder
-
-            Layout.fillWidth: true
-
-            // Both, not just the height: a layout never told how wide the
-            // control wants to be cannot know when it is squeezing one.
-            implicitWidth: holder.children.length > 0
-                           ? holder.children[0].implicitWidth : 0
-            implicitHeight: holder.children.length > 0
-                            ? holder.children[0].implicitHeight : 0
-        }
+    // A row's name, in the left-hand column.
+    component RowLabel: Text {
+        Layout.alignment: Qt.AlignTop
+        textFormat: Text.PlainText
+        font: Theme.subtitleFont
+        color: Theme.ink
     }
 }
