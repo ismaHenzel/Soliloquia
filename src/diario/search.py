@@ -14,10 +14,6 @@ from typing import Final, NamedTuple
 from diario.chapters import ChapterRef, chapter_at, title_of
 from diario.page import Page
 
-# TODO(temporary): still hardcoded to "pt" until Tasks 7-9 thread the chosen
-# language through here.
-from diario.strings import format_date
-
 SNIPPET_MARGIN: Final = 30
 DEFAULT_LIMIT: Final = 200
 
@@ -26,7 +22,12 @@ class Occurrence(NamedTuple):
     """One place a query appears, with enough context to recognise it."""
 
     date: str
-    label: str
+
+    # The chapter this fell inside, or None -- in which case the screen shows
+    # the date, written out in whatever language is on. Formatting it here
+    # would make this module, which is pure and takes no Qt, need a language.
+    title: str | None
+
     snippet: str
     start: int
     end: int
@@ -107,11 +108,7 @@ def find_occurrences(
             found.append(
                 Occurrence(
                     date=page["date"],
-                    label=(
-                        title_of(page, chapter)
-                        if chapter is not None
-                        else format_date(page["date"], "pt")
-                    ),
+                    title=title_of(page, chapter) if chapter is not None else None,
                     snippet=snippet_around(page["text"], at, end),
                     start=at,
                     end=end,

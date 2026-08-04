@@ -45,16 +45,20 @@ def test_a_word_is_found_ignoring_accent_and_case():
     assert found[0].start == 17
 
 
-def test_the_label_is_the_chapter_when_there_is_one():
+def test_a_hit_inside_a_chapter_carries_its_title():
     pages = [_page("Hoje A VIAGEM comecou no mar.", chapters=[_chapter(5, 13)])]
 
-    assert find_occurrences(pages, "mar")[0].label == "A VIAGEM"
+    assert find_occurrences(pages, "mar")[0].title == "A VIAGEM"
 
 
-def test_the_label_is_the_date_when_there_is_no_chapter():
+def test_a_hit_outside_a_chapter_carries_no_title():
+    """The date is the label there, and writing it out needs a language --
+    which is the screen's, not this module's."""
     pages = [_page("nada de mar aqui", date="2026-04-12")]
+    found = find_occurrences(pages, "mar")
 
-    assert find_occurrences(pages, "mar")[0].label == "12 de abril de 2026"
+    assert found[0].title is None
+    assert found[0].date == "2026-04-12"
 
 
 def test_two_hits_in_one_chapter_are_two_results():

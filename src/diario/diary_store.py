@@ -48,10 +48,6 @@ from diario.search import (
     written_dates,
 )
 
-# TODO(temporary): still hardcoded to "pt" until Tasks 7-9 thread the chosen
-# language through here.
-from diario.strings import format_date
-
 StateName = Literal["first_run", "locked", "unlocked"]
 
 STATE_FIRST_RUN: Final[StateName] = "first_run"
@@ -412,7 +408,6 @@ class DiaryStore(QObject):
         return [
             {
                 "date": ref.date,
-                "dateLabel": format_date(ref.date, "pt"),
                 "title": ref.title,
                 "start": ref.start,
                 "end": ref.end,

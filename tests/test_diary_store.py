@@ -4,10 +4,6 @@ from diario import crypto
 from diario.diary_store import DiaryStore
 from diario.page import today_iso
 
-# TODO(temporary): still hardcoded to "pt" until Task 9 threads the chosen
-# language through here.
-from diario.strings import format_date
-
 
 @pytest.fixture
 def store(tmp_path, qapp):
@@ -468,11 +464,12 @@ def test_find_text_returns_records_qml_can_read(store):
     found = store.findText("mar")
 
     assert len(found) == 1
-    assert found[0]["label"] == "A VIAGEM"
+    assert found[0]["title"] == "A VIAGEM"
     assert found[0]["start"] == 25
 
 
-def test_list_chapters_carries_the_date_written_out(store):
+def test_list_chapters_carries_the_date_unwritten(store):
+    """The screen writes the date out, in the language in force there."""
     store.createPassword("segredo")
     store.setCurrentText("Hoje A VIAGEM comecou")
     store.createChapter(5, 13)
@@ -480,7 +477,8 @@ def test_list_chapters_carries_the_date_written_out(store):
     listed = store.listChapters("")
 
     assert listed[0]["title"] == "A VIAGEM"
-    assert listed[0]["dateLabel"] == format_date(store.writtenDates[0], "pt")
+    assert listed[0]["date"] == store.writtenDates[0]
+    assert "dateLabel" not in listed[0]
 
 
 def test_reveal_turns_the_page_before_asking_for_the_passage(tmp_path, qapp):

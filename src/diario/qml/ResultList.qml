@@ -1,6 +1,7 @@
 pragma ComponentBehavior: Bound
 
 import QtQuick
+import Diario
 
 // A scrollable column of "name, rule, and a quieter line under it". Both the
 // word search and the chapter list are that shape, so both use this.
@@ -21,18 +22,29 @@ ListView {
 
         required property var modelData
 
+        // Both lists have the same shape now: always a date, a title that may
+        // be missing. The heading is the title when there is one and the date
+        // when there is not; the quiet line is the snippet, or the date again
+        // for the chapter list, which has none. The date is written out here
+        // rather than upstream, because only here is there a language -- and
+        // it is passed to `dateOf` by hand, since a Slot called in a binding
+        // registers no dependency on what it reads on its own.
+        readonly property string primary: row.modelData.title
+                                          ? row.modelData.title
+                                          : Strings.dateOf(row.modelData.date,
+                                                           Preferences.language)
+
         readonly property string secondary: row.modelData.snippet !== undefined
                                             ? row.modelData.snippet
-                                            : (row.modelData.dateLabel !== undefined
-                                               ? row.modelData.dateLabel : "")
+                                            : Strings.dateOf(row.modelData.date,
+                                                             Preferences.language)
 
         width: root.width
         spacing: 4
 
         Text {
             width: parent.width
-            text: row.modelData.label !== undefined ? row.modelData.label
-                                                    : row.modelData.title
+            text: row.primary
             textFormat: Text.PlainText
             elide: Text.ElideRight
             font: Theme.subtitleFont
@@ -64,8 +76,7 @@ ListView {
         TapHandler { onTapped: root.activated(row.modelData) }
 
         Accessible.role: Accessible.Link
-        Accessible.name: row.modelData.label !== undefined ? row.modelData.label
-                                                           : row.modelData.title
+        Accessible.name: row.primary
         Accessible.onPressAction: root.activated(row.modelData)
     }
 
