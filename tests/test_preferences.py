@@ -175,10 +175,19 @@ def test_the_file_holds_the_six_settings_and_nothing_else(prefs_file, qapp):
     prefs.paperColor = "#c8cbb0"
     prefs.mode = NIGHT
     prefs.paperColor = "#101823"
+    prefs.language = "es"
 
     written = json.loads(prefs_file.read_text(encoding="utf-8"))
 
-    assert set(written) == {"fontSize", "mode", "hand", "tornEdges", LIGHT, NIGHT}
+    assert set(written) == {
+        "fontSize",
+        "mode",
+        "hand",
+        "tornEdges",
+        "language",
+        LIGHT,
+        NIGHT,
+    }
 
 
 def test_the_sheet_starts_torn(prefs_file, qapp):
@@ -208,3 +217,66 @@ def test_the_hand_scales_the_rendered_size(prefs_file, qapp):
     prefs.hand = "fell"
     assert prefs.handPixelSize == 21  # round(38 * 0.546)
     assert prefs.handFamily == "IM FELL English"
+
+
+def test_the_language_follows_the_system_when_the_file_is_new(
+    prefs_file, qapp, monkeypatch
+):
+    monkeypatch.setattr("diario.preferences.system_locale_name", lambda: "es_AR")
+
+    assert Preferences(path=prefs_file).language == "es"
+
+
+def test_an_unspoken_system_language_opens_in_english(prefs_file, qapp, monkeypatch):
+    monkeypatch.setattr("diario.preferences.system_locale_name", lambda: "de_DE")
+
+    assert Preferences(path=prefs_file).language == "en"
+
+
+def test_the_language_survives_a_restart(prefs_file, qapp):
+    first = Preferences(path=prefs_file)
+    first.language = "es"
+
+    assert Preferences(path=prefs_file).language == "es"
+
+
+def test_a_stored_language_beats_the_system_one(prefs_file, qapp, monkeypatch):
+    Preferences(path=prefs_file).language = "pt"
+    monkeypatch.setattr("diario.preferences.system_locale_name", lambda: "en_US")
+
+    assert Preferences(path=prefs_file).language == "pt"
+
+
+def test_a_language_nobody_offers_falls_back(prefs_file, qapp, monkeypatch):
+    monkeypatch.setattr("diario.preferences.system_locale_name", lambda: "en_US")
+    prefs_file.write_text('{"language": "klingon"}', encoding="utf-8")
+
+    assert Preferences(path=prefs_file).language == "en"
+
+
+def test_setting_the_language_emits_the_change(prefs_file, qapp):
+    prefs = Preferences(path=prefs_file)
+    prefs.language = "pt"
+    seen = []
+    prefs.languageChanged.connect(lambda: seen.append(prefs.language))
+    prefs.language = "es"
+    prefs.language = "es"  # unchanged: no second notification
+
+    assert seen == ["es"]
+
+
+def test_the_locale_follows_the_language(prefs_file, qapp):
+    prefs = Preferences(path=prefs_file)
+    prefs.language = "es"
+
+    assert prefs.locale == "es_ES"
+
+
+def test_every_language_is_offered_by_its_own_name(prefs_file, qapp):
+    offered = Preferences(path=prefs_file).languages
+
+    assert [entry["name"] for entry in offered] == [
+        "Português",
+        "English",
+        "Español",
+    ]

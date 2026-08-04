@@ -9,10 +9,10 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from PySide6.QtCore import Property, QObject, Signal
+from PySide6.QtCore import Property, QLocale, QObject, Signal
 from PySide6.QtQml import QmlElement, QmlSingleton
 
-from diario import theme
+from diario import strings, theme
 from diario.diary_store import default_data_file
 from diario.qmlmodule import (
     QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
@@ -28,6 +28,16 @@ from diario.theme import (
 
 def default_preferences_file() -> Path:
     return default_data_file().parent / "preferences.json"
+
+
+def system_locale_name() -> str:
+    """The locale the system was started in, as `pt_BR`.
+
+    A function of its own so the tests can answer for a machine they are not
+    running on -- and so `strings.py` keeps importing no Qt.
+    """
+
+    return QLocale.system().name()
 
 
 def _as_text(value: object) -> str:
@@ -79,6 +89,7 @@ class Preferences(QObject):
     handChanged = Signal()
     colorsChanged = Signal()
     edgesChanged = Signal()
+    languageChanged = Signal()
 
     def __init__(
         self, path: Path | None = None, *, parent: QObject | None = None
@@ -92,6 +103,7 @@ class Preferences(QObject):
         self._mode = stored_mode if stored_mode in theme.MODES else theme.LIGHT
         self._hand = theme.hand_by_id(_as_text(stored.get("hand")))["id"]
         self._torn_edges = _as_flag(stored.get("tornEdges"), theme.DEFAULT_TORN_EDGES)
+        self._language = self._stored_language(stored)
         self._colors = {mode: self._stored_pair(stored, mode) for mode in theme.MODES}
 
     @staticmethod
@@ -190,6 +202,33 @@ class Preferences(QObject):
         self.edgesChanged.emit()
         self._save()
 
+    # --------------------------------------------------------- the language
+    @Property(str, notify=languageChanged)
+    def language(self) -> str:
+        return self._language
+
+    @language.setter
+    def language(self, value: str) -> None:
+        chosen = strings.language_by_id(_as_text(value))["id"]
+        if chosen == self._language:
+            return
+
+        self._language = chosen
+        self.languageChanged.emit()
+        self._save()
+
+    @Property(str, notify=languageChanged)
+    def locale(self) -> str:
+        """What `Qt.locale()` is given for the calendar's months and weekdays."""
+        return strings.language_by_id(self._language)["locale"]
+
+    @Property(list, constant=True)
+    def languages(self) -> list[dict[str, str]]:
+        return [
+            {"id": language["id"], "name": language["name"]}
+            for language in strings.LANGUAGES
+        ]
+
     # ---------------------------------------------------------- the colours
     @Property(str, notify=modeChanged)
     def mode(self) -> str:
@@ -251,6 +290,20 @@ class Preferences(QObject):
         return loaded if isinstance(loaded, dict) else {}
 
     @staticmethod
+    def _stored_language(stored: dict) -> str:
+        """The language chosen before, or the one the system asks for.
+
+        Only a language nobody offers falls through to the system: a person
+        who chose Portuguese on an English machine chose it on purpose.
+        """
+
+        saved = _as_text(stored.get("language"))
+        if any(language["id"] == saved for language in strings.LANGUAGES):
+            return saved
+
+        return strings.language_for_locale(system_locale_name())
+
+    @staticmethod
     def _stored_pair(stored: dict, mode: str) -> dict[str, str]:
         """This mode's paper and pen, each falling back on its own."""
         defaults = theme.defaults_for(mode)
@@ -273,6 +326,7 @@ class Preferences(QObject):
                         "mode": self._mode,
                         "hand": self._hand,
                         "tornEdges": self._torn_edges,
+                        "language": self._language,
                         **self._colors,
                     }
                 ),

@@ -321,12 +321,29 @@ Module {
             index: 11
         }
         Property {
+            name: "language"
+            type: "QString"
+            read: "language"
+            write: "language"
+            notify: "languageChanged"
+            index: 12
+        }
+        Property {
+            name: "locale"
+            type: "QString"
+            read: "locale"
+            notify: "languageChanged"
+            index: 13
+            isReadonly: true
+        }
+        Property { name: "languages"; type: "list"; read: "languages"; index: 14; isReadonly: true }
+        Property {
             name: "mode"
             type: "QString"
             read: "mode"
             write: "mode"
             notify: "modeChanged"
-            index: 12
+            index: 15
         }
         Property {
             name: "paperColor"
@@ -334,7 +351,7 @@ Module {
             read: "paperColor"
             write: "paperColor"
             notify: "colorsChanged"
-            index: 13
+            index: 16
         }
         Property {
             name: "penColor"
@@ -342,14 +359,14 @@ Module {
             read: "penColor"
             write: "penColor"
             notify: "colorsChanged"
-            index: 14
+            index: 17
         }
         Property {
             name: "palette"
             type: "QVariantMap"
             read: "palette"
             notify: "colorsChanged"
-            index: 15
+            index: 18
             isReadonly: true
         }
         Property {
@@ -357,7 +374,7 @@ Module {
             type: "QVariantMap"
             read: "swatches"
             notify: "modeChanged"
-            index: 16
+            index: 19
             isReadonly: true
         }
         Signal { name: "fontSizeChanged" }
@@ -365,5 +382,6 @@ Module {
         Signal { name: "handChanged" }
         Signal { name: "colorsChanged" }
         Signal { name: "edgesChanged" }
+        Signal { name: "languageChanged" }
     }
 }
