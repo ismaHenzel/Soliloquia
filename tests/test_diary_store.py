@@ -34,9 +34,9 @@ def test_create_password_writes_encrypted_file(store, tmp_path):
 
 def test_create_password_rejects_empty(store):
     errors = []
-    store.errorOccurred.connect(errors.append)
+    store.errorOccurred.connect(lambda key, detail: errors.append((key, detail)))
     assert store.createPassword("") is False
-    assert errors == ["A senha não pode ser vazia"]
+    assert errors == [("emptyPassword", "")]
     assert store.state == "first_run"
 
 
@@ -57,9 +57,9 @@ def test_unlock_wrong_password_emits_error(tmp_path, qapp):
     DiaryStore(data_file=tmp_path / "diary.enc").createPassword("certa")
     second = DiaryStore(data_file=tmp_path / "diary.enc")
     errors = []
-    second.errorOccurred.connect(errors.append)
+    second.errorOccurred.connect(lambda key, detail: errors.append((key, detail)))
     assert second.unlock("errada") is False
-    assert errors == ["Senha incorreta"]
+    assert errors == [("wrongPassword", "")]
     assert second.state == "locked"
 
 
@@ -130,9 +130,9 @@ def test_corrupted_file_refuses_overwrite(tmp_path, qapp):
     path.write_bytes(b"NOPE" + b"\x00" * 100)
     s = DiaryStore(data_file=path)
     errors = []
-    s.errorOccurred.connect(errors.append)
+    s.errorOccurred.connect(lambda key, detail: errors.append((key, detail)))
     assert s.unlock("qualquer") is False
-    assert "corrompido" in errors[0]
+    assert errors == [("corrupted", "")]
     before = path.read_bytes()
     s.saveNow()
     s._executor.shutdown(wait=True)
@@ -291,10 +291,10 @@ def test_a_damaged_payload_is_reported_not_raised(tmp_path, qapp):
 
     s = DiaryStore(data_file=path)
     errors = []
-    s.errorOccurred.connect(errors.append)
+    s.errorOccurred.connect(lambda key, detail: errors.append((key, detail)))
 
     assert s.unlock("s") is False
-    assert "corrompido" in errors[0]
+    assert errors == [("corrupted", "")]
 
 
 def test_a_damaged_payload_refuses_to_overwrite_the_file(tmp_path, qapp):
@@ -496,3 +496,15 @@ def test_reveal_on_a_date_with_no_page_asks_for_nothing(tmp_path, qapp):
     store.reveal("2026-01-01", 0, 3)
 
     assert seen == []
+
+
+def test_the_store_reports_a_key_and_not_a_sentence(tmp_path, qapp):
+    """The store knows no language: what it reports is what went wrong, and
+    turning that into a sentence is the screen's business."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    errors = []
+    store.errorOccurred.connect(lambda key, detail: errors.append((key, detail)))
+
+    store.createPassword("")
+
+    assert errors == [("emptyPassword", "")]

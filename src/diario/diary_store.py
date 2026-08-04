@@ -60,11 +60,6 @@ STATE_UNLOCKED: Final[StateName] = "unlocked"
 
 AUTOSAVE_DEBOUNCE_MS: Final = 2000
 
-CORRUPTED_MESSAGE: Final = (
-    "O arquivo do diário está corrompido e não será sobrescrito. "
-    "Restaure a cópia diary.enc.bak (na mesma pasta) e abra novamente."
-)
-
 
 class _Sealed(NamedTuple):
     """The key material a save needs, kept together so neither half goes missing."""
@@ -121,8 +116,11 @@ class DiaryStore(QObject):
     highlightsChanged = Signal()
     chaptersChanged = Signal()
     revealRequested = Signal(int, int)
-    errorOccurred = Signal(str)
-    saveFailed = Signal(str)
+    # (key, detail): the key names what went wrong, for Strings to translate;
+    # the detail is the operating system's own message, which no table of
+    # ours could translate anyway. Both are empty-string when unused.
+    errorOccurred = Signal(str, str)
+    saveFailed = Signal(str, str)
 
     def __init__(
         self,
@@ -209,7 +207,7 @@ class DiaryStore(QObject):
     @Slot(str, result=bool)
     def createPassword(self, password: str) -> bool:
         if not password:
-            self.errorOccurred.emit("A senha não pode ser vazia")
+            self.errorOccurred.emit("emptyPassword", "")
             return False
 
         salt = crypto.generate_salt()
@@ -232,13 +230,13 @@ class DiaryStore(QObject):
             pages = load_pages(crypto.decrypt(key, blob), self._today)
         except (crypto.InvalidFileFormatError, DiaryFormatError):
             self._corrupted = True
-            self.errorOccurred.emit(CORRUPTED_MESSAGE)
+            self.errorOccurred.emit("corrupted", "")
             return False
         except crypto.DecryptionError:
-            self.errorOccurred.emit("Senha incorreta")
+            self.errorOccurred.emit("wrongPassword", "")
             return False
         except OSError as exc:
-            self.errorOccurred.emit(f"Não foi possível ler o diário: {exc}")
+            self.errorOccurred.emit("readFailed", str(exc))
             return False
 
         self._sealed = _Sealed(key, salt)
@@ -481,13 +479,13 @@ class DiaryStore(QObject):
         except OSError as exc:
             # A full, read-only or vanished disk: the one failure the reader can
             # actually act on, and the only one worth interrupting them for.
-            self.saveFailed.emit(f"Falha ao salvar o diário: {exc}")
+            self.saveFailed.emit("saveFailed", str(exc))
 
     def _report_unexpected_failure(self, write: Future) -> None:
         """Surface a worker-thread crash the Future would otherwise swallow."""
         exc = write.exception()
         if exc is not None:
-            self.saveFailed.emit(f"Falha ao salvar o diário: {exc}")
+            self.saveFailed.emit("saveFailed", str(exc))
 
     def _announce_reload(self) -> None:
         """Tell QML that a whole new set of pages is live."""

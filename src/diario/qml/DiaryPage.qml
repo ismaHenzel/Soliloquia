@@ -344,8 +344,13 @@ Item {
         // Locking clears every page, which lands here as a page turn: without
         // the guard the turn animation would restart over the rolled-up scroll.
         function onCurrentPageChanged() { if (!root.closing) turnAnim.restart() }
-        function onSaveFailed(message) {
-            root.toastMessage = message
+        // The store reports what went wrong, not how to say it: the detail is
+        // the operating system's own message inside the exception, which no
+        // table of ours could translate anyway.
+        function onSaveFailed(key, detail) {
+            root.toastMessage = detail === ""
+                                 ? Strings.text[key]
+                                 : Strings.text[key] + ": " + detail
             toast.restart()
         }
 

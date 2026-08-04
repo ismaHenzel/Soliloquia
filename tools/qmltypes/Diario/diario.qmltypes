@@ -138,10 +138,12 @@ Module {
         Signal {
             name: "errorOccurred"
             Parameter { name: "a1"; type: "QString" }
+            Parameter { name: "a2"; type: "QString" }
         }
         Signal {
             name: "saveFailed"
             Parameter { name: "a1"; type: "QString" }
+            Parameter { name: "a2"; type: "QString" }
         }
         Method {
             name: "createPassword"

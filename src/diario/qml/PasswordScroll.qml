@@ -183,8 +183,13 @@ Item {
     Connections {
         target: DiaryStore
 
-        function onErrorOccurred(message) {
-            root.errorText = message
+        // The store reports what went wrong, not how to say it: the detail is
+        // the operating system's own message inside the exception, which no
+        // table of ours could translate anyway.
+        function onErrorOccurred(key, detail) {
+            root.errorText = detail === ""
+                             ? Strings.text[key]
+                             : Strings.text[key] + ": " + detail
             password.text = ""
             confirmation.text = ""
             password.forceActiveFocus()
