@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Regenerates the type description qmllint needs for the `Diario` module.
 
-The QML side reaches DiaryStore, Preferences, HighlightMarker and
+The QML side reaches DiaryStore, Preferences, Strings, HighlightMarker and
 ChapterFormatter through `import Diario`, but those types only come into
 existence when Python imports
 the modules that carry the @QmlElement decorators. qmllint reads files, not a
@@ -35,6 +35,7 @@ PACKAGE = ROOT / "src" / "diario"
 SOURCES = [
     PACKAGE / "diary_store.py",
     PACKAGE / "preferences.py",
+    PACKAGE / "strings_qml.py",
     PACKAGE / "highlight_marker.py",
     PACKAGE / "chapter_format.py",
 ]

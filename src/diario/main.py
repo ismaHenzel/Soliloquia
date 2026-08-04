@@ -19,6 +19,7 @@ from diario.diary_store import DiaryStore
 from diario.highlight_marker import HighlightMarker  # noqa: F401
 from diario.preferences import Preferences
 from diario.qmlmodule import provide
+from diario.strings_qml import Strings
 from diario.theme import EXTRA_FONT_FILES, HANDS
 
 ASSETS_DIR = Path(__file__).parent / "assets"
@@ -77,11 +78,14 @@ def main() -> int:
     store = DiaryStore()
     app.aboutToQuit.connect(store.finalize)
 
+    preferences = Preferences()
+
     # QML reaches these as the `Diario` module's singletons. Handing the
     # instances over before the engine loads lets it adopt these rather than
     # default-constructing its own.
     provide(DiaryStore, store)
-    provide(Preferences, Preferences())
+    provide(Preferences, preferences)
+    provide(Strings, Strings(preferences))
 
     engine = QQmlApplicationEngine()
     engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))

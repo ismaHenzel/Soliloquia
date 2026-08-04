@@ -23,6 +23,7 @@ from diario.highlight_marker import HighlightMarker  # noqa: F401
 from diario.main import QML_DIR, _load_fonts
 from diario.preferences import Preferences
 from diario.qmlmodule import provide
+from diario.strings_qml import Strings
 
 
 @pytest.fixture(scope="session")
@@ -56,10 +57,11 @@ class _Ui:
         real diary in the user's data directory.
         """
         provide(DiaryStore, store)
-        provide(
-            Preferences,
-            prefs or Preferences(path=Path(tempfile.mkdtemp()) / "preferences.json"),
+        preferences = prefs or Preferences(
+            path=Path(tempfile.mkdtemp()) / "preferences.json"
         )
+        provide(Preferences, preferences)
+        provide(Strings, Strings(preferences))
 
         engine = QQmlApplicationEngine()
         engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
@@ -102,3 +104,4 @@ def ui(qapp, hands):
     # A leaked instance would silently become the next test's store.
     provide(DiaryStore, None)
     provide(Preferences, None)
+    provide(Strings, None)

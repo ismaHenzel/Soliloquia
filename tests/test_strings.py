@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from diario.preferences import Preferences
 from diario.strings import (
     DEFAULT_LANGUAGE,
     LANGUAGES,
@@ -12,6 +13,7 @@ from diario.strings import (
     language_for_locale,
     text_for,
 )
+from diario.strings_qml import Strings
 
 QML_DIR = Path(__file__).resolve().parents[1] / "src" / "diario" / "qml"
 
@@ -94,3 +96,48 @@ def test_every_key_the_qml_reaches_for_exists():
 
 def test_text_for_an_unknown_language_falls_back():
     assert text_for("klingon") == TEXTS[DEFAULT_LANGUAGE]
+
+
+def test_the_phrases_follow_the_chosen_language(tmp_path, qapp):
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    prefs.language = "pt"
+    words = Strings(prefs)
+
+    assert words.text["wrongPassword"] == "Senha incorreta"
+
+    prefs.language = "en"
+
+    assert words.text["wrongPassword"] == "Wrong password"
+
+
+def test_changing_the_language_tells_the_bindings(tmp_path, qapp):
+    """Without this the panel would keep its old words until something else
+    happened to redraw it."""
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    prefs.language = "pt"
+    words = Strings(prefs)
+    seen = []
+    words.textChanged.connect(lambda: seen.append(words.text["light"]))
+
+    prefs.language = "es"
+
+    assert seen == ["Luz"]
+
+
+def test_the_date_is_asked_for_in_a_named_language(tmp_path, qapp):
+    """The language is an argument so a QML binding depends on it: a Slot
+    call registers no dependency, and the date would not retranslate."""
+    prefs = Preferences(path=tmp_path / "preferences.json")
+    words = Strings(prefs)
+
+    assert words.dateOf("2026-07-20", "pt") == "20 de julho de 2026"
+    assert words.dateOf("2026-07-20", "en") == "20 July 2026"
+
+
+def test_a_date_that_is_not_one_comes_back_empty(tmp_path, qapp):
+    """`currentDate` is "" before the diary is unlocked, and the page binds
+    to it: a traceback out of a binding would take the screen with it."""
+    words = Strings(Preferences(path=tmp_path / "preferences.json"))
+
+    assert words.dateOf("", "pt") == ""
+    assert words.dateOf("not-a-date", "pt") == ""

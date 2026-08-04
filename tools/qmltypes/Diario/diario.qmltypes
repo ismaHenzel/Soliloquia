@@ -384,4 +384,30 @@ Module {
         Signal { name: "edgesChanged" }
         Signal { name: "languageChanged" }
     }
+    Component {
+        file: "/home/linuxzinho/coding/diario_antigo/src/diario/strings_qml.py"
+        lineNumber: 0
+        name: "Strings"
+        accessSemantics: "reference"
+        prototype: "QObject"
+        exports: ["Diario/Strings 1.0"]
+        isCreatable: false
+        isSingleton: true
+        exportMetaObjectRevisions: [256]
+        Property {
+            name: "text"
+            type: "QVariantMap"
+            read: "text"
+            notify: "textChanged"
+            index: 0
+            isReadonly: true
+        }
+        Signal { name: "textChanged" }
+        Method {
+            name: "dateOf"
+            type: "QString"
+            Parameter { name: "a1"; type: "QString" }
+            Parameter { name: "a2"; type: "QString" }
+        }
+    }
 }
