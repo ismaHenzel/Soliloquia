@@ -215,47 +215,4 @@ Parchment {
                             ? holder.children[0].implicitHeight : 0
         }
     }
-
-    // One of a pair of named choices, underlined while it is the one in force.
-    // A choice, not a view: it looks like the search panel's tabs and
-    // deliberately is not one -- Accessible.RadioButton against PageTab.
-    //
-    // What it stands for is the caller's business, which is what lets the light
-    // and the edges -- a string on one side, a flag on the other -- be offered
-    // by the same control instead of by two that drift apart.
-    component Pick: Column {
-        id: pick
-
-        required property string label
-        required property bool chosen
-
-        signal chose()
-
-        spacing: 3
-
-        Accessible.role: Accessible.RadioButton
-        Accessible.name: pick.label
-        Accessible.checked: pick.chosen
-        Accessible.onPressAction: pick.chose()
-
-        Text {
-            text: pick.label
-            textFormat: Text.PlainText
-            font: Theme.subtitleFont
-            color: Theme.ink
-            opacity: pick.chosen ? 1 : (pickHover.hovered ? 0.8 : 0.5)
-
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-
-        Rectangle {
-            width: parent.width
-            height: 1
-            color: Theme.ink
-            opacity: pick.chosen ? 0.8 : 0
-        }
-
-        HoverHandler { id: pickHover; cursorShape: Qt.PointingHandCursor }
-        TapHandler { onTapped: pick.chose() }
-    }
 }

@@ -17,3 +17,5 @@ SwatchRow 1.0 SwatchRow.qml
 HandList 1.0 HandList.qml
 SettingsScroll 1.0 SettingsScroll.qml
 DeskTool 1.0 DeskTool.qml
+Pick 1.0 Pick.qml
+LanguagePicker 1.0 LanguagePicker.qml
