@@ -77,9 +77,14 @@ uv run ruff check .    # lint
 precisa de uma descrição dos tipos em disco:
 
 ```bash
-uv run python tools/gen_qmltypes.py   # regenera tools/qmltypes/Diario/
-uv run pyside6-qmllint -I tools/qmltypes -I src/diario/qml src/diario/qml/*.qml
+uv run python tools/gen_qmltypes.py   # regenera src/diario/qml/Diario/
+uv run pyside6-qmllint -I src/diario/qml $(find src/diario/qml -name '*.qml')
 ```
+
+A descrição de tipos é gerada **dentro** do módulo, junto com o `qmldir` que
+declara os arquivos QML. Dois módulos de mesmo nome em caminhos de import
+diferentes não se fundem: separá-los faria o qmllint enxergar ou os tipos do
+Python, ou os do QML, nunca os dois.
 
 Rode o gerador sempre que mudar uma `Property`, `Signal` ou `Slot` exposta ao
 QML — senão o qmllint checa o QML contra uma API desatualizada.
@@ -94,11 +99,12 @@ compilado ao lado dele, versionado. Depois de mexer no `.frag`:
 
 ```bash
 uv run pyside6-qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
-  -o src/diario/qml/parchment.frag.qsb src/diario/shaders/parchment.frag
+  -o src/diario/qml/Diario/shared/parchment.frag.qsb \
+  src/diario/shaders/parchment.frag
 ```
 
 Esqueça esse passo e nada quebra: um uniforme ignorado compila perfeitamente e
-o pergaminho continua o de antes. É o que `tests/test_parchment_qml.py` pega.
+o pergaminho continua o de antes. É o que `tests/qml/test_parchment.py` pega.
 
 ## Empacotamento
 

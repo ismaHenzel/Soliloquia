@@ -12,7 +12,7 @@ Run this after changing any Property, Signal or Slot exposed to QML:
 
     .venv/bin/python tools/gen_qmltypes.py
 
-Then `pyside6-qmllint -I tools/qmltypes -I src/diario/qml src/diario/qml/*.qml`
+Then `pyside6-qmllint -I src/diario/qml $(find src/diario/qml -name '*.qml')`
 type-checks the QML against the real Python API.
 """
 
@@ -32,14 +32,12 @@ from diario.qmlmodule import (
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "diario"
-SOURCES = [
-    PACKAGE / "diary_store.py",
-    PACKAGE / "preferences.py",
-    PACKAGE / "strings_qml.py",
-    PACKAGE / "highlight_marker.py",
-    PACKAGE / "chapter_format.py",
-]
-OUT_DIR = ROOT / "src" / "diario" / "qml" / QML_IMPORT_NAME
+# Toda a fronteira, e nada além dela: uma lista escrita à mão divergiria da
+# pasta no dia em que um tipo novo fosse acrescentado.
+SOURCES = sorted(
+    p for p in (PACKAGE / "bridge").glob("*.py") if p.name != "__init__.py"
+)
+OUT_DIR = PACKAGE / "qml" / QML_IMPORT_NAME
 QMLTYPES = OUT_DIR / "diario.qmltypes"
 
 

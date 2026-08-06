@@ -7,7 +7,7 @@ There is no silent fallback for a missing key. A `preferences.json` can be
 corrupt -- it comes off a disk -- and `preferences.py` guards every value it
 reads from one. These tables come out of the repository, so a key that is
 missing is a bug in the source, and falling back to English underneath would
-hide exactly what has to be seen. `tests/test_strings.py` makes it a build
+hide exactly what has to be seen. `tests/core/test_strings.py` makes it a build
 failure instead.
 """
 

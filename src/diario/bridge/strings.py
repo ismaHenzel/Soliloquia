@@ -44,7 +44,7 @@ class Strings(QObject):
         stashing it, so with nothing stashed this would read a second, private
         `Preferences` -- the picker would write to one and these words would be
         read off the other, and nothing on screen would ever retranslate.
-        `main()`, `tests/conftest.py` and `tests/test_parchment_qml.py` all
+        `main()`, `tests/conftest.py` and `tests/qml/test_parchment.py` all
         provide it first.
         """
         return provided(Strings, provided(Preferences))

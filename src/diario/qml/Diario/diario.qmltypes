@@ -7,7 +7,7 @@ import QtQuick.tooling 1.2
 
 Module {
     Component {
-        file: "/home/linuxzinho/coding/diario_antigo/src/diario/chapter_format.py"
+        file: "/home/linuxzinho/coding/diario_antigo/src/diario/bridge/chapter_format.py"
         lineNumber: 0
         name: "ChapterFormatter"
         accessSemantics: "reference"
@@ -43,7 +43,7 @@ Module {
         Signal { name: "documentChanged" }
     }
     Component {
-        file: "/home/linuxzinho/coding/diario_antigo/src/diario/diary_store.py"
+        file: "/home/linuxzinho/coding/diario_antigo/src/diario/bridge/diary_store.py"
         lineNumber: 0
         name: "DiaryStore"
         accessSemantics: "reference"
@@ -211,7 +211,7 @@ Module {
         Method { name: "finalize" }
     }
     Component {
-        file: "/home/linuxzinho/coding/diario_antigo/src/diario/highlight_marker.py"
+        file: "/home/linuxzinho/coding/diario_antigo/src/diario/bridge/highlight_marker.py"
         lineNumber: 0
         name: "HighlightMarker"
         accessSemantics: "reference"
@@ -247,7 +247,7 @@ Module {
         Signal { name: "documentYChanged" }
     }
     Component {
-        file: "/home/linuxzinho/coding/diario_antigo/src/diario/preferences.py"
+        file: "/home/linuxzinho/coding/diario_antigo/src/diario/bridge/preferences.py"
         lineNumber: 0
         name: "Preferences"
         accessSemantics: "reference"
@@ -387,7 +387,7 @@ Module {
         Signal { name: "languageChanged" }
     }
     Component {
-        file: "/home/linuxzinho/coding/diario_antigo/src/diario/strings_qml.py"
+        file: "/home/linuxzinho/coding/diario_antigo/src/diario/bridge/strings.py"
         lineNumber: 0
         name: "Strings"
         accessSemantics: "reference"
