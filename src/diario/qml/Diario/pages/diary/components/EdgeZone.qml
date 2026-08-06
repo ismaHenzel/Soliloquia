@@ -1,4 +1,5 @@
 import QtQuick
+import Diario
 
 // A page-turn target down one edge of the desk: invisible until pointed at,
 // when the chevron fades in.

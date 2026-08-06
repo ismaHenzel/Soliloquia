@@ -4,6 +4,7 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Effects
+import Diario
 
 // A tool left on the desk beside the scroll. Gold and dim like the page-turn
 // chevrons, because it is furniture of the desk rather than something written

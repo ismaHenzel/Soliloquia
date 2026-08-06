@@ -30,8 +30,8 @@ Item {
         id: backdrop
 
         anchors.fill: parent
-        source: root.registering ? "../../assets/register_bg.jpg"
-                                 : "../../assets/unlock_bg.jpg"
+        source: root.registering ? "../../../../assets/register_bg.jpg"
+                                 : "../../../../assets/unlock_bg.jpg"
         sourceSize.width: root.width
         sourceSize.height: root.height
         fillMode: Image.PreserveAspectCrop

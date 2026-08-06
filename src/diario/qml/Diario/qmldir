@@ -3,24 +3,29 @@ typeinfo diario.qmltypes
 depends QtQuick
 
 Main 1.0 Main.qml
-singleton Theme 1.0 Theme.qml
-Parchment 1.0 Parchment.qml
-Roller 1.0 Roller.qml
-RollerGrip 1.0 RollerGrip.qml
-InkField 1.0 InkField.qml
-EdgeZone 1.0 EdgeZone.qml
-SelectionActions 1.0 SelectionActions.qml
-ResultList 1.0 ResultList.qml
-FilterScroll 1.0 FilterScroll.qml
-CalendarPane 1.0 CalendarPane.qml
-SearchPane 1.0 SearchPane.qml
-ChapterPane 1.0 ChapterPane.qml
-DiaryPage 1.0 DiaryPage.qml
-PasswordScroll 1.0 PasswordScroll.qml
-SizeStepper 1.0 SizeStepper.qml
-SwatchRow 1.0 SwatchRow.qml
-HandList 1.0 HandList.qml
-SettingsScroll 1.0 SettingsScroll.qml
-DeskTool 1.0 DeskTool.qml
-Pick 1.0 Pick.qml
-LanguagePicker 1.0 LanguagePicker.qml
+
+singleton Theme 1.0 shared/Theme.qml
+Parchment 1.0 shared/Parchment.qml
+Roller 1.0 shared/Roller.qml
+RollerGrip 1.0 shared/RollerGrip.qml
+InkField 1.0 shared/InkField.qml
+Pick 1.0 shared/Pick.qml
+LanguagePicker 1.0 shared/LanguagePicker.qml
+
+DiaryPage 1.0 pages/diary/DiaryPage.qml
+EdgeZone 1.0 pages/diary/components/EdgeZone.qml
+DeskTool 1.0 pages/diary/components/DeskTool.qml
+SelectionActions 1.0 pages/diary/components/SelectionActions.qml
+
+FilterScroll 1.0 pages/diary/components/search/FilterScroll.qml
+CalendarPane 1.0 pages/diary/components/search/CalendarPane.qml
+SearchPane 1.0 pages/diary/components/search/SearchPane.qml
+ChapterPane 1.0 pages/diary/components/search/ChapterPane.qml
+ResultList 1.0 pages/diary/components/search/ResultList.qml
+
+SettingsScroll 1.0 pages/diary/components/settings/SettingsScroll.qml
+SizeStepper 1.0 pages/diary/components/settings/SizeStepper.qml
+SwatchRow 1.0 pages/diary/components/settings/SwatchRow.qml
+HandList 1.0 pages/diary/components/settings/HandList.qml
+
+PasswordScroll 1.0 pages/password/PasswordScroll.qml
