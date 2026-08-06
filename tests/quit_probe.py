@@ -18,7 +18,7 @@ from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
-from PySide6.QtCore import QMetaObject, QTimer, QUrl  # noqa: E402
+from PySide6.QtCore import QMetaObject, QTimer  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
 
@@ -71,7 +71,8 @@ def main() -> int:
     provide(Preferences, Preferences(path=workspace / "preferences.json"))
 
     engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
+    engine.addImportPath(str(QML_DIR))
+    engine.loadFromModule("Diario", "Main")
     roots = engine.rootObjects()
     if not roots:
         print("Main.qml failed to load", file=sys.stderr)

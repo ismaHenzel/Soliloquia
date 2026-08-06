@@ -1,3 +1,8 @@
+module Diario
+typeinfo diario.qmltypes
+depends QtQuick
+
+Main 1.0 Main.qml
 singleton Theme 1.0 Theme.qml
 Parchment 1.0 Parchment.qml
 Roller 1.0 Roller.qml

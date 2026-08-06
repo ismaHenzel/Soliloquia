@@ -14,14 +14,15 @@ from diario.main import QML_DIR
 from diario.preferences import Preferences
 from diario.qmlmodule import provide
 
-# A sheet on its own, with no diary around it. It lives in the qml directory
-# while the test runs: that is how `Parchment` and `Theme` resolve at all --
-# they are found by directory, not by import path.
+# A sheet on its own, with no diary around it. It is written to a scratch
+# directory and reaches `Parchment` and `Theme` through `import Diario`, the
+# same way every other file does.
 #
 # On a black desk, so a pixel the shader threw away reads as black rather than
 # as whatever a Window paints when nobody says.
 SHEET = """
 import QtQuick
+import Diario
 
 Window {{
     width: 400; height: 400; visible: true
@@ -37,14 +38,15 @@ MIDDLE = 200  # halfway down a 400-point sheet, clear of both rods
 def sheets(qapp):
     """Loads probe sheets, and takes both the file and the engines away after."""
     engines = []
-    path = QML_DIR / "ProbeSheet.qml"
     scratch = Path(tempfile.mkdtemp())
+    path = scratch / "ProbeSheet.qml"
     provide(DiaryStore, DiaryStore(data_file=scratch / "diary.enc"))
     provide(Preferences, Preferences(path=scratch / "preferences.json"))
 
     def load(torn=True):
         path.write_text(SHEET.format(torn="true" if torn else "false"), "utf-8")
         engine = QQmlApplicationEngine()
+        engine.addImportPath(str(QML_DIR))
         engine.load(QUrl.fromLocalFile(str(path)))
         engines.append(engine)
         roots = engine.rootObjects()

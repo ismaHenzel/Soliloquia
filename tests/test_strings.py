@@ -104,7 +104,7 @@ def test_a_language_that_left_the_project_falls_back():
 def test_every_key_the_qml_reaches_for_exists():
     """A typo in `Strings.text.x` renders empty and says nothing; this speaks."""
     used = set()
-    for qml_file in QML_DIR.glob("*.qml"):
+    for qml_file in QML_DIR.rglob("*.qml"):
         source = qml_file.read_text(encoding="utf-8")
         used |= set(re.findall(r"Strings\.text\.(\w+)", source))
         # `PasswordScroll` holds a key and binds the line to

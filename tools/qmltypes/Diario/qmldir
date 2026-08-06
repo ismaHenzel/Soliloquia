@@ -1,3 +1,0 @@
-module Diario
-typeinfo diario.qmltypes
-depends QtQuick

@@ -39,7 +39,7 @@ SOURCES = [
     PACKAGE / "highlight_marker.py",
     PACKAGE / "chapter_format.py",
 ]
-OUT_DIR = ROOT / "tools" / "qmltypes" / QML_IMPORT_NAME
+OUT_DIR = ROOT / "src" / "diario" / "qml" / QML_IMPORT_NAME
 QMLTYPES = OUT_DIR / "diario.qmltypes"
 
 
@@ -139,16 +139,6 @@ def write_qmltypes(dump: str) -> None:
         )
 
 
-def write_qmldir() -> None:
-    """`depends QtQuick` is what lets qmllint resolve HighlightMarker's
-    QQuickPaintedItem base class, which lives in QtQuick's own qmltypes."""
-
-    (OUT_DIR / "qmldir").write_text(
-        f"module {QML_IMPORT_NAME}\ntypeinfo {QMLTYPES.name}\ndepends QtQuick\n",
-        encoding="utf-8",
-    )
-
-
 def main() -> int:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
 
@@ -162,7 +152,6 @@ def main() -> int:
             raise GenerationError("no QML-exposed classes found -- nothing to write\n")
 
         write_qmltypes(dump)
-        write_qmldir()
     except GenerationError as exc:
         sys.stderr.write(str(exc))
         return 1

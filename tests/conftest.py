@@ -11,7 +11,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import tempfile
 from pathlib import Path
 
-from PySide6.QtCore import QCoreApplication, QEvent, QUrl
+from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
 # Importing these registers them into the `Diario` QML module: the @QmlElement
@@ -64,7 +64,8 @@ class _Ui:
         provide(Strings, Strings(preferences))
 
         engine = QQmlApplicationEngine()
-        engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
+        engine.addImportPath(str(QML_DIR))
+        engine.loadFromModule("Diario", "Main")
         roots = engine.rootObjects()
         assert roots, "Main.qml failed to load"
         self._engines.append(engine)

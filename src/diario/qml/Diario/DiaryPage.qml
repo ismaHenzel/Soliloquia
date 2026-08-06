@@ -53,7 +53,7 @@ Item {
         id: desk
 
         anchors.fill: parent
-        source: "../assets/diary_bg.jpg"
+        source: "../../assets/diary_bg.jpg"
         sourceSize.width: root.width
         sourceSize.height: root.height
         fillMode: Image.PreserveAspectCrop
@@ -423,7 +423,7 @@ Item {
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: root.toolMargin
-        source: "../assets/glasses.png"
+        source: "../../assets/glasses.png"
         description: Strings.text.openSearch
         enabled: !root.closing
 
@@ -434,7 +434,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: root.toolMargin
-        source: "../assets/quill.png"
+        source: "../../assets/quill.png"
         description: Strings.text.openAppearance
         enabled: !root.closing
 

@@ -5,7 +5,7 @@ from __future__ import annotations
 import sys
 from pathlib import Path
 
-from PySide6.QtCore import QLockFile, QStandardPaths, QUrl
+from PySide6.QtCore import QLockFile, QStandardPaths
 from PySide6.QtGui import QFontDatabase
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMessageBox
@@ -25,6 +25,8 @@ from diario.strings_qml import Strings
 from diario.theme import EXTRA_FONT_FILES, HANDS
 
 ASSETS_DIR = Path(__file__).parent / "assets"
+# O caminho de import, não o diretório dos arquivos: o módulo `Diario` mora
+# na pasta de mesmo nome logo abaixo.
 QML_DIR = Path(__file__).parent / "qml"
 
 
@@ -97,7 +99,8 @@ def main() -> int:
     provide(Strings, Strings(preferences))
 
     engine = QQmlApplicationEngine()
-    engine.load(QUrl.fromLocalFile(str(QML_DIR / "Main.qml")))
+    engine.addImportPath(str(QML_DIR))
+    engine.loadFromModule("Diario", "Main")
     if not engine.rootObjects():
         return 1
 
