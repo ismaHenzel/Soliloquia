@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from diario import crypto
+from diario.core import crypto
 
 # Must be set before Qt is loaded, which is why the Qt imports below sit under
 # this line rather than at the top of the file.
@@ -17,13 +17,13 @@ from PySide6.QtQml import QQmlApplicationEngine
 # Importing these registers them into the `Diario` QML module: the @QmlElement
 # decorators run at import time, so HighlightMarker and ChapterFormatter have
 # to be imported here even though the tests never name them.
-from diario.chapter_format import ChapterFormatter  # noqa: F401
-from diario.diary_store import DiaryStore
-from diario.highlight_marker import HighlightMarker  # noqa: F401
+from diario.bridge.chapter_format import ChapterFormatter  # noqa: F401
+from diario.bridge.diary_store import DiaryStore
+from diario.bridge.highlight_marker import HighlightMarker  # noqa: F401
+from diario.bridge.preferences import Preferences
+from diario.bridge.strings import Strings
 from diario.main import QML_DIR, _load_fonts
-from diario.preferences import Preferences
 from diario.qmlmodule import provide
-from diario.strings_qml import Strings
 
 
 @pytest.fixture(scope="session")

@@ -9,9 +9,9 @@ from pixels import opaque_colors
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 
-from diario.diary_store import DiaryStore
+from diario.bridge.diary_store import DiaryStore
+from diario.bridge.preferences import Preferences
 from diario.main import QML_DIR
-from diario.preferences import Preferences
 from diario.qmlmodule import provide
 
 # A sheet on its own, with no diary around it. It is written to a scratch

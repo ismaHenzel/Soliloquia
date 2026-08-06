@@ -3,8 +3,8 @@
 import pytest
 from PySide6.QtGui import QFont, QFontDatabase, QFontMetricsF
 
+from diario.core.theme import DEFAULT_HAND, HANDS, hand_by_id
 from diario.main import _load_fonts
-from diario.theme import DEFAULT_HAND, HANDS, hand_by_id
 
 REFERENCE_SIZE = 38  # the stored default
 

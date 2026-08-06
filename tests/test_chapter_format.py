@@ -1,6 +1,6 @@
 from PySide6.QtGui import QFont, QTextDocument
 
-from diario.chapter_format import TITLE_SCALE, ChapterFormatter, block_spans
+from diario.bridge.chapter_format import TITLE_SCALE, ChapterFormatter, block_spans
 
 # ------------------------------------------------------------ block_spans
 

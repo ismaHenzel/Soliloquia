@@ -3,8 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from diario.preferences import Preferences
-from diario.strings import (
+from diario.bridge.preferences import Preferences
+from diario.bridge.strings import Strings
+from diario.core.strings import (
     DATE_FORMATS,
     DEFAULT_LANGUAGE,
     LANGUAGES,
@@ -15,11 +16,10 @@ from diario.strings import (
     language_for_locale,
     text_for,
 )
-from diario.strings_qml import Strings
 
 SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "diario"
 QML_DIR = SOURCE_DIR / "qml"
-STORE_FILE = SOURCE_DIR / "diary_store.py"
+STORE_FILE = SOURCE_DIR / "bridge" / "diary_store.py"
 
 # What `DiaryStore` reports through `errorOccurred` and `saveFailed`. Named
 # here so the extraction below cannot quietly stop finding anything.
@@ -189,8 +189,8 @@ def test_a_date_that_is_not_one_comes_back_empty(tmp_path, qapp):
 def test_the_already_open_warning_is_translated(tmp_path, qapp):
     """It is shown before the engine is up, and was the last Portuguese
     sentence left hard-coded."""
+    from diario.bridge.preferences import Preferences
     from diario.main import already_open_message
-    from diario.preferences import Preferences
 
     prefs = Preferences(path=tmp_path / "preferences.json")
     prefs.language = "es"

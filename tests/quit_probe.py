@@ -22,11 +22,11 @@ from PySide6.QtCore import QMetaObject, QTimer  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
 
-from diario import crypto  # noqa: E402
-from diario.diary_store import DiaryStore  # noqa: E402
-from diario.highlight_marker import HighlightMarker  # noqa: F401,E402
+from diario.bridge.diary_store import DiaryStore  # noqa: E402
+from diario.bridge.highlight_marker import HighlightMarker  # noqa: F401,E402
+from diario.bridge.preferences import Preferences  # noqa: E402
+from diario.core import crypto  # noqa: E402
 from diario.main import QML_DIR, _load_fonts  # noqa: E402
-from diario.preferences import Preferences  # noqa: E402
 from diario.qmlmodule import provide  # noqa: E402
 
 TAP_AT_MS = 900  # after the scroll has finished unrolling

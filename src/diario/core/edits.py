@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from diario.page import Chapter
+from diario.core.page import Chapter
 
 
 def edit_span(old: str, new: str) -> tuple[int, int, int]:

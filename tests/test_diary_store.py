@@ -1,7 +1,7 @@
 import pytest
 
-from diario import crypto
-from diario.diary_store import DiaryStore
+from diario.bridge.diary_store import DiaryStore
+from diario.core import crypto
 
 
 @pytest.fixture

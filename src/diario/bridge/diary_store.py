@@ -19,16 +19,16 @@ from typing import Final, Literal, NamedTuple
 from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Slot
 from PySide6.QtQml import QmlElement, QmlSingleton
 
-from diario import crypto
-from diario.chapters import (
+from diario.core import crypto
+from diario.core.chapters import (
     chapters_of,
     close_chapter,
     open_chapter,
     remove_chapter,
     unclosed_at,
 )
-from diario.edits import edit_span, shift_chapters, shift_ranges
-from diario.page import (
+from diario.core.edits import edit_span, shift_chapters, shift_ranges
+from diario.core.page import (
     DiaryFormatError,
     Page,
     blank_page,
@@ -36,16 +36,16 @@ from diario.page import (
     today_iso,
     toggle_range,
 )
-from diario.qmlmodule import (
-    QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
-    QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
-    provided,
-)
-from diario.search import (
+from diario.core.search import (
     DEFAULT_LIMIT,
     filter_chapters,
     find_occurrences,
     written_dates,
+)
+from diario.qmlmodule import (
+    QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
+    QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
+    provided,
 )
 
 StateName = Literal["first_run", "locked", "unlocked"]

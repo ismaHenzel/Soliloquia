@@ -1,4 +1,4 @@
-from diario.edits import edit_span, shift_chapters, shift_offset, shift_ranges
+from diario.core.edits import edit_span, shift_chapters, shift_offset, shift_ranges
 
 
 def _chapter(start, end, close=None):

@@ -11,8 +11,8 @@ import unicodedata
 from collections.abc import Sequence
 from typing import Final, NamedTuple
 
-from diario.chapters import ChapterRef, chapter_at, title_of
-from diario.page import Page
+from diario.core.chapters import ChapterRef, chapter_at, title_of
+from diario.core.page import Page
 
 SNIPPET_MARGIN: Final = 30
 DEFAULT_LIMIT: Final = 200

@@ -10,19 +10,18 @@ from PySide6.QtGui import QFontDatabase
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMessageBox
 
-from diario import strings
-
 # Importing these is what registers them into the `Diario` QML module -- the
 # @QmlElement decorators run at import time, so HighlightMarker and
 # ChapterFormatter must be imported even though nothing here references them
 # by name.
-from diario.chapter_format import ChapterFormatter  # noqa: F401
-from diario.diary_store import DiaryStore
-from diario.highlight_marker import HighlightMarker  # noqa: F401
-from diario.preferences import Preferences
+from diario.bridge.chapter_format import ChapterFormatter  # noqa: F401
+from diario.bridge.diary_store import DiaryStore
+from diario.bridge.highlight_marker import HighlightMarker  # noqa: F401
+from diario.bridge.preferences import Preferences
+from diario.bridge.strings import Strings
+from diario.core import strings
+from diario.core.theme import EXTRA_FONT_FILES, HANDS
 from diario.qmlmodule import provide
-from diario.strings_qml import Strings
-from diario.theme import EXTRA_FONT_FILES, HANDS
 
 ASSETS_DIR = Path(__file__).parent / "assets"
 # O caminho de import, não o diretório dos arquivos: o módulo `Diario` mora

@@ -6,9 +6,9 @@ import pytest
 from PySide6.QtCore import Q_ARG, QMetaObject, QPointF
 from qmltree import find, has_property, spin, until
 
-from diario.diary_store import DiaryStore
-from diario.preferences import Preferences
-from diario.theme import HANDS, LIGHT, NIGHT
+from diario.bridge.diary_store import DiaryStore
+from diario.bridge.preferences import Preferences
+from diario.core.theme import HANDS, LIGHT, NIGHT
 
 
 def find_settings(root):

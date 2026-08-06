@@ -1,6 +1,6 @@
 import pytest
 
-from diario import crypto
+from diario.core import crypto
 
 
 def test_encrypt_decrypt_roundtrip():

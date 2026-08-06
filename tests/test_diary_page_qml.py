@@ -20,8 +20,8 @@ from qmltree import has_property as _has_property
 from qmltree import spin as _spin
 from qmltree import until as _until
 
-from diario.diary_store import DiaryStore
-from diario.preferences import Preferences
+from diario.bridge.diary_store import DiaryStore
+from diario.bridge.preferences import Preferences
 
 
 def _find_editor(root):

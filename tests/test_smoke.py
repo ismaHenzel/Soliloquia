@@ -7,15 +7,16 @@ screen fails to load, which is exactly the failure PyInstaller builds hit.
 
 
 def test_the_qml_facing_types_import(qapp):
-    from diario.diary_store import DiaryStore
-    from diario.highlight_marker import HighlightMarker
-    from diario.preferences import Preferences
+    from diario.bridge.diary_store import DiaryStore
+    from diario.bridge.highlight_marker import HighlightMarker
+    from diario.bridge.preferences import Preferences
 
     assert all((DiaryStore, HighlightMarker, Preferences))
 
 
 def test_the_module_identity_is_declared_in_one_place():
-    from diario import diary_store, highlight_marker, preferences, qmlmodule
+    from diario import qmlmodule
+    from diario.bridge import diary_store, highlight_marker, preferences
 
     modules = (diary_store, highlight_marker, preferences)
 

@@ -11,7 +11,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from diario.page import Chapter, Page
+from diario.core.page import Chapter, Page
 
 
 class ChapterRef(NamedTuple):
