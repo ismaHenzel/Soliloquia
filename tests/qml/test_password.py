@@ -1,6 +1,6 @@
 """The password scroll: the only screen reachable while the diary is locked."""
 
-from qmltree import find, has_property, spin, until
+from helpers.qmltree import find, has_property, spin, until
 
 from diario.bridge.diary_store import DiaryStore
 from diario.bridge.preferences import Preferences

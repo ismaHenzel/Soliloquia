@@ -3,8 +3,8 @@
 import math
 
 import pytest
+from helpers.qmltree import find, has_property, spin, until
 from PySide6.QtCore import Q_ARG, QMetaObject, QPointF
-from qmltree import find, has_property, spin, until
 
 from diario.bridge.diary_store import DiaryStore
 from diario.bridge.preferences import Preferences

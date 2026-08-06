@@ -17,7 +17,7 @@ from diario.core.strings import (
     text_for,
 )
 
-SOURCE_DIR = Path(__file__).resolve().parents[1] / "src" / "diario"
+SOURCE_DIR = Path(__file__).resolve().parents[2] / "src" / "diario"
 QML_DIR = SOURCE_DIR / "qml"
 STORE_FILE = SOURCE_DIR / "bridge" / "diary_store.py"
 

@@ -9,16 +9,16 @@ import sys
 from pathlib import Path
 
 import pytest
-from pixels import changed_pixels
+from helpers.pixels import changed_pixels
+from helpers.qmltree import click as _click
+from helpers.qmltree import click_at as _click_at
+from helpers.qmltree import cursor_at as _cursor_at
+from helpers.qmltree import find as _find
+from helpers.qmltree import find_all as _find_all
+from helpers.qmltree import has_property as _has_property
+from helpers.qmltree import spin as _spin
+from helpers.qmltree import until as _until
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, QRectF, QSizeF, Qt
-from qmltree import click as _click
-from qmltree import click_at as _click_at
-from qmltree import cursor_at as _cursor_at
-from qmltree import find as _find
-from qmltree import find_all as _find_all
-from qmltree import has_property as _has_property
-from qmltree import spin as _spin
-from qmltree import until as _until
 
 from diario.bridge.diary_store import DiaryStore
 from diario.bridge.preferences import Preferences
@@ -458,7 +458,7 @@ def test_a_rod_tapped_mid_opening_still_closes_the_scroll(tmp_path, ui):
 
 def test_closing_the_password_scroll_quits_the_application():
     """Nothing short of a real event loop proves the app leaves -- see quit_probe."""
-    probe = Path(__file__).parent / "quit_probe.py"
+    probe = Path(__file__).parent.parent / "helpers" / "quit_probe.py"
 
     run = subprocess.run(
         [sys.executable, str(probe)],

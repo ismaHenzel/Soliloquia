@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
-from pixels import opaque_colors
+from helpers.pixels import opaque_colors
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 

@@ -1,4 +1,4 @@
-from pixels import inked_pixels, opaque_colors
+from helpers.pixels import inked_pixels, opaque_colors
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTextDocument
 
