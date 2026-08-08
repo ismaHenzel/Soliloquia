@@ -73,6 +73,49 @@ no `.qml`.** Ele nunca chega a pedir chave nenhuma, então nada o vê. Hoje o
 único literal na árvore é `"Diário Antigo"` em `PasswordScroll.qml`, que é nome
 próprio.
 
+## Funcionalidade nova vem com teste
+
+**No mesmo commit, sempre.** Não existe "depois eu cubro": a próxima pessoa a
+mexer nisso não vai saber que o comportamento era intencional, e nada vai
+avisá-la quando ela o desfizer.
+
+A ordem importa:
+
+1. **Escreva o teste antes** e rode. **Ele tem que falhar** — e falhar pelo
+   motivo certo, não por `ImportError` ou por nome errado.
+2. Implemente.
+3. Rode de novo: passa.
+4. **Falsifique.** Quebre de propósito o que você acabou de fazer e confirme
+   que o teste fica vermelho. Depois desfaça.
+
+O passo 4 não é cerimônia — é o único que prova que o teste testa alguma coisa.
+Um teste que nunca foi visto falhar não é um teste, é uma linha verde. Os planos
+em `docs/superpowers/plans/` fazem esse passo explícito; siga o mesmo hábito.
+
+**Passar por acaso é o modo de falha mais comum aqui**, e já aconteceu mais de
+uma vez neste projeto:
+
+- um `glob` que passou a achar zero arquivos ficou verde checando nada;
+- um teste de clique que mirava um único ponto no centro do painel passou
+  porque aquele ponto calhou de cair num controle que segurava o evento — todo
+  o resto do painel estava quebrado.
+
+Duas defesas contra isso: quando o teste varre alguma coisa, **afirme também
+que a varredura achou algo** (veja `test_core_has_files_to_check`); e quando
+testar uma área, **percorra a área**, não um ponto dela.
+
+Onde escrever:
+
+- `tests/core/` e `tests/bridge/` espelham as camadas de `src/`;
+- `tests/qml/` para o que precisa da árvore QML de verdade;
+- `tests/contracts/` para o que cruza as camadas ou guarda uma regra estrutural;
+- `tests/helpers/` é ferramenta, não teste.
+
+Nomeie o teste como uma frase que diz o que o app faz
+(`test_unlocking_does_not_erase_todays_text`), e use a docstring para dizer
+**por que o teste existe** — o que quebrou, ou quebraria, sem ele. Teste
+comportamento observável, não detalhe de implementação.
+
 ## Idioma do projeto
 
 - **Código, nomes e comentários: inglês.** Vale para `.py`, `.qml`, `qmldir` e
