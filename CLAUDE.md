@@ -3,42 +3,84 @@
 Diário pessoal criptografado, com visual de pergaminho. PySide6 (Qt 6), Python
 3.12+, pytest, ruff, uv, PyInstaller.
 
-## O mapa da tela tem que ser atualizado junto
+## Três arquivos que se atualizam junto com o código
 
-`docs/mapa.html` responde "quebrou isto na tela, qual arquivo desenha?". Ele é
-parte do projeto, não um extra.
+Não são extras nem documentação "para depois". **Uma mudança que os deixa
+desatualizados não está pronta**, e os três falham em silêncio: nenhum deles
+reclama sozinho quando fica errado.
 
-**Toda mudança que ele descreve entra nele no mesmo commit da mudança.** Isso
-inclui, no mínimo:
+### 1. `docs/mapa.html` — o mapa da tela
+
+Responde "quebrou isto na tela, qual arquivo desenha?". Atualize no **mesmo
+commit** quando houver:
 
 - um arquivo QML novo, movido ou renomeado;
 - um módulo novo em `bridge/` ou `core/`;
 - um pedaço da tela que passou a ser desenhado por outro arquivo;
 - uma forma nova de abrir, fechar ou operar qualquer painel;
-- qualquer coisa que torne falsa uma frase que já está escrita lá.
+- qualquer coisa que torne falsa uma frase já escrita lá.
 
-Um mapa errado não reclama: a página continua renderizando, com o mesmo ar de
-autoridade, e manda quem lê para um caminho que parou de existir.
+`tests/contracts/test_map.py` cobre **metade**: falha se um `.qml` ou módulo em
+disco não estiver nomeado no mapa, e falha se um caminho nomeado no mapa não
+estiver em disco. **A outra metade nenhum teste alcança:** se os óculos passarem
+a abrir a aparência, o mapa vai seguir dizendo que abrem a busca e a suíte fica
+verde. Essa parte é sua.
 
-`tests/contracts/test_map.py` cobre **metade** disso — falha se um `.qml` ou um
-módulo em disco não estiver nomeado no mapa, e falha se um caminho nomeado no
-mapa não estiver em disco. **A outra metade nenhum teste alcança:** se os óculos
-passarem a abrir a aparência, o mapa vai seguir dizendo que abrem a busca e a
-suíte inteira fica verde. Essa parte depende de quem faz a mudança. Não conte
-com o teste para lembrar de você.
+O mapa é um arquivo único e autocontido — sem CDN, sem fonte remota, sem
+`fetch`. Mantenha assim.
 
-O mapa é um arquivo único e autocontido: sem CDN, sem fonte remota, sem `fetch`.
-Mantenha assim.
+### 2. `README.md`
 
-## Idioma
+Atualize quando mudar **como alguém roda, verifica, empacota ou desenvolve** o
+projeto:
+
+- um comando novo, mudado ou que deixou de valer;
+- um passo de verificação (qmllint, gerador de tipos, shader) com caminho ou
+  invocação diferente;
+- uma dependência ou ferramenta nova;
+- mudança no empacotamento (`diario.spec`, PyInstaller);
+- um arquivo citado no texto que mudou de lugar ou de nome.
+
+Nenhum teste lê o README. Um comando errado ali custa a tarde de quem confiar
+nele.
+
+### 3. `src/diario/core/strings.py` — os três idiomas
+
+**Todo texto que aparece na tela passa por aqui, sempre, nos três idiomas.**
+Não existe "depois eu traduzo": o app fala português, inglês e espanhol, e uma
+frase que só existe em um deles é uma tela quebrada para dois terços de quem
+abre.
+
+Ao acrescentar qualquer texto visível:
+
+1. Some a chave em `TEXTS` para **`pt`, `en` e `es`** — as três, no mesmo
+   commit.
+2. No QML, leia por `Strings.text.<chave>`. **Nunca escreva a frase no `.qml`.**
+3. Datas passam por `Strings.dateOf(iso, Preferences.language)`, nunca
+   formatadas à mão.
+4. Erro que vem do Python: o store reporta a **chave**, não a frase.
+5. Idioma novo pede também `MONTHS`, `DATE_FORMATS` e uma entrada em
+   `LANGUAGES` — cada idioma se nomeia na própria língua.
+
+Não há fallback silencioso, e isso é de propósito: uma chave faltando é bug de
+código-fonte, e cair para o inglês por baixo esconderia exatamente o que
+precisa ser visto.
+
+`tests/core/test_strings.py` pega: chave que falta em um dos idiomas, frase
+vazia, chave que o QML pede e não existe, chave que o store reporta e não
+existe. **Não pega — e é o jeito mais fácil de errar — texto cru escrito direto
+no `.qml`.** Ele nunca chega a pedir chave nenhuma, então nada o vê. Hoje o
+único literal na árvore é `"Diário Antigo"` em `PasswordScroll.qml`, que é nome
+próprio.
+
+## Idioma do projeto
 
 - **Código, nomes e comentários: inglês.** Vale para `.py`, `.qml`, `qmldir` e
   docstrings de teste.
-- **Documentação e mensagens de commit: português.** README, `docs/`, specs e
-  planos.
-- As tabelas de tradução em `core/strings.py` são a interface do app em três
-  idiomas — o português ali é conteúdo, não descuido. O mesmo vale para os dados
-  de teste (`"página do passado"`).
+- **Documentação e mensagens de commit: português.** README, `docs/`, specs,
+  planos e este arquivo.
+- O português em `core/strings.py` e nos dados de teste (`"página do passado"`)
+  é conteúdo, não descuido.
 
 ## Estrutura
 
@@ -68,23 +110,23 @@ Qualquer `Unqualified access` é novo e é problema.
 
 ## O que a suíte não vê
 
-Ela roda offscreen e é forte em store, geometria e até pixel — mas há duas
-classes de defeito que ela deixa passar, e ambas já morderam:
+Ela roda offscreen e é forte em store, geometria e até pixel — mas deixa passar
+duas classes de defeito, e ambas já morderam:
 
-- **Imagem que não carrega** aparece como área vazia, não como erro. Nenhum dos
-  testes olha para uma imagem.
+- **Imagem que não carrega** aparece como área vazia, não como erro. Nenhum
+  teste olha para uma imagem.
 - **`ReferenceError` em QML** degrada para `undefined` em silêncio: um arquivo
   que perde o `import Diario` continua carregando, só que sem cor.
 
-Quando mexer em caminho de asset, em posição de arquivo QML ou em qualquer coisa
-visual, peça ao humano para abrir o app (`uv run diario`) e olhar.
+Mexeu em caminho de asset, posição de arquivo QML ou qualquer coisa visual? Peça
+ao humano para abrir o app (`uv run diario`) e olhar.
 
 ## Entrada de eventos no QML
 
 Um toque chega a **todos** os handlers sob ele, não só ao de cima. Um
-`TapHandler` numa camada de baixo dispara junto com o controle em que se clicou,
-a menos que esse controle segure um grab exclusivo — o que espaçamento, padding
-e margem não fazem. Se precisar de "clicar fora", decida por geometria
+`TapHandler` numa camada de baixo dispara junto com o controle em que se
+clicou, a menos que esse controle segure um grab exclusivo — o que espaçamento,
+padding e margem não fazem. Se precisar de "clicar fora", decida por geometria
 (`item.contains(item.mapFromItem(null, ponto))`), nunca por empilhamento. Veja
 `onBareDesk` em `DiaryPage.qml`.
 
