@@ -1,0 +1,1158 @@
+<title>Diário Antigo — mapa de tela para arquivo</title>
+
+<style>
+  :root {
+    --ground: #faf9f7;
+    --surface: #ffffff;
+    --surface-2: #f2efe9;
+    --text: #221c14;
+    --muted: #6b6154;
+    --faint: #8d8375;
+    --line: #e4dfd5;
+    --line-strong: #cfc7b8;
+    --accent: #9a6f22;
+    --accent-soft: #f0e4cb;
+    --shadow: 0 1px 2px rgba(34, 28, 20, .06), 0 8px 24px rgba(34, 28, 20, .07);
+
+    --desk: #241a10;
+    --parchment: #d8c192;
+    --parchment-edge: #b99f74;
+    --ink-on-parchment: #3a2c1a;
+
+    --t-store: #1c6b63;
+    --t-prefs: #6b4a9e;
+    --t-strings: #2a5f9e;
+    --t-mark: #a8465f;
+    --t-fmt: #4a7233;
+
+    --f-display: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+    --f-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    --f-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --ground: #15110c;
+      --surface: #1e1811;
+      --surface-2: #241d14;
+      --text: #ece5d8;
+      --muted: #9c9082;
+      --faint: #7d7264;
+      --line: #332a1f;
+      --line-strong: #453a2b;
+      --accent: #d4a747;
+      --accent-soft: #382c17;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35);
+
+      --t-store: #4fbfb1;
+      --t-prefs: #b394e0;
+      --t-strings: #7ab0e8;
+      --t-mark: #e8899e;
+      --t-fmt: #93c470;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground: #15110c;
+    --surface: #1e1811;
+    --surface-2: #241d14;
+    --text: #ece5d8;
+    --muted: #9c9082;
+    --faint: #7d7264;
+    --line: #332a1f;
+    --line-strong: #453a2b;
+    --accent: #d4a747;
+    --accent-soft: #382c17;
+    --shadow: 0 1px 2px rgba(0, 0, 0, .4), 0 8px 24px rgba(0, 0, 0, .35);
+    --t-store: #4fbfb1;
+    --t-prefs: #b394e0;
+    --t-strings: #7ab0e8;
+    --t-mark: #e8899e;
+    --t-fmt: #93c470;
+  }
+
+  :root[data-theme="light"] {
+    --ground: #faf9f7;
+    --surface: #ffffff;
+    --surface-2: #f2efe9;
+    --text: #221c14;
+    --muted: #6b6154;
+    --faint: #8d8375;
+    --line: #e4dfd5;
+    --line-strong: #cfc7b8;
+    --accent: #9a6f22;
+    --accent-soft: #f0e4cb;
+    --shadow: 0 1px 2px rgba(34, 28, 20, .06), 0 8px 24px rgba(34, 28, 20, .07);
+    --t-store: #1c6b63;
+    --t-prefs: #6b4a9e;
+    --t-strings: #2a5f9e;
+    --t-mark: #a8465f;
+    --t-fmt: #4a7233;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--f-body);
+    font-size: 15px;
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .wrap {
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  /* ---------------------------------------------------------- header */
+
+  .masthead {
+    padding: 56px 0 32px;
+    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .eyebrow {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .masthead h1 {
+    font-family: var(--f-display);
+    font-weight: 600;
+    font-size: clamp(30px, 4.4vw, 46px);
+    line-height: 1.1;
+    letter-spacing: -.015em;
+    margin: 0;
+    text-wrap: balance;
+  }
+
+  .lede {
+    margin: 0;
+    max-width: 62ch;
+    color: var(--muted);
+    font-size: 16px;
+  }
+
+  .lede strong { color: var(--text); font-weight: 600; }
+
+  /* ---------------------------------------------------------- workspace */
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+    gap: 32px;
+    align-items: start;
+    padding-top: 32px;
+  }
+
+  @media (max-width: 900px) {
+    .workspace { grid-template-columns: 1fr; }
+  }
+
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 16px;
+    align-items: center;
+  }
+
+  .seg {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 3px;
+    gap: 3px;
+  }
+
+  .seg button,
+  .toggle {
+    font: inherit;
+    font-size: 13px;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    padding: 6px 13px;
+    border-radius: 5px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+
+  .seg button[aria-pressed="true"] {
+    background: var(--surface);
+    color: var(--text);
+    font-weight: 600;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  }
+
+  .toggle {
+    border: 1px solid var(--line);
+    background: var(--surface);
+  }
+
+  .toggle[aria-pressed="true"] {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+    font-weight: 600;
+  }
+
+  .toggle kbd {
+    font-family: var(--f-mono);
+    font-size: 11px;
+    opacity: .75;
+    margin-left: 5px;
+  }
+
+  .seg button:focus-visible,
+  .toggle:focus-visible,
+  .region:focus-visible,
+  .row:focus-visible,
+  #filter:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ---------------------------------------------------------- the plate */
+
+  .plate {
+    position: relative;
+    aspect-ratio: 5 / 4;
+    width: 100%;
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--line-strong);
+    background:
+      radial-gradient(120% 90% at 50% 15%, #3a2a18 0%, var(--desk) 62%, #140e07 100%);
+    box-shadow: var(--shadow);
+  }
+
+  .region {
+    position: absolute;
+    border: 1.5px dashed rgba(216, 193, 146, .42);
+    border-radius: 4px;
+    background: transparent;
+    cursor: pointer;
+    padding: 0;
+    font: inherit;
+    color: inherit;
+    transition: background-color .13s ease, border-color .13s ease;
+  }
+
+  .region:hover { border-color: rgba(232, 214, 176, .9); background: rgba(216, 193, 146, .12); }
+
+  .region[aria-pressed="true"] {
+    border-style: solid;
+    border-color: var(--accent);
+    background: rgba(212, 167, 71, .2);
+    box-shadow: 0 0 0 1px var(--accent) inset;
+  }
+
+  .region .tag {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    font-family: var(--f-mono);
+    font-size: 9.5px;
+    line-height: 1.35;
+    letter-spacing: .01em;
+    color: #e8dcc2;
+    background: rgba(20, 14, 7, .74);
+    padding: 1px 4px;
+    border-radius: 3px;
+    pointer-events: none;
+    max-width: calc(100% - 8px);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .region[aria-pressed="true"] .tag { background: var(--accent); color: #17110a; font-weight: 600; }
+
+  /* painted fills that make the schematic read as the app */
+  .fill-paper {
+    background:
+      repeating-linear-gradient(92deg, rgba(140, 112, 64, .05) 0 2px, transparent 2px 5px),
+      linear-gradient(178deg, #e2cfa6 0%, var(--parchment) 40%, #c9ae7c 100%);
+    border-color: var(--parchment-edge);
+    border-style: solid;
+  }
+
+  .fill-roller {
+    background: linear-gradient(180deg, #c2a570 0%, #9d8153 48%, #7d6540 100%);
+    border-color: rgba(60, 44, 22, .5);
+    border-style: solid;
+  }
+
+  .fill-text {
+    background: repeating-linear-gradient(
+      180deg,
+      rgba(58, 44, 26, .28) 0 1.5px,
+      transparent 1.5px 13px
+    );
+    border-style: solid;
+    border-color: rgba(58, 44, 26, .22);
+  }
+
+  .fill-gold { background: rgba(212, 167, 71, .26); border-color: rgba(212, 167, 71, .75); border-style: solid; }
+  .fill-ghost { border-style: dashed; border-color: rgba(216, 193, 146, .5); }
+
+  .overlay-plate {
+    position: absolute;
+    border-radius: 4px;
+    background:
+      repeating-linear-gradient(2deg, rgba(140, 112, 64, .05) 0 2px, transparent 2px 5px),
+      linear-gradient(92deg, #e2cfa6 0%, var(--parchment) 40%, #c9ae7c 100%);
+    border: 1px solid var(--parchment-edge);
+    box-shadow: 0 6px 28px rgba(0, 0, 0, .5);
+  }
+
+  .plate-note {
+    margin: 12px 0 0;
+    font-size: 13px;
+    color: var(--faint);
+  }
+
+  /* ---------------------------------------------------------- detail */
+
+  .detail {
+    position: sticky;
+    top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 22px;
+    box-shadow: var(--shadow);
+  }
+
+  @media (max-width: 900px) { .detail { position: static; } }
+
+  .detail h2 {
+    font-family: var(--f-display);
+    font-size: 22px;
+    font-weight: 600;
+    margin: 0 0 4px;
+    line-height: 1.2;
+    text-wrap: balance;
+  }
+
+  .detail .where {
+    font-size: 12px;
+    color: var(--faint);
+    text-transform: uppercase;
+    letter-spacing: .08em;
+    margin: 0 0 14px;
+  }
+
+  .detail .what {
+    margin: 0 0 20px;
+    color: var(--muted);
+    font-size: 14.5px;
+  }
+
+  .field { margin-bottom: 18px; }
+  .field:last-child { margin-bottom: 0; }
+
+  .field h3 {
+    font-size: 11px;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--faint);
+    margin: 0 0 8px;
+    font-weight: 600;
+  }
+
+  .path {
+    display: block;
+    font-family: var(--f-mono);
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--surface-2);
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    padding: 7px 10px;
+    margin-bottom: 5px;
+    word-break: break-all;
+  }
+
+  .path.primary {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    font-weight: 600;
+  }
+
+  .path .dim { color: var(--faint); font-weight: 400; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  .chip {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    border: 1px solid currentColor;
+    font-weight: 600;
+  }
+
+  .chip.none {
+    color: var(--faint);
+    font-style: italic;
+    font-family: var(--f-body);
+    font-weight: 400;
+    border-style: dashed;
+  }
+
+  .t-DiaryStore { color: var(--t-store); }
+  .t-Preferences { color: var(--t-prefs); }
+  .t-Strings { color: var(--t-strings); }
+  .t-HighlightMarker { color: var(--t-mark); }
+  .t-ChapterFormatter { color: var(--t-fmt); }
+
+  /* ---------------------------------------------------------- index */
+
+  .section-head {
+    padding: 60px 0 20px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: baseline;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 4px;
+  }
+
+  .section-head h2 {
+    font-family: var(--f-display);
+    font-size: 26px;
+    font-weight: 600;
+    margin: 0;
+  }
+
+  .section-head p { margin: 0; color: var(--muted); font-size: 14px; max-width: 54ch; }
+
+  #filter {
+    font: inherit;
+    font-size: 14px;
+    padding: 8px 12px;
+    border: 1px solid var(--line-strong);
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--text);
+    min-width: 240px;
+  }
+
+  #filter::placeholder { color: var(--faint); }
+
+  .table-scroll { overflow-x: auto; }
+
+  table { border-collapse: collapse; width: 100%; min-width: 640px; }
+
+  thead th {
+    text-align: left;
+    font-size: 11px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    color: var(--faint);
+    font-weight: 600;
+    padding: 14px 12px 8px;
+    border-bottom: 1px solid var(--line);
+    white-space: nowrap;
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+    font-size: 13.5px;
+  }
+
+  tbody tr.row { cursor: pointer; }
+  tbody tr.row:hover td { background: var(--surface-2); }
+  tbody tr.row.on td { background: var(--accent-soft); }
+
+  td.file { font-family: var(--f-mono); font-size: 12.5px; word-break: break-all; }
+  td.file .dim { color: var(--faint); }
+  td.does { color: var(--muted); max-width: 46ch; }
+  td.uses .chips { gap: 4px; }
+  td.uses .chip { font-size: 10.5px; padding: 2px 7px; }
+
+  .empty { padding: 28px 12px; color: var(--faint); font-style: italic; }
+
+  /* ---------------------------------------------------------- boundary */
+
+  .boundary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 14px;
+    padding-top: 22px;
+  }
+
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 9px;
+    padding: 16px;
+    background: var(--surface);
+    border-top: 3px solid currentColor;
+  }
+
+  .card .name {
+    font-family: var(--f-mono);
+    font-weight: 700;
+    font-size: 13.5px;
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .card .fileline {
+    font-family: var(--f-mono);
+    font-size: 11.5px;
+    color: var(--faint);
+    display: block;
+    margin-bottom: 10px;
+    word-break: break-all;
+  }
+
+  .card p { margin: 0 0 10px; font-size: 13px; color: var(--muted); }
+  .card ul { margin: 0; padding-left: 16px; }
+  .card li { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); line-height: 1.7; }
+
+  footer {
+    margin-top: 64px;
+    padding-top: 22px;
+    border-top: 1px solid var(--line);
+    color: var(--faint);
+    font-size: 13px;
+  }
+
+  footer code { font-family: var(--f-mono); font-size: 12px; color: var(--muted); }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; animation: none !important; }
+  }
+</style>
+
+<div class="wrap">
+
+  <header class="masthead">
+    <span class="eyebrow">Diário Antigo · src/diario</span>
+    <h1>Quebrou isto na tela. Qual arquivo desenha?</h1>
+    <p class="lede">
+      Clique numa região das telas abaixo. Ela responde com o <strong>arquivo QML que a
+      desenha</strong>, os <strong>tipos de fronteira</strong> que ela alcança no Python, e os
+      módulos puros por trás deles. Todo <code>.qml</code> chega ao Python por exatamente cinco
+      nomes — e cada nome é um arquivo em <code>bridge/</code>.
+    </p>
+  </header>
+
+  <section class="workspace">
+    <div>
+      <div class="controls">
+        <div class="seg" role="group" aria-label="Tela">
+          <button type="button" data-screen="locked" aria-pressed="false">Tela da senha</button>
+          <button type="button" data-screen="diary" aria-pressed="true">Página do diário</button>
+        </div>
+        <button type="button" class="toggle" id="tog-search" aria-pressed="false">
+          Busca<kbd>Ctrl+P</kbd>
+        </button>
+        <button type="button" class="toggle" id="tog-settings" aria-pressed="false">
+          Aparência<kbd>Ctrl+,</kbd>
+        </button>
+      </div>
+
+      <div class="plate" id="plate"></div>
+      <p class="plate-note" id="plate-note"></p>
+    </div>
+
+    <aside class="detail" id="detail" aria-live="polite"></aside>
+  </section>
+
+  <div class="section-head">
+    <div>
+      <h2>Índice de arquivos</h2>
+      <p>Os 22 arquivos QML e os 12 módulos das duas camadas. Clique numa linha para
+        acender a região correspondente.</p>
+    </div>
+    <input type="search" id="filter" placeholder="filtrar por nome, pasta ou tipo…"
+           aria-label="Filtrar arquivos">
+  </div>
+
+  <div class="table-scroll">
+    <table>
+      <thead>
+        <tr>
+          <th>Arquivo</th>
+          <th>O que é</th>
+          <th>Tipo de fronteira</th>
+        </tr>
+      </thead>
+      <tbody id="index-body"></tbody>
+    </table>
+  </div>
+  <p class="empty" id="index-empty" hidden>Nada com esse nome.</p>
+
+  <div class="section-head">
+    <div>
+      <h2>A fronteira são cinco nomes</h2>
+      <p>O nome que você leu num <code>.qml</code> é o nome de um arquivo em
+        <code>bridge/</code>; o que ele importa de <code>core/</code> é o resto da história.</p>
+    </div>
+  </div>
+
+  <div class="boundary" id="boundary"></div>
+
+  <footer>
+    Gerado a partir da árvore em <code>9e69f95</code>. As regiões são esquemáticas — as
+    proporções seguem a janela de 1000×800 do <code>Main.qml</code>, não um screenshot.
+    Sete arquivos não tocam backend nenhum: <code>Parchment</code>, <code>Roller</code>,
+    <code>RollerGrip</code>, <code>InkField</code>, <code>Pick</code>, <code>EdgeZone</code>
+    e <code>DeskTool</code>. Um defeito neles é, por construção, só de QML.
+  </footer>
+
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  var Q = "src/diario/qml/Diario/";
+  var P = "src/diario/";
+
+  var BRIDGE = {
+    DiaryStore: {
+      file: "bridge/diary_store.py",
+      does: "Guarda o diário: destranca, escreve, navega, busca, marca capítulos e salva.",
+      core: ["core/crypto.py", "core/page.py", "core/chapters.py", "core/edits.py", "core/search.py"]
+    },
+    Preferences: {
+      file: "bridge/preferences.py",
+      does: "O que a pessoa escolheu: papel, pena, mão, tamanho, claro/noite e idioma.",
+      core: ["core/theme.py", "core/strings.py"]
+    },
+    Strings: {
+      file: "bridge/strings.py",
+      does: "Todo texto de interface, na língua em vigor, e as datas por extenso.",
+      core: ["core/strings.py"]
+    },
+    HighlightMarker: {
+      file: "bridge/highlight_marker.py",
+      does: "Desenha o sublinhado ondulado sob as passagens marcadas (Ctrl+M).",
+      core: []
+    },
+    ChapterFormatter: {
+      file: "bridge/chapter_formatter.py",
+      does: "Escreve os títulos de capítulo maiores, dentro do próprio texto.",
+      core: []
+    }
+  };
+
+  // box = [left%, top%, width%, height%]
+  var SCREENS = {
+    locked: {
+      note: "O que aparece antes de destrancar. O Main.qml troca esta tela pela do diário " +
+            "quando DiaryStore.state vira \"unlocked\".",
+      regions: [
+        { id: "pw-bg", name: "O fundo da mesa", box: [0, 0, 100, 100], cls: "fill-ghost",
+          file: "pages/password/PasswordScroll.qml", tag: "PasswordScroll.qml",
+          what: "A fotografia por trás do pergaminho. Muda conforme a senha esteja sendo criada " +
+                "(register_bg.jpg) ou pedida (unlock_bg.jpg). O caminho vem de Theme.assets.",
+          also: ["shared/Theme.qml", "assets/register_bg.jpg", "assets/unlock_bg.jpg"],
+          types: ["DiaryStore", "Strings"] },
+        { id: "pw-sheet", name: "A folha", box: [26, 8, 48, 84], cls: "fill-paper",
+          file: "shared/Parchment.qml", tag: "Parchment.qml",
+          what: "A folha pintada por shader, fechada em cima e embaixo por um rolo. Ela sabe se " +
+                "enrolar entre as duas pontas — veja rollProgress.",
+          also: ["shared/parchment.frag.qsb", "src/diario/shaders/parchment.frag", "shared/Roller.qml"],
+          types: [] },
+        { id: "pw-roller-top", name: "O rolo de cima", box: [26, 8, 48, 6], cls: "fill-roller",
+          file: "shared/Roller.qml", tag: "Roller.qml",
+          what: "A ponta enrolada do pergaminho, desenhada como line art: uma barra contornada " +
+                "com as linhas da bobina e a espiral em cada canto.",
+          also: ["shared/RollerGrip.qml"], types: [] },
+        { id: "pw-title", name: "O título", box: [31, 17, 38, 8], cls: "fill-text",
+          file: "pages/password/PasswordScroll.qml", tag: "título",
+          what: "\"Diário Antigo\" e a linha que diz se é para criar ou informar a senha. O texto " +
+                "vem de Strings, na língua escolhida logo abaixo.",
+          also: [], types: ["Strings"] },
+        { id: "pw-field", name: "Os campos de senha", box: [31, 33, 38, 17], cls: "fill-text",
+          file: "shared/InkField.qml", tag: "InkField.qml",
+          what: "Campo de senha escrito a tinta no pergaminho, não num widget. São dois quando a " +
+                "senha está sendo criada — o segundo confirma.",
+          also: ["pages/password/PasswordScroll.qml"], types: [] },
+        { id: "pw-warn", name: "O aviso", box: [31, 55, 38, 11], cls: "fill-text",
+          file: "pages/password/PasswordScroll.qml", tag: "aviso",
+          what: "\"Não há recuperação.\" É também onde aparece senha incorreta, senhas que não " +
+                "coincidem e arquivo corrompido — todas vindas de Strings.",
+          also: [], types: ["DiaryStore", "Strings"] },
+        { id: "pw-lang", name: "Os três idiomas", box: [30, 74, 40, 10], cls: "fill-gold",
+          file: "shared/LanguagePicker.qml", tag: "LanguagePicker.qml",
+          what: "Os três idiomas, cada um nomeado na própria língua. O mesmo componente aparece " +
+                "aqui e no painel de aparência: dois controles para uma escolha discordariam um dia.",
+          also: ["shared/Pick.qml"], types: ["Preferences"] }
+      ]
+    },
+
+    diary: {
+      note: "A página depois de destrancar. Os dois pergaminhos deslizam por cima dela — por isso " +
+            "search/ e settings/ moram dentro de pages/diary/, e não ao lado.",
+      regions: [
+        { id: "d-bg", name: "A página inteira, e a mesa sob ela", box: [0, 0, 100, 100], cls: "fill-ghost",
+          file: "pages/diary/DiaryPage.qml", tag: "DiaryPage.qml", line: "(a mesa é a linha 56)",
+          what: "O arquivo raiz da página: a madeira (diary_bg.jpg), a folha, o texto e todos os " +
+                "atalhos. É o único .qml que alcança os cinco tipos — se você não sabe por onde " +
+                "começar, comece aqui. A cor nas bordas vem de Theme.desk, que o Main.qml pinta.",
+          also: ["shared/Theme.qml", "Main.qml", "assets/diary_bg.jpg"],
+          types: ["DiaryStore", "Preferences", "Strings", "HighlightMarker", "ChapterFormatter"] },
+        { id: "d-sheet", name: "A folha", box: [15, 6, 70, 88], cls: "fill-paper",
+          file: "shared/Parchment.qml", tag: "Parchment.qml",
+          what: "O mesmo pergaminho da tela da senha, de pé. O recorte e a onda do papel são do " +
+                "shader parchment.frag.qsb, que viaja junto com o componente.",
+          also: ["shared/parchment.frag.qsb", "shared/Roller.qml"], types: [] },
+        { id: "d-roller-top", name: "Os rolos", box: [15, 6, 70, 5], cls: "fill-roller",
+          file: "shared/Roller.qml", tag: "Roller.qml",
+          what: "A ponta enrolada, em cima e embaixo da folha. A metade invisível dela — o que faz " +
+                "do rolo um botão que fecha e tranca o diário — é o RollerGrip.",
+          also: ["shared/RollerGrip.qml"], types: [] },
+        { id: "d-roller-bot", name: "Os rolos", box: [15, 89, 70, 5], cls: "fill-roller",
+          file: "shared/Roller.qml", tag: "Roller.qml",
+          what: "O rolo de baixo. Puxá-lo fecha e tranca o diário — é por isso que as ações de " +
+                "seleção não ficam no pé da página.",
+          also: ["shared/RollerGrip.qml", "Main.qml"], types: [] },
+        { id: "d-date", name: "A data", box: [22, 13, 56, 6], cls: "fill-text",
+          file: "pages/diary/DiaryPage.qml", tag: "data",
+          what: "O dia por extenso, no topo da folha. Quem escreve a data na língua em vigor é " +
+                "Strings.formatDate, não o QML.",
+          also: [], types: ["DiaryStore", "Strings"] },
+        { id: "d-text", name: "O texto escrito", box: [22, 21, 56, 58], cls: "fill-text",
+          file: "pages/diary/DiaryPage.qml", tag: "TextArea",
+          what: "Onde se escreve. Cada tecla volta para o store na hora. O sublinhado ondulado das " +
+                "passagens marcadas é do HighlightMarker; os títulos maiores, do ChapterFormatter.",
+          also: ["bridge/highlight_marker.py", "bridge/chapter_formatter.py"],
+          types: ["DiaryStore", "Preferences", "HighlightMarker", "ChapterFormatter"] },
+        { id: "d-sel", name: "O que fazer com a seleção", box: [37, 38, 26, 9], cls: "fill-gold",
+          file: "pages/diary/components/SelectionActions.qml", tag: "SelectionActions.qml",
+          what: "As duas coisas em que um trecho selecionado pode virar — marcar (Ctrl+M) e criar " +
+                "capítulo — oferecidas onde o olho já está, não no pé da página, que é onde ficam " +
+                "os rolos que trancam o diário.",
+          also: [], types: ["Strings"] },
+        { id: "d-edge-l", name: "Virar para trás", box: [0, 20, 6, 56], cls: "fill-ghost",
+          file: "pages/diary/components/EdgeZone.qml", tag: "EdgeZone.qml",
+          what: "Alvo de virada de página numa borda da mesa: invisível até ser apontado, quando " +
+                "o chevron aparece. Também responde às setas do teclado.",
+          also: ["pages/diary/DiaryPage.qml"], types: [] },
+        { id: "d-edge-r", name: "Virar para frente", box: [94, 20, 6, 56], cls: "fill-ghost",
+          file: "pages/diary/components/EdgeZone.qml", tag: "EdgeZone.qml",
+          what: "O mesmo componente da borda esquerda, espelhado. Um só arquivo desenha as duas.",
+          also: ["pages/diary/DiaryPage.qml"], types: [] },
+        { id: "d-glasses", name: "Os óculos", box: [2, 87, 7.5, 10], cls: "fill-gold",
+          file: "pages/diary/components/DeskTool.qml", tag: "DeskTool.qml",
+          what: "Ferramenta deixada na mesa, ao lado do pergaminho. Abre o painel de busca — o " +
+                "mesmo que o Ctrl+P abre. O ícone é um estêncil: o que se pinta através dele é " +
+                "uma folha do ouro do próprio diário.",
+          also: ["assets/glasses.png", "pages/diary/components/search/FilterScroll.qml"], types: [] },
+        { id: "d-quill", name: "A pena", box: [90.5, 87, 7.5, 10], cls: "fill-gold",
+          file: "pages/diary/components/DeskTool.qml", tag: "DeskTool.qml",
+          what: "A outra ferramenta na mesa, mesmo componente. Abre o painel de aparência, o que " +
+                "o Ctrl+, também faz. Um painel que só tem atalho é um painel que ninguém acha.",
+          also: ["assets/quill.png", "pages/diary/components/settings/SettingsScroll.qml"], types: [] }
+      ],
+
+      search: {
+        box: [1.5, 9, 44, 82],
+        regions: [
+          { id: "s-scroll", name: "O pergaminho da busca", box: [0, 0, 100, 100], cls: "fill-ghost",
+            file: "pages/diary/components/search/FilterScroll.qml", tag: "FilterScroll.qml",
+            what: "O mesmo pergaminho da tela da senha, deitado de lado e saindo pela borda " +
+                  "esquerda da mesa. Ctrl+P abre; abrir este fecha o outro.",
+            also: ["shared/Parchment.qml", "pages/diary/DiaryPage.qml"], types: ["Strings"] },
+          { id: "s-tabs", name: "As três abas", box: [6, 4, 88, 9], cls: "fill-text",
+            file: "pages/diary/components/search/FilterScroll.qml", tag: "abas",
+            what: "Datas, Busca e Capítulos. Um StackLayout, não um Loader: trocar de aba não pode " +
+                  "jogar fora o que já foi digitado na outra.",
+            also: [], types: ["Strings"] },
+          { id: "s-cal", name: "Aba Datas — o calendário", box: [6, 16, 88, 25], cls: "fill-text",
+            file: "pages/diary/components/search/CalendarPane.qml", tag: "CalendarPane.qml",
+            what: "O mês, com os dias em que se escreveu em destaque. Um dia sem página é inerte: " +
+                  "ele não existe como página, e oferecê-lo prometeria algo que o diário não dá.",
+            also: [], types: ["DiaryStore", "Preferences", "Strings"] },
+          { id: "s-query", name: "Aba Busca — o campo", box: [6, 44, 88, 8], cls: "fill-text",
+            file: "pages/diary/components/search/SearchPane.qml", tag: "SearchPane.qml",
+            what: "A busca por palavra. O campo é um InkField; a dobra de acentos (marco acha " +
+                  "março) é do core/search.py, não do QML.",
+            also: ["shared/InkField.qml", "core/search.py"], types: ["DiaryStore", "Strings"] },
+          { id: "s-results", name: "Os resultados", box: [6, 55, 88, 21], cls: "fill-text",
+            file: "pages/diary/components/search/ResultList.qml", tag: "ResultList.qml",
+            what: "Coluna rolável de \"nome, regra, e uma linha mais quieta embaixo\". A busca por " +
+                  "palavra e a lista de capítulos têm essa mesma forma, então usam este arquivo.",
+            also: ["pages/diary/components/search/ChapterPane.qml"], types: ["Preferences", "Strings"] },
+          { id: "s-chapters", name: "Aba Capítulos", box: [6, 79, 88, 17], cls: "fill-text",
+            file: "pages/diary/components/search/ChapterPane.qml", tag: "ChapterPane.qml",
+            what: "A lista de capítulos, que abre mostrando tudo — que é o motivo de ela existir. " +
+                  "Divide o ResultList com a aba de busca.",
+            also: ["pages/diary/components/search/ResultList.qml"], types: ["DiaryStore", "Strings"] }
+        ]
+      },
+
+      settings: {
+        box: [54.5, 9, 44, 82],
+        regions: [
+          { id: "t-scroll", name: "O pergaminho da aparência", box: [0, 0, 100, 100], cls: "fill-ghost",
+            file: "pages/diary/components/settings/SettingsScroll.qml", tag: "SettingsScroll.qml",
+            what: "Como o diário se parece, no pergaminho oposto ao que diz onde achar as coisas. " +
+                  "Duas bordas, dois assuntos. Ctrl+, abre.",
+            also: ["shared/Parchment.qml", "pages/diary/DiaryPage.qml"], types: ["Preferences", "Strings"] },
+          { id: "t-mode", name: "Claro / Noite e as bordas", box: [6, 6, 88, 12], cls: "fill-gold",
+            file: "shared/Pick.qml", tag: "Pick.qml",
+            what: "Uma de um conjunto de escolhas nomeadas, sublinhada enquanto está em vigor. " +
+                  "Parece as abas da busca e deliberadamente não é uma — RadioButton contra PageTab.",
+            also: ["pages/diary/components/settings/SettingsScroll.qml"], types: [] },
+          { id: "t-size", name: "O tamanho da letra", box: [6, 21, 88, 11], cls: "fill-text",
+            file: "pages/diary/components/settings/SizeStepper.qml", tag: "SizeStepper.qml",
+            what: "Um número com um alvo de cada lado. O número é o que se conhece de outros " +
+                  "programas; o que o disco guarda é outro, e este componente nunca aprende a " +
+                  "diferença — veja theme.stored_to_apparent.",
+            also: ["core/theme.py"], types: ["Strings"] },
+          { id: "t-swatch", name: "Papel e pena", box: [6, 35, 88, 20], cls: "fill-gold",
+            file: "pages/diary/components/settings/SwatchRow.qml", tag: "SwatchRow.qml",
+            what: "Os poços de cor, mais um campo para quem quer um tom exato. São discos e não " +
+                  "palavras de propósito: façam o que fizerem com a tinta, eles continuam visíveis, " +
+                  "e um deles é sempre o caminho de volta.",
+            also: ["core/theme.py"], types: ["Strings"] },
+          { id: "t-hands", name: "As mãos", box: [6, 58, 88, 24], cls: "fill-text",
+            file: "pages/diary/components/settings/HandList.qml", tag: "HandList.qml",
+            what: "As mãos, cada nome escrito na própria mão — ninguém deveria ter que imaginar o " +
+                  "que está escolhendo. A lista rola em vez de crescer: uma linha que engorda a " +
+                  "cada mão empurraria as outras quatro para fora da folha.",
+            also: ["core/theme.py"], types: ["Preferences"] },
+          { id: "t-lang", name: "O idioma", box: [6, 85, 88, 10], cls: "fill-gold",
+            file: "shared/LanguagePicker.qml", tag: "LanguagePicker.qml",
+            what: "O mesmo componente que a tela da senha mostra. Trocar aqui repinta a interface " +
+                  "inteira, inclusive a linha vermelha de aviso e a data no topo da folha.",
+            also: ["shared/Pick.qml", "bridge/strings.py"], types: ["Preferences"] }
+        ]
+      }
+    }
+  };
+
+  var INDEX = [
+    ["Main.qml", Q, "A janela, e o Loader que troca a tela da senha pela do diário.", ["DiaryStore"], "diary", "d-bg"],
+    ["shared/Theme.qml", Q, "O vocabulário pelo qual as telas leem cor, letra e onde ficam as imagens.", ["Preferences"], "diary", "d-bg"],
+    ["shared/Parchment.qml", Q, "A folha pintada por shader, fechada por um rolo em cada ponta.", [], "diary", "d-sheet"],
+    ["shared/parchment.frag.qsb", Q, "O shader compilado. Viaja junto com o Parchment de propósito.", [], "diary", "d-sheet"],
+    ["shared/Roller.qml", Q, "A ponta enrolada do pergaminho, desenhada como line art.", [], "diary", "d-roller-top"],
+    ["shared/RollerGrip.qml", Q, "A metade invisível do rolo: o que faz dele um botão.", [], "diary", "d-roller-top"],
+    ["shared/InkField.qml", Q, "Campo de senha escrito a tinta, não num widget.", [], "locked", "pw-field"],
+    ["shared/Pick.qml", Q, "Uma escolha nomeada, sublinhada enquanto está em vigor.", [], "diary", "t-mode"],
+    ["shared/LanguagePicker.qml", Q, "Os três idiomas, cada um nomeado na própria língua.", ["Preferences"], "locked", "pw-lang"],
+    ["pages/diary/DiaryPage.qml", Q, "A página inteira: mesa, folha, texto e os atalhos.", ["DiaryStore", "Preferences", "Strings", "HighlightMarker", "ChapterFormatter"], "diary", "d-text"],
+    ["pages/diary/components/EdgeZone.qml", Q, "Alvo de virada de página numa borda da mesa.", [], "diary", "d-edge-l"],
+    ["pages/diary/components/DeskTool.qml", Q, "Ferramenta na mesa: os óculos e a pena.", [], "diary", "d-glasses"],
+    ["pages/diary/components/SelectionActions.qml", Q, "O que um trecho selecionado pode virar.", ["Strings"], "diary", "d-sel"],
+    ["pages/diary/components/search/FilterScroll.qml", Q, "O pergaminho da busca, saindo pela borda esquerda.", ["Strings"], "diary", "s-scroll"],
+    ["pages/diary/components/search/CalendarPane.qml", Q, "O mês, com os dias escritos em destaque.", ["DiaryStore", "Preferences", "Strings"], "diary", "s-cal"],
+    ["pages/diary/components/search/SearchPane.qml", Q, "A busca por palavra.", ["DiaryStore", "Strings"], "diary", "s-query"],
+    ["pages/diary/components/search/ChapterPane.qml", Q, "A lista de capítulos.", ["DiaryStore", "Strings"], "diary", "s-chapters"],
+    ["pages/diary/components/search/ResultList.qml", Q, "Coluna de \"nome, regra, linha quieta\". Busca e capítulos usam esta.", ["Preferences", "Strings"], "diary", "s-results"],
+    ["pages/diary/components/settings/SettingsScroll.qml", Q, "O pergaminho da aparência, na borda oposta.", ["Preferences", "Strings"], "diary", "t-scroll"],
+    ["pages/diary/components/settings/SizeStepper.qml", Q, "O tamanho da letra, com um alvo de cada lado.", ["Strings"], "diary", "t-size"],
+    ["pages/diary/components/settings/SwatchRow.qml", Q, "Os poços de papel e pena, mais o campo de tom exato.", ["Strings"], "diary", "t-swatch"],
+    ["pages/diary/components/settings/HandList.qml", Q, "As mãos, cada nome escrito na própria mão.", ["Preferences"], "diary", "t-hands"],
+    ["pages/password/PasswordScroll.qml", Q, "A tela da senha inteira.", ["DiaryStore", "Strings"], "locked", "pw-bg"],
+    ["main.py", P, "A entrada: fontes, tranca de instância única e o engine.", [], "diary", "d-bg"],
+    ["qmlmodule.py", P, "A identidade do módulo Diario e o provide/provided.", [], "diary", "d-bg"],
+    ["bridge/diary_store.py", P, "DiaryStore — destranca, escreve, navega, busca, salva.", ["DiaryStore"], "diary", "d-text"],
+    ["bridge/preferences.py", P, "Preferences — papel, pena, mão, tamanho, modo e idioma.", ["Preferences"], "diary", "t-scroll"],
+    ["bridge/strings.py", P, "Strings — o texto de interface na língua em vigor.", ["Strings"], "diary", "d-date"],
+    ["bridge/highlight_marker.py", P, "HighlightMarker — o sublinhado ondulado (Ctrl+M).", ["HighlightMarker"], "diary", "d-text"],
+    ["bridge/chapter_formatter.py", P, "ChapterFormatter — os títulos de capítulo maiores.", ["ChapterFormatter"], "diary", "d-text"],
+    ["core/crypto.py", P, "A criptografia AES-256 e a derivação da senha.", [], "locked", "pw-field"],
+    ["core/page.py", P, "As páginas e os capítulos como dados.", [], "diary", "d-text"],
+    ["core/chapters.py", P, "Onde um capítulo começa, acaba e como se chama.", [], "diary", "s-chapters"],
+    ["core/edits.py", P, "O que uma edição faz com as marcas que já estavam no texto.", [], "diary", "d-text"],
+    ["core/search.py", P, "A busca e a dobra de acentos: \"marco\" acha \"março\".", [], "diary", "s-query"],
+    ["core/strings.py", P, "As tabelas dos três idiomas e as datas por extenso.", [], "diary", "t-lang"],
+    ["core/theme.py", P, "As mãos, os poços de cor e a conta do tamanho aparente.", [], "diary", "t-swatch"]
+  ];
+
+  var plate = document.getElementById("plate");
+  var detail = document.getElementById("detail");
+  var note = document.getElementById("plate-note");
+  var body = document.getElementById("index-body");
+  var empty = document.getElementById("index-empty");
+  var filter = document.getElementById("filter");
+  var togSearch = document.getElementById("tog-search");
+  var togSettings = document.getElementById("tog-settings");
+
+  var state = { screen: "diary", search: false, settings: false, sel: "d-text" };
+
+  function esc(s) {
+    return String(s).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  function allRegions() {
+    var s = SCREENS[state.screen];
+    var out = s.regions.slice();
+    if (state.screen === "diary") {
+      if (state.search) out = out.concat(s.search.regions);
+      if (state.settings) out = out.concat(s.settings.regions);
+    }
+    return out;
+  }
+
+  function findRegion(id) {
+    var pools = [SCREENS.locked.regions, SCREENS.diary.regions,
+                 SCREENS.diary.search.regions, SCREENS.diary.settings.regions];
+    for (var i = 0; i < pools.length; i++) {
+      for (var j = 0; j < pools[i].length; j++) {
+        if (pools[i][j].id === id) return pools[i][j];
+      }
+    }
+    return null;
+  }
+
+  function place(el, box) {
+    el.style.left = box[0] + "%";
+    el.style.top = box[1] + "%";
+    el.style.width = box[2] + "%";
+    el.style.height = box[3] + "%";
+  }
+
+  function makeRegion(r) {
+    var b = document.createElement("button");
+    b.type = "button";
+    b.className = "region " + (r.cls || "");
+    b.dataset.id = r.id;
+    b.setAttribute("aria-pressed", state.sel === r.id ? "true" : "false");
+    b.setAttribute("aria-label", r.name + " — " + r.file);
+    place(b, r.box);
+    var t = document.createElement("span");
+    t.className = "tag";
+    t.textContent = r.tag || r.name;
+    b.appendChild(t);
+    b.addEventListener("click", function () { select(r.id); });
+    return b;
+  }
+
+  function renderPlate() {
+    plate.innerHTML = "";
+    var s = SCREENS[state.screen];
+    note.textContent = s.note;
+
+    s.regions.forEach(function (r) { plate.appendChild(makeRegion(r)); });
+
+    if (state.screen === "diary") {
+      ["search", "settings"].forEach(function (key) {
+        if (!state[key]) return;
+        var panel = s[key];
+        // Not a .region: it is the sheet the panel's own regions sit on, and
+        // giving it the region class would hand it the hover state too.
+        var host = document.createElement("div");
+        host.className = "overlay-plate";
+        place(host, panel.box);
+        panel.regions.forEach(function (r) { host.appendChild(makeRegion(r)); });
+        plate.appendChild(host);
+      });
+    }
+  }
+
+  function chipRow(types, emptyText) {
+    if (!types || !types.length) {
+      return '<div class="chips"><span class="chip none">' +
+             esc(emptyText || "não toca backend nenhum") + "</span></div>";
+    }
+    return '<div class="chips">' + types.map(function (t) {
+      return '<span class="chip t-' + t + '">' + t + "</span>";
+    }).join("") + "</div>";
+  }
+
+  function pathLine(p, primary, suffix) {
+    var dir = p.slice(0, p.lastIndexOf("/") + 1);
+    var base = p.slice(p.lastIndexOf("/") + 1);
+    return '<span class="path' + (primary ? " primary" : "") + '">' +
+      '<span class="dim">' + esc(dir) + "</span>" + esc(base) +
+      (suffix ? ' <span class="dim">' + esc(suffix) + "</span>" : "") + "</span>";
+  }
+
+  function renderDetail(r) {
+    var isQml = /\.qml$/.test(r.file) || /\.qsb$/.test(r.file);
+    var full = (isQml ? Q : P) + r.file;
+
+    var cores = [];
+    (r.types || []).forEach(function (t) {
+      BRIDGE[t].core.forEach(function (c) { if (cores.indexOf(c) < 0) cores.push(c); });
+    });
+
+    var html = "";
+    html += "<h2>" + esc(r.name) + "</h2>";
+    html += '<p class="where">' + (state.screen === "locked" ? "Tela da senha" : "Página do diário") + "</p>";
+    html += '<p class="what">' + esc(r.what) + "</p>";
+
+    html += '<div class="field"><h3>Desenhado por</h3>';
+    html += pathLine(full, true, r.line || "");
+    html += "</div>";
+
+    html += '<div class="field"><h3>Alcança no Python</h3>' + chipRow(r.types);
+    if (r.types && r.types.length) {
+      html += '<div style="margin-top:9px">';
+      r.types.forEach(function (t) { html += pathLine(P + BRIDGE[t].file, false, ""); });
+      html += "</div>";
+    }
+    html += "</div>";
+
+    if (cores.length) {
+      html += '<div class="field"><h3>E por trás disso</h3>';
+      cores.forEach(function (c) { html += pathLine(P + c, false, ""); });
+      html += "</div>";
+    }
+
+    if (r.also && r.also.length) {
+      html += '<div class="field"><h3>Também envolvido</h3>';
+      r.also.forEach(function (a) {
+        var pre = /\.qml$|\.qsb$/.test(a) ? Q : (/^src\//.test(a) ? "" : (/^assets\//.test(a) ? P : P));
+        html += pathLine(pre + a, false, "");
+      });
+      html += "</div>";
+    }
+
+    detail.innerHTML = html;
+  }
+
+  function select(id) {
+    state.sel = id;
+    var r = findRegion(id);
+    if (!r) return;
+    renderDetail(r);
+    Array.prototype.forEach.call(plate.querySelectorAll(".region[data-id]"), function (el) {
+      el.setAttribute("aria-pressed", el.dataset.id === id ? "true" : "false");
+    });
+    Array.prototype.forEach.call(body.querySelectorAll("tr.row"), function (tr) {
+      tr.classList.toggle("on", tr.dataset.region === id);
+    });
+  }
+
+  function setScreen(name) {
+    state.screen = name;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-screen]"), function (b) {
+      b.setAttribute("aria-pressed", b.dataset.screen === name ? "true" : "false");
+    });
+    togSearch.disabled = togSettings.disabled = (name !== "diary");
+    togSearch.style.opacity = togSettings.style.opacity = (name !== "diary") ? ".4" : "";
+    renderPlate();
+    var pool = allRegions();
+    var still = pool.some(function (r) { return r.id === state.sel; });
+    select(still ? state.sel : pool[pool.length - 1].id);
+  }
+
+  function toggle(key, btn) {
+    state[key] = !state[key];
+    // Only one panel at a time -- the same rule the DiaryPage keeps.
+    if (state[key]) {
+      var other = key === "search" ? "settings" : "search";
+      state[other] = false;
+    }
+    togSearch.setAttribute("aria-pressed", state.search ? "true" : "false");
+    togSettings.setAttribute("aria-pressed", state.settings ? "true" : "false");
+    renderPlate();
+    var pool = allRegions();
+    var still = pool.some(function (r) { return r.id === state.sel; });
+    if (still) { select(state.sel); }
+    else {
+      var panel = SCREENS.diary[key];
+      select(state[key] && panel ? panel.regions[0].id : "d-text");
+    }
+  }
+
+  function renderIndex(term) {
+    var q = (term || "").trim().toLowerCase();
+    body.innerHTML = "";
+    var shown = 0;
+
+    INDEX.forEach(function (row) {
+      var file = row[0], prefix = row[1], does = row[2], types = row[3];
+      var hay = (prefix + file + " " + does + " " + types.join(" ")).toLowerCase();
+      if (q && hay.indexOf(q) < 0) return;
+      shown++;
+
+      var tr = document.createElement("tr");
+      tr.className = "row";
+      tr.dataset.region = row[5];
+      tr.dataset.screen = row[4];
+      tr.tabIndex = 0;
+      if (row[5] === state.sel) tr.classList.add("on");
+
+      var dir = (prefix + file).slice(0, (prefix + file).lastIndexOf("/") + 1);
+      var base = (prefix + file).slice((prefix + file).lastIndexOf("/") + 1);
+
+      // "touches no backend" is only true of a .qml. A core/ module *is* the
+      // far side of that boundary, and saying it there would read as a defect.
+      var blank = /^core\//.test(file) ? "camada pura, sem Qt"
+                : /\.py$/.test(file) ? "—"
+                : "não toca backend nenhum";
+
+      tr.innerHTML =
+        '<td class="file"><span class="dim">' + esc(dir) + "</span>" + esc(base) + "</td>" +
+        '<td class="does">' + esc(does) + "</td>" +
+        '<td class="uses">' + chipRow(types, blank) + "</td>";
+
+      function go() {
+        var target = row[5];
+        if (row[4] !== state.screen) setScreen(row[4]);
+        var inSearch = SCREENS.diary.search.regions.some(function (r) { return r.id === target; });
+        var inSettings = SCREENS.diary.settings.regions.some(function (r) { return r.id === target; });
+        if (inSearch && !state.search) toggle("search", togSearch);
+        if (inSettings && !state.settings) toggle("settings", togSettings);
+        select(target);
+        plate.scrollIntoView({ behavior: "smooth", block: "center" });
+      }
+
+      tr.addEventListener("click", go);
+      tr.addEventListener("keydown", function (e) {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); }
+      });
+
+      body.appendChild(tr);
+    });
+
+    empty.hidden = shown > 0;
+  }
+
+  function renderBoundary() {
+    var host = document.getElementById("boundary");
+    var order = ["DiaryStore", "Preferences", "Strings", "HighlightMarker", "ChapterFormatter"];
+    host.innerHTML = order.map(function (t) {
+      var b = BRIDGE[t];
+      var list = b.core.length
+        ? "<ul>" + b.core.map(function (c) { return "<li>" + esc(c) + "</li>"; }).join("") + "</ul>"
+        : '<p style="margin:0;font-style:italic">Nada de core/ — é Qt puro desenhando.</p>';
+      return '<div class="card t-' + t + '">' +
+        '<span class="name">' + t + "</span>" +
+        '<span class="fileline">' + esc(b.file) + "</span>" +
+        "<p>" + esc(b.does) + "</p>" + list + "</div>";
+    }).join("");
+  }
+
+  document.querySelectorAll("[data-screen]").forEach(function (b) {
+    b.addEventListener("click", function () { setScreen(b.dataset.screen); });
+  });
+  togSearch.addEventListener("click", function () { toggle("search", togSearch); });
+  togSettings.addEventListener("click", function () { toggle("settings", togSettings); });
+  filter.addEventListener("input", function () { renderIndex(filter.value); });
+
+  renderBoundary();
+  renderIndex("");
+  setScreen("diary");
+})();
+</script>
