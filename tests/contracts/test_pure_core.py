@@ -1,10 +1,10 @@
-"""`core/` é o diário sem Qt, e isso precisa ser verificável.
+"""`core/` is the diary without Qt, and that has to be checkable.
 
-Sem este teste a camada é um combinado, e combinados escorregam: antes desta
-separação, `preferences.py` importava `diary_store.py` apenas para achar um
-caminho de arquivo. Um import de PySide6 em `core/` não quebra nada no dia em
-que entra -- quebra meses depois, quando alguém tenta testar uma regra pura e
-descobre que precisa de um event loop.
+Without this test the layer is only an understanding, and understandings
+slip: before this split, `preferences.py` imported `diary_store.py` purely to
+find a file path. A PySide6 import in `core/` breaks nothing on the day it
+lands -- it breaks months later, when someone tries to test a pure rule and
+finds they need an event loop.
 """
 
 import ast
@@ -16,7 +16,7 @@ CORE = Path(__file__).resolve().parents[2] / "src" / "diario" / "core"
 
 
 def _imported_modules(source: str) -> set[str]:
-    """Todo módulo de topo que o arquivo importa, por qualquer das duas formas."""
+    """Every top-level module the file imports, by either of the two forms."""
 
     names = set()
     for node in ast.walk(ast.parse(source)):
@@ -34,6 +34,6 @@ def test_core_imports_no_qt(path):
 
 
 def test_core_has_files_to_check():
-    """Um glob que não acha nada passaria em silêncio, provando nada."""
+    """A glob that finds nothing would pass in silence, proving nothing."""
 
     assert len(list(CORE.glob("*.py"))) >= 7

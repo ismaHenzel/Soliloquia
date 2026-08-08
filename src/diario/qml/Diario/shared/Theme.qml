@@ -9,9 +9,9 @@ import Diario
 QtObject {
     id: root
 
-    // Onde estão as imagens. Resolvido aqui, uma vez: assets/ pertence ao
-    // pacote (o Python carrega as fontes de lá), não ao módulo QML, e sem
-    // isto cada arquivo carregaria a sua própria contagem de "..".
+    // Where the images are. Resolved here, once: assets/ belongs to the
+    // package (Python loads the fonts from there), not to the QML module, and
+    // without this every file would carry its own count of "..".
     readonly property url assets: Qt.resolvedUrl("../../../assets/")
 
     readonly property string handFont: Preferences.handFamily

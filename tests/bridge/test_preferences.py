@@ -134,8 +134,8 @@ def test_one_damaged_key_does_not_take_the_others_down(prefs_file, qapp):
     )
     prefs = Preferences(path=prefs_file)
 
-    assert prefs.fontSize == 44  # a boa sobrevive
-    assert prefs.hand == "tangerine"  # a ruim cai no padrão
+    assert prefs.fontSize == 44  # the good one survives
+    assert prefs.hand == "tangerine"  # the bad one falls back to the default
     assert prefs.mode == LIGHT
     assert prefs.paperColor == defaults_for(LIGHT)["paper"]
     assert prefs.penColor == "#1f2a44"  # e a boa ao lado dela

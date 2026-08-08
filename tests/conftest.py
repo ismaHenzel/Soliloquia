@@ -17,7 +17,7 @@ from PySide6.QtQml import QQmlApplicationEngine
 # Importing these registers them into the `Diario` QML module: the @QmlElement
 # decorators run at import time, so HighlightMarker and ChapterFormatter have
 # to be imported here even though the tests never name them.
-from diario.bridge.chapter_format import ChapterFormatter  # noqa: F401
+from diario.bridge.chapter_formatter import ChapterFormatter  # noqa: F401
 from diario.bridge.diary_store import DiaryStore
 from diario.bridge.highlight_marker import HighlightMarker  # noqa: F401
 from diario.bridge.preferences import Preferences

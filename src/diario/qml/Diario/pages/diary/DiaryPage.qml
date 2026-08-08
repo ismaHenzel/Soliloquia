@@ -189,7 +189,7 @@ Item {
                     }
 
                     // Formatting that never enters the document: see
-                    // chapter_format.py.
+                    // chapter_formatter.py.
                     ChapterFormatter {
                         document: editor.textDocument
                         ranges: DiaryStore.currentChapterTitles

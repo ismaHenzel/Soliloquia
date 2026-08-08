@@ -23,8 +23,8 @@ packages = ["src/diario"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Sem isto, `from helpers.pixels import ...` não resolve: o pytest põe no path
-# o diretório de cada arquivo de teste, não a raiz da suíte.
+# Without this, `from helpers.pixels import ...` does not resolve: pytest puts
+# each test file's own directory on the path, not the root of the suite.
 pythonpath = ["tests"]
 
 [tool.ruff]

@@ -1,5 +1,5 @@
-"""O diário sem Qt: tabelas, contas e regras, testáveis sem event loop.
+"""The diary without Qt: tables, arithmetic and rules, testable with no event loop.
 
-Nada aqui importa PySide6, e `tests/contracts/test_pure_core.py` faz disso
-uma falha de build em vez de um combinado.
+Nothing here imports PySide6, and `tests/contracts/test_pure_core.py` makes
+that a build failure rather than an understanding.
 """

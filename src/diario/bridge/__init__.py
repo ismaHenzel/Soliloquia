@@ -1,5 +1,6 @@
-"""O que o QML enxerga: um arquivo por tipo registrado no módulo `Diario`.
+"""What QML sees: one file per type registered into the `Diario` module.
 
-O nome que aparece num `.qml` é o nome do arquivo aqui. `tools/gen_qmltypes.py`
-lê esta pasta inteira, então um tipo novo só precisa de um arquivo novo.
+The name that appears in a `.qml` is the name of a file in here.
+`tools/gen_qmltypes.py` reads this whole folder, so a new type needs
+nothing but a new file.
 """

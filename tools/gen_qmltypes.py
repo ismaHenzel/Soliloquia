@@ -32,8 +32,8 @@ from diario.qmlmodule import (
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKAGE = ROOT / "src" / "diario"
-# Toda a fronteira, e nada além dela: uma lista escrita à mão divergiria da
-# pasta no dia em que um tipo novo fosse acrescentado.
+# The whole boundary and nothing beyond it: a hand-written list would drift
+# from the folder the day a new type was added.
 SOURCES = sorted(
     p for p in (PACKAGE / "bridge").glob("*.py") if p.name != "__init__.py"
 )

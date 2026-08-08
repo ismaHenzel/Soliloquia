@@ -1,8 +1,9 @@
-"""O qmldir é o índice do módulo, e um índice incompleto não reclama.
+"""The qmldir is the module's index, and an incomplete index does not complain.
 
-Um .qml que não está declarado ali simplesmente não existe para `import
-Diario` -- sem aviso, sem erro de carga, até alguém usar o tipo. E um caminho
-declarado que não existe em disco falha só quando aquela tela abre.
+A .qml that is not declared there simply does not exist as far as `import
+Diario` is concerned -- no warning, no load error, until someone uses the
+type. And a declared path that is not on disk fails only when that screen
+opens.
 """
 
 from pathlib import Path
@@ -14,7 +15,7 @@ QMLDIR = MODULE / "qmldir"
 
 
 def _declared() -> dict[str, str]:
-    """Nome do tipo -> caminho declarado, para cada linha de tipo do qmldir."""
+    """Type name -> declared path, for every type line in the qmldir."""
 
     declarations = {}
     for raw in QMLDIR.read_text(encoding="utf-8").splitlines():
@@ -40,7 +41,7 @@ def test_every_declaration_exists_on_disk():
 
 
 def test_the_type_name_matches_the_file_name():
-    """`Parchment 1.0 shared/Roller.qml` carregaria o componente errado."""
+    """`Parchment 1.0 shared/Roller.qml` would load the wrong component."""
 
     for name, path in _declared().items():
         assert Path(path).stem == name
