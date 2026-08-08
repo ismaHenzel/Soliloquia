@@ -116,6 +116,32 @@ Nomeie o teste como uma frase que diz o que o app faz
 **por que o teste existe** — o que quebrou, ou quebraria, sem ele. Teste
 comportamento observável, não detalhe de implementação.
 
+## Qual skill manda em cada linguagem
+
+Invoque **antes** de escrever a primeira linha, não depois como conferência.
+
+| Quando | Skill |
+|---|---|
+| Escrever, refatorar ou revisar qualquer `.py` | `writing-python` |
+| Escrever ou mexer em qualquer `.qml` | `qt-qml` |
+| Antes de commitar mudança em `.qml` | `qt-qml-review` |
+
+As duas de QML vêm do plugin `qt-development-skills`. A de Python cobre escrever
+*e* revisar, então serve nas duas pontas.
+
+`qt-qml-review` **não substitui** o `pyside6-qmllint` da seção abaixo. Ela
+analisa QML puro — bindings, layout, loaders, delegates, estados, desempenho.
+O qmllint resolve os tipos Python contra o `.qmltypes` gerado, e é o único que
+pega um `DiaryStore.searchLimit` escrito errado. Os dois rodam; nenhum cobre o
+outro.
+
+**`qt-qml-test` não se usa aqui**, e não por descuido: ele gera Qt Quick Test
+(`TestCase`, `SignalSpy`, `tryCompare`) em arquivos `.qml`, e esta suíte dirige
+o QML a partir do pytest, com a árvore real e os helpers de `tests/helpers/`.
+Um segundo estilo de teste rodado por um segundo mecanismo custaria mais do que
+daria. Testes de QML seguem `tests/qml/` como está. Migrar isso seria decisão de
+porte próprio, com spec própria.
+
 ## Idioma do projeto
 
 - **Código, nomes e comentários: inglês.** Vale para `.py`, `.qml`, `qmldir` e
