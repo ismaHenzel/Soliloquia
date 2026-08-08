@@ -69,6 +69,25 @@ uv run ruff format .   # formata o Python
 uv run ruff check .    # lint
 ```
 
+### O mapa da tela
+
+[`docs/mapa.html`](docs/mapa.html) responde "quebrou isto na tela, qual arquivo
+desenha?". Abre com duplo clique, sem servidor: clicando numa região das duas
+telas, ela diz o arquivo QML responsável, os tipos de fronteira que ela alcança
+e os módulos de `core/` por trás deles.
+
+**Ele faz parte do projeto e tem que ser atualizado junto.** Um componente
+novo, um arquivo movido, um pedaço da tela que passou a ser desenhado por outro
+lugar, um painel com uma forma nova de abrir ou fechar — tudo isso entra no
+mapa no mesmo commit da mudança. Um mapa errado não reclama: a página continua
+renderizando e manda quem lê para um caminho que parou de existir.
+
+`tests/contracts/test_map.py` cobre metade disso, falhando nos dois sentidos —
+um `.qml` ou módulo em disco que ninguém nomeou no mapa, e um caminho nomeado
+no mapa que não está em disco. A outra metade nenhum teste alcança: se os
+óculos passarem a abrir a aparência, o mapa vai seguir dizendo que abrem a
+busca, e a suíte fica verde.
+
 ### Verificação do QML
 
 `DiaryStore`, `Preferences` e `HighlightMarker` chegam ao QML como o módulo

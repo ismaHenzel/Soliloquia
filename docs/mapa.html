@@ -528,6 +528,35 @@
   .card ul { margin: 0; padding-left: 16px; }
   .card li { font-family: var(--f-mono); font-size: 11.5px; color: var(--muted); line-height: 1.7; }
 
+  .upkeep {
+    margin-top: 60px;
+    padding: 22px 24px;
+    border: 1px solid var(--accent);
+    border-left-width: 4px;
+    border-radius: 8px;
+    background: var(--accent-soft);
+  }
+
+  .upkeep h2 {
+    font-family: var(--f-display);
+    font-size: 20px;
+    font-weight: 600;
+    margin: 0 0 10px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .upkeep p {
+    margin: 0 0 10px;
+    max-width: 72ch;
+    font-size: 14px;
+    color: var(--muted);
+  }
+
+  .upkeep p:last-child { margin-bottom: 0; }
+  .upkeep strong { color: var(--text); font-weight: 600; }
+  .upkeep code { font-family: var(--f-mono); font-size: 12.5px; color: var(--text); }
+
   footer {
     margin-top: 64px;
     padding-top: 22px;
@@ -612,8 +641,27 @@
 
   <div class="boundary" id="boundary"></div>
 
+  <div class="upkeep">
+    <h2>Este arquivo faz parte do projeto, e envelhece com ele</h2>
+    <p>
+      <strong>Toda mudança no projeto que este mapa descreve tem que chegar aqui no mesmo
+      commit.</strong> Um componente novo, um arquivo movido, um pedaço da tela que passou a
+      ser desenhado por outro lugar, um painel que ganhou uma forma nova de abrir ou fechar —
+      tudo isso deixa a página errada sem que ela reclame. Ela continua renderizando, com o
+      mesmo ar de autoridade, mandando quem lê para um caminho que parou de existir.
+    </p>
+    <p>
+      Metade disso é verificada: <code>tests/contracts/test_map.py</code> falha se um
+      <code>.qml</code> ou um módulo de <code>bridge/</code> ou <code>core/</code> em disco
+      não estiver nomeado aqui, e falha também se um caminho nomeado aqui não estiver em
+      disco. <strong>A outra metade não é.</strong> Nenhum teste sabe se a prosa desta página
+      ainda é verdade: se os óculos passarem a abrir a aparência, o mapa vai seguir dizendo
+      que abrem a busca, e a suíte inteira fica verde.
+    </p>
+  </div>
+
   <footer>
-    Gerado a partir da árvore em <code>9e69f95</code>. As regiões são esquemáticas — as
+    As regiões são esquemáticas — as
     proporções seguem a janela de 1000×800 do <code>Main.qml</code>, não um screenshot.
     Sete arquivos não tocam backend nenhum: <code>Parchment</code>, <code>Roller</code>,
     <code>RollerGrip</code>, <code>InkField</code>, <code>Pick</code>, <code>EdgeZone</code>
@@ -711,7 +759,9 @@
           file: "pages/diary/DiaryPage.qml", tag: "DiaryPage.qml", line: "(a mesa é a linha 56)",
           what: "O arquivo raiz da página: a madeira (diary_bg.jpg), a folha, o texto e todos os " +
                 "atalhos. É o único .qml que alcança os cinco tipos — se você não sabe por onde " +
-                "começar, comece aqui. A cor nas bordas vem de Theme.desk, que o Main.qml pinta.",
+                "começar, comece aqui. A cor nas bordas vem de Theme.desk, que o Main.qml pinta. " +
+                "A madeira também dispensa um painel aberto: a camada que faz isso mora aqui, " +
+                "sob a folha, e ignora o toque que cai numa das duas ferramentas.",
           also: ["shared/Theme.qml", "Main.qml", "assets/diary_bg.jpg"],
           types: ["DiaryStore", "Preferences", "Strings", "HighlightMarker", "ChapterFormatter"] },
         { id: "d-sheet", name: "A folha", box: [15, 6, 70, 88], cls: "fill-paper",
@@ -759,12 +809,15 @@
           file: "pages/diary/components/DeskTool.qml", tag: "DeskTool.qml",
           what: "Ferramenta deixada na mesa, ao lado do pergaminho. Abre o painel de busca — o " +
                 "mesmo que o Ctrl+P abre. O ícone é um estêncil: o que se pinta através dele é " +
-                "uma folha do ouro do próprio diário.",
+                "uma folha do ouro do próprio diário, sobre uma placa de sombra translúcida que " +
+                "o levanta da fotografia do fundo. Tem 40 pontos, e não pode crescer: os 44,8 de " +
+                "madeira que a janela mínima deixa são o orçamento inteiro.",
           also: ["assets/glasses.png", "pages/diary/components/search/FilterScroll.qml"], types: [] },
         { id: "d-quill", name: "A pena", box: [90.5, 87, 7.5, 10], cls: "fill-gold",
           file: "pages/diary/components/DeskTool.qml", tag: "DeskTool.qml",
-          what: "A outra ferramenta na mesa, mesmo componente. Abre o painel de aparência, o que " +
-                "o Ctrl+, também faz. Um painel que só tem atalho é um painel que ninguém acha.",
+          what: "A outra ferramenta na mesa, mesmo componente e mesma placa. Abre o painel de " +
+                "aparência, o que o Ctrl+, também faz. Um painel que só tem atalho é um painel " +
+                "que ninguém acha.",
           also: ["assets/quill.png", "pages/diary/components/settings/SettingsScroll.qml"], types: [] }
       ],
 
@@ -774,7 +827,9 @@
           { id: "s-scroll", name: "O pergaminho da busca", box: [0, 0, 100, 100], cls: "fill-ghost",
             file: "pages/diary/components/search/FilterScroll.qml", tag: "FilterScroll.qml",
             what: "O mesmo pergaminho da tela da senha, deitado de lado e saindo pela borda " +
-                  "esquerda da mesa. Ctrl+P abre; abrir este fecha o outro.",
+                  "esquerda da mesa. Ctrl+P abre; abrir este fecha o outro. Cinco saídas: o " +
+                  "atalho, Escape, os óculos de novo, escolher um resultado, ou clicar na " +
+                  "madeira ao lado — esta última vive no DiaryPage, não aqui.",
             also: ["shared/Parchment.qml", "pages/diary/DiaryPage.qml"], types: ["Strings"] },
           { id: "s-tabs", name: "As três abas", box: [6, 4, 88, 9], cls: "fill-text",
             file: "pages/diary/components/search/FilterScroll.qml", tag: "abas",
@@ -810,7 +865,8 @@
           { id: "t-scroll", name: "O pergaminho da aparência", box: [0, 0, 100, 100], cls: "fill-ghost",
             file: "pages/diary/components/settings/SettingsScroll.qml", tag: "SettingsScroll.qml",
             what: "Como o diário se parece, no pergaminho oposto ao que diz onde achar as coisas. " +
-                  "Duas bordas, dois assuntos. Ctrl+, abre.",
+                  "Duas bordas, dois assuntos. Ctrl+, abre, e fecha pelas mesmas cinco saídas do " +
+                  "painel de busca — inclusive clicar na madeira.",
             also: ["shared/Parchment.qml", "pages/diary/DiaryPage.qml"], types: ["Preferences", "Strings"] },
           { id: "t-mode", name: "Claro / Noite e as bordas", box: [6, 6, 88, 12], cls: "fill-gold",
             file: "shared/Pick.qml", tag: "Pick.qml",
