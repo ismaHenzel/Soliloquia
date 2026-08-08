@@ -325,6 +325,36 @@ Obrigações do [`CLAUDE.md`](../../../CLAUDE.md), no mesmo commit da mudança:
 - **`README.md`** — sem mudança: nada no fluxo de rodar, verificar ou empacotar
   muda.
 
+## Como escrever
+
+Cada linguagem tem uma skill que manda nela, e ela é invocada **antes** de a
+primeira linha ser escrita — não depois, como conferência.
+
+**Python** — `writing-python`. Vale para todo `.py` tocado aqui: os três slots
+do store e os testes de `bridge/`. Ela cobre escrever, refatorar *e* revisar,
+então serve nas duas pontas: escreve-se com ela e relê-se com ela.
+
+**QML** — `qt-qml` (plugin `qt-development-skills`). Vale para o `Threshold`, o
+`InkAction`, as duas telas novas e as mudanças no `Main`, no `DiaryPage`, no
+`SettingsScroll` e no `PasswordScroll`.
+
+**Revisão do QML** — `qt-qml-review`, do mesmo plugin, antes de cada commit que
+mexa em `.qml`. Ela é read-only e roda lint determinístico mais análise
+dirigida a bindings, layout, loaders, delegates, estados e desempenho. Duas
+dessas seis são exatamente onde este trabalho mora: os limiares são `Loader` e
+máquina de estados.
+
+Ela **não substitui** o `pyside6-qmllint` do
+[`CLAUDE.md`](../../../CLAUDE.md): aquele resolve os tipos Python contra o
+`.qmltypes` gerado, que é uma checagem que nenhuma análise de QML puro alcança.
+Os dois rodam.
+
+**O que deliberadamente não se usa:** `qt-qml-test`. Ele gera Qt Quick Test
+(`TestCase`, `SignalSpy`, `tryCompare`) em arquivos `.qml`, e esta suíte dirige
+o QML a partir do pytest, com a árvore real e os helpers de `tests/helpers/`.
+Testes num segundo estilo, rodados por um segundo mecanismo, custariam mais do
+que o que dariam. Os testes de QML deste plano seguem `tests/qml/` como está.
+
 ## Ordem de execução
 
 Cada passo com a suíte verde ao final.
