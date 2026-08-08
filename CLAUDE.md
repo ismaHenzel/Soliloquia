@@ -1,0 +1,91 @@
+# Diário Antigo
+
+Diário pessoal criptografado, com visual de pergaminho. PySide6 (Qt 6), Python
+3.12+, pytest, ruff, uv, PyInstaller.
+
+## O mapa da tela tem que ser atualizado junto
+
+`docs/mapa.html` responde "quebrou isto na tela, qual arquivo desenha?". Ele é
+parte do projeto, não um extra.
+
+**Toda mudança que ele descreve entra nele no mesmo commit da mudança.** Isso
+inclui, no mínimo:
+
+- um arquivo QML novo, movido ou renomeado;
+- um módulo novo em `bridge/` ou `core/`;
+- um pedaço da tela que passou a ser desenhado por outro arquivo;
+- uma forma nova de abrir, fechar ou operar qualquer painel;
+- qualquer coisa que torne falsa uma frase que já está escrita lá.
+
+Um mapa errado não reclama: a página continua renderizando, com o mesmo ar de
+autoridade, e manda quem lê para um caminho que parou de existir.
+
+`tests/contracts/test_map.py` cobre **metade** disso — falha se um `.qml` ou um
+módulo em disco não estiver nomeado no mapa, e falha se um caminho nomeado no
+mapa não estiver em disco. **A outra metade nenhum teste alcança:** se os óculos
+passarem a abrir a aparência, o mapa vai seguir dizendo que abrem a busca e a
+suíte inteira fica verde. Essa parte depende de quem faz a mudança. Não conte
+com o teste para lembrar de você.
+
+O mapa é um arquivo único e autocontido: sem CDN, sem fonte remota, sem `fetch`.
+Mantenha assim.
+
+## Idioma
+
+- **Código, nomes e comentários: inglês.** Vale para `.py`, `.qml`, `qmldir` e
+  docstrings de teste.
+- **Documentação e mensagens de commit: português.** README, `docs/`, specs e
+  planos.
+- As tabelas de tradução em `core/strings.py` são a interface do app em três
+  idiomas — o português ali é conteúdo, não descuido. O mesmo vale para os dados
+  de teste (`"página do passado"`).
+
+## Estrutura
+
+- `src/diario/bridge/` — a fronteira que o QML enxerga, **um arquivo por tipo**.
+  O nome lido num `.qml` é o nome de um arquivo aqui.
+- `src/diario/core/` — o diário sem Qt. **Nada aqui importa PySide6**, e
+  `tests/contracts/test_pure_core.py` faz disso uma falha de build.
+- `src/diario/qml/Diario/` — o módulo QML. Todo `.qml` precisa estar declarado
+  no `qmldir`, senão ele não existe para `import Diario` — sem erro, sem aviso.
+  `tests/contracts/test_qmldir.py` guarda isso.
+- Imports internos **sempre absolutos** (`from diario.core.page import Page`).
+  O `pyside6-metaobjectdump` não segue import relativo nu, e um dump vazio é
+  silencioso.
+
+## Antes de dar um commit por pronto
+
+```bash
+uv run pytest -q          # a suíte inteira, verde
+uv run ruff format . && uv run ruff check .
+uv run python tools/gen_qmltypes.py   # se mexeu em Property/Signal/Slot exposta
+uv run pyside6-qmllint -I src/diario/qml $(find src/diario/qml -name '*.qml')
+```
+
+O `qmllint` tem um aviso conhecido e pré-existente
+(`ChapterFormatter is not resolved`, metatypes que faltam no wheel do PySide6).
+Qualquer `Unqualified access` é novo e é problema.
+
+## O que a suíte não vê
+
+Ela roda offscreen e é forte em store, geometria e até pixel — mas há duas
+classes de defeito que ela deixa passar, e ambas já morderam:
+
+- **Imagem que não carrega** aparece como área vazia, não como erro. Nenhum dos
+  testes olha para uma imagem.
+- **`ReferenceError` em QML** degrada para `undefined` em silêncio: um arquivo
+  que perde o `import Diario` continua carregando, só que sem cor.
+
+Quando mexer em caminho de asset, em posição de arquivo QML ou em qualquer coisa
+visual, peça ao humano para abrir o app (`uv run diario`) e olhar.
+
+## Entrada de eventos no QML
+
+Um toque chega a **todos** os handlers sob ele, não só ao de cima. Um
+`TapHandler` numa camada de baixo dispara junto com o controle em que se clicou,
+a menos que esse controle segure um grab exclusivo — o que espaçamento, padding
+e margem não fazem. Se precisar de "clicar fora", decida por geometria
+(`item.contains(item.mapFromItem(null, ponto))`), nunca por empilhamento. Veja
+`onBareDesk` em `DiaryPage.qml`.
+
+`mapFromScene` é só C++; do QML, a cena é o item `null`.

@@ -760,8 +760,9 @@
           what: "O arquivo raiz da página: a madeira (diary_bg.jpg), a folha, o texto e todos os " +
                 "atalhos. É o único .qml que alcança os cinco tipos — se você não sabe por onde " +
                 "começar, comece aqui. A cor nas bordas vem de Theme.desk, que o Main.qml pinta. " +
-                "A madeira também dispensa um painel aberto: a camada que faz isso mora aqui, " +
-                "sob a folha, e ignora o toque que cai numa das duas ferramentas.",
+                "A madeira nua também dispensa um painel aberto, e só ela: a camada que faz " +
+                "isso mora aqui, sob a folha, e pergunta onde o toque caiu — folha, painel e " +
+                "ferramentas não dispensam. Veja `onBareDesk`.",
           also: ["shared/Theme.qml", "Main.qml", "assets/diary_bg.jpg"],
           types: ["DiaryStore", "Preferences", "Strings", "HighlightMarker", "ChapterFormatter"] },
         { id: "d-sheet", name: "A folha", box: [15, 6, 70, 88], cls: "fill-paper",
@@ -829,7 +830,8 @@
             what: "O mesmo pergaminho da tela da senha, deitado de lado e saindo pela borda " +
                   "esquerda da mesa. Ctrl+P abre; abrir este fecha o outro. Cinco saídas: o " +
                   "atalho, Escape, os óculos de novo, escolher um resultado, ou clicar na " +
-                  "madeira ao lado — esta última vive no DiaryPage, não aqui.",
+                  "madeira nua ao lado — esta última vive no DiaryPage, não aqui, e não " +
+                  "dispara de dentro do painel.",
             also: ["shared/Parchment.qml", "pages/diary/DiaryPage.qml"], types: ["Strings"] },
           { id: "s-tabs", name: "As três abas", box: [6, 4, 88, 9], cls: "fill-text",
             file: "pages/diary/components/search/FilterScroll.qml", tag: "abas",

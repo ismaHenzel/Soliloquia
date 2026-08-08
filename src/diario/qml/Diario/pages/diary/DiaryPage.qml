@@ -49,10 +49,22 @@ Item {
     // Raised once the two rods have met. Main.qml darkens the screen and locks.
     signal lockRequested()
 
+    // Bare desk, and nothing standing on it. A tap is delivered to every
+    // handler beneath it and not only to the topmost, so anything that does
+    // not hold an exclusive grab -- the gap between two tabs, the padding of a
+    // row, the margin around a swatch -- would otherwise reach the dismissal
+    // underneath and put the panel away mid-use. Asking where the point landed
+    // is the only answer that does not depend on who grabbed what.
+    //
     // `mapFromScene` is C++ only; from QML the scene is the null item.
-    function overATool(scenePoint) {
-        return glassesTool.contains(glassesTool.mapFromItem(null, scenePoint))
-               || quillTool.contains(quillTool.mapFromItem(null, scenePoint))
+    function onBareDesk(scenePoint) {
+        const on = (item) => item.contains(item.mapFromItem(null, scenePoint))
+
+        return !on(glassesTool)
+               && !on(quillTool)
+               && !on(parchment)
+               && !(filters.open && on(filters))
+               && !(settings.open && on(settings))
     }
 
     // Desk background: Hokusai's Great Wave, dimmed so the scroll stays
@@ -87,13 +99,9 @@ Item {
         anchors.fill: parent
         enabled: root.browsing
 
-        // A tap is delivered to every handler under it, not just the topmost,
-        // so without this the quill would open the appearance panel and this
-        // layer would shut it again in the same gesture. The tools are the
-        // only things standing on the wood; the wood is what dismisses.
         TapHandler {
             onTapped: (point) => {
-                if (root.overATool(point.scenePosition))
+                if (!root.onBareDesk(point.scenePosition))
                     return
 
                 filters.close()

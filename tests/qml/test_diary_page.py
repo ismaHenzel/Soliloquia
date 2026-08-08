@@ -984,11 +984,77 @@ def test_clicking_the_desk_closes_the_appearance_panel(tmp_path, ui):
     assert _until(lambda: settings.property("open") is False)
 
 
-def test_clicking_inside_the_panel_leaves_it_open(tmp_path, ui):
-    """The dismissal has to stop at the sheet's edge, or the panel is unusable."""
+@pytest.mark.parametrize(
+    "panel", ["viewNames", "swatchesShown"], ids=["search panel", "appearance panel"]
+)
+def test_nothing_inside_a_panel_closes_it(tmp_path, ui, panel):
+    """A tap reaches the dismissal under the sheet as well as the control above.
+
+    So anything in the panel that holds no exclusive grab -- the gap between
+    two tabs, a row's padding, the margin around a swatch -- put the panel away
+    the moment it was used. Clicking one point in the middle missed it: the
+    centre happened to land on a control that does grab. This walks the panel.
+    """
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     root = ui.load(store)
-    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    scroll = _find(root, _has_property(panel))
+    QMetaObject.invokeMethod(scroll, "toggle")
+    assert _until(lambda: scroll.property("open") is True)
+    _spin()
+
+    children = [
+        child
+        for child in scroll.findChildren(QObject)
+        if child.property("visible") is True
+        and (child.property("width") or 0) > 4
+        and (child.property("height") or 0) > 4
+    ]
+    assert len(children) > 10, f"only {len(children)} children to click -- probe broken"
+
+    closed_by = []
+    clicked = 0
+    for child in children:
+        # Hammering every control in turn eventually reaches the main sheet's
+        # rods through the panel and rolls the diary shut, taking the page with
+        # it. That is the probe's doing and not what this test is about -- one
+        # click on any of these leaves the diary open -- so the walk stops
+        # there and judges what it managed to reach.
+        try:
+            if scroll.property("open") is False:
+                QMetaObject.invokeMethod(scroll, "toggle")
+                _until(lambda: scroll.property("open") is True)
+                _spin(150)
+            centre = child.mapToScene(
+                QPointF(child.property("width") / 2, child.property("height") / 2)
+            )
+        except RuntimeError:
+            break
+
+        _click_at(root, centre)
+        _spin(120)
+        try:
+            still_open = scroll.property("open")
+        except RuntimeError:
+            break
+
+        clicked += 1
+        if still_open is False:
+            closed_by.append(child.metaObject().className())
+
+    assert clicked >= 10, f"only {clicked} controls were reached -- the walk broke"
+    assert closed_by == [], (
+        f"clicking these put the panel away: {sorted(set(closed_by))}"
+    )
+
+
+def test_clicking_the_page_itself_leaves_the_panel_open(tmp_path, ui):
+    """Only bare desk dismisses. The sheet is where the writing is, and a stray
+    click on it while browsing should not also be an instruction."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
     store.createPassword("segredo")
     _spin()
 
@@ -997,13 +1063,15 @@ def test_clicking_inside_the_panel_leaves_it_open(tmp_path, ui):
     assert _until(lambda: filters.property("open") is True)
     _spin()
 
-    middle = filters.mapToScene(
-        QPointF(filters.property("width") / 2, filters.property("height") / 2)
+    sheet = _find_parchment(root)
+    # Right of the panel, so this is sheet and nothing else.
+    on_paper = sheet.mapToScene(
+        QPointF(sheet.property("width") * 0.8, sheet.property("height") / 2)
     )
-    _click_at(root, middle)
+    _click_at(root, on_paper)
     _spin()
 
-    assert filters.property("open") is True, "clicking the panel closed it"
+    assert filters.property("open") is True, "the page put the panel away"
 
 
 def test_the_desk_does_not_swallow_clicks_when_no_panel_is_open(tmp_path, ui):
