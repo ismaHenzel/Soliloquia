@@ -40,12 +40,20 @@ Item {
     // How far the desk tools sit from the corner, and how much room the
     // page-turn strips leave them. The margin is what keeps them off the sheet:
     // at the 640 `Main.qml` allows, the desk beside the scroll is 44.8 points
-    // wide, and a 32-point tool set 9 in reaches 41 of them.
-    readonly property real toolMargin: 9
-    readonly property real toolRoom: 52
+    // wide, and a 40-point tool set 4 in reaches 44 of them. The tool grew and
+    // the margin paid for it -- that 44.8 is the whole budget, and
+    // `test_the_tools_stay_off_the_sheet_at_the_narrowest_window` spends it.
+    readonly property real toolMargin: 4
+    readonly property real toolRoom: 56
 
     // Raised once the two rods have met. Main.qml darkens the screen and locks.
     signal lockRequested()
+
+    // `mapFromScene` is C++ only; from QML the scene is the null item.
+    function overATool(scenePoint) {
+        return glassesTool.contains(glassesTool.mapFromItem(null, scenePoint))
+               || quillTool.contains(quillTool.mapFromItem(null, scenePoint))
+    }
 
     // Desk background: Hokusai's Great Wave, dimmed so the scroll stays
     // the brightest thing on screen.
@@ -66,6 +74,32 @@ Item {
     Rectangle {
         anchors.fill: parent
         color: Theme.deskTint
+    }
+
+    // The desk puts an open panel away. Every other way out has to be known
+    // before it can be used -- the shortcut, Escape, the tool it came from,
+    // picking a result -- and clicking off a thing is what the hand tries
+    // before it remembers any of them.
+    //
+    // Under the sheet on purpose: the wood is what dismisses. Over it, this
+    // would sit between the nib and the paper and take the writing's clicks.
+    Item {
+        anchors.fill: parent
+        enabled: root.browsing
+
+        // A tap is delivered to every handler under it, not just the topmost,
+        // so without this the quill would open the appearance panel and this
+        // layer would shut it again in the same gesture. The tools are the
+        // only things standing on the wood; the wood is what dismisses.
+        TapHandler {
+            onTapped: (point) => {
+                if (root.overATool(point.scenePosition))
+                    return
+
+                filters.close()
+                settings.close()
+            }
+        }
     }
 
     Parchment {
@@ -420,6 +454,8 @@ Item {
 
     // Reachable by mouse at last: both panels have only ever had a shortcut.
     DeskTool {
+        id: glassesTool
+
         anchors.left: parent.left
         anchors.bottom: parent.bottom
         anchors.margins: root.toolMargin
@@ -431,6 +467,8 @@ Item {
     }
 
     DeskTool {
+        id: quillTool
+
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         anchors.margins: root.toolMargin

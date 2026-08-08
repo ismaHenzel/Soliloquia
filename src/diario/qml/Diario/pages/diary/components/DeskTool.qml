@@ -18,12 +18,31 @@ Item {
 
     signal activated()
 
-    implicitWidth: 32
-    implicitHeight: 32
+    implicitWidth: 40
+    implicitHeight: 40
+
+    // How far the glyph is held off the plate's edge. The plate has to read as
+    // something the tool was set down on, and it stops doing that the moment
+    // the strokes run into the corners.
+    readonly property real inset: 3
+    readonly property real glyphSize: root.implicitWidth - 2 * root.inset
 
     Accessible.role: Accessible.Button
     Accessible.name: root.description
     Accessible.onPressAction: root.activated()
+
+    // A plate of shadow for the tool to sit on. The desk is a photograph and
+    // the glyph is thin gold line art laid over it: where the wave breaks pale
+    // the strokes had almost nothing to stand against. Dark enough to lift
+    // them off it, translucent enough that the wave still runs underneath --
+    // an opaque tile would be a widget dropped on a picture.
+    Rectangle {
+        anchors.fill: parent
+        radius: width * 0.26
+        color: Qt.rgba(0, 0, 0, hover.hovered ? 0.42 : 0.3)
+
+        Behavior on color { ColorAnimation { duration: 150 } }
+    }
 
     // The icons are black strokes on nothing, and the desk is nearly black too,
     // so the icon is never drawn: it is the stencil, and what gets painted
@@ -34,12 +53,13 @@ Item {
         id: stencil
 
         anchors.fill: parent
+        anchors.margins: root.inset
         source: root.source
 
         // Asked for at twice the size it is drawn: these are 512-point icons
-        // and a straight downscale to 28 comes back with the strokes crumbling.
-        sourceSize.width: 2 * root.implicitWidth
-        sourceSize.height: 2 * root.implicitHeight
+        // and a straight downscale comes back with the strokes crumbling.
+        sourceSize.width: 2 * root.glyphSize
+        sourceSize.height: 2 * root.glyphSize
         fillMode: Image.PreserveAspectFit
         asynchronous: true
         visible: false
@@ -52,6 +72,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
+        anchors.margins: root.inset
         color: Theme.gold
         opacity: hover.hovered ? 1 : 0.75
 

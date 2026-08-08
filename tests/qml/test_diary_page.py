@@ -907,6 +907,130 @@ def test_the_tools_stay_off_the_sheet_at_the_narrowest_window(tmp_path, ui):
     )
 
 
+def _mean_light(image, x, y, size=6):
+    """Average brightness of a small square of a grab, 0-255."""
+    total = 0
+    for row in range(int(y), int(y) + size):
+        for col in range(int(x), int(x) + size):
+            colour = image.pixelColor(col, row)
+            total += colour.red() + colour.green() + colour.blue()
+
+    return total / (size * size * 3)
+
+
+def test_a_tool_lays_a_dark_but_translucent_plate_on_the_desk(tmp_path, ui):
+    """The glyph is gold line art on near-black wood, and was hard to find.
+
+    The plate has to darken the desk to lift the glyph off it, and has to stay
+    translucent: an opaque tile would be a widget dropped on a photograph.
+    """
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    glasses, _ = _find_tools(root)
+    corner = glasses.mapToScene(QPointF(0, 0))
+    # Just inside the plate, off the glyph the inset holds away from the edge.
+    x, y = corner.x() + 1, corner.y() + 1
+
+    plated = _mean_light(_grab(root), x, y)
+    glasses.setProperty("visible", False)
+    _spin(150)
+    bare = _mean_light(_grab(root), x, y)
+    glasses.setProperty("visible", True)
+
+    assert plated < bare, "the plate does not darken the desk at all"
+    assert plated > bare * 0.35, (
+        f"the plate is all but opaque: {plated:.1f} against {bare:.1f} of bare desk"
+    )
+
+
+# ------------------------------------------------------- closing by the desk
+
+
+def test_clicking_the_desk_closes_the_search_panel(tmp_path, ui):
+    """Every other way out has to be known first; this one is just clicking off."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    filters = _find(root, _has_property("viewNames"))
+    QMetaObject.invokeMethod(filters, "toggle")
+    assert _until(lambda: filters.property("open") is True)
+
+    # The bare desk on the far side from the panel, clear of both tools.
+    _click_at(root, QPointF(root.property("width") - 8, root.property("height") / 2))
+
+    assert _until(lambda: filters.property("open") is False)
+
+
+def test_clicking_the_desk_closes_the_appearance_panel(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    settings = _find(root, _has_property("swatchesShown"))
+    QMetaObject.invokeMethod(settings, "toggle")
+    assert _until(lambda: settings.property("open") is True)
+
+    _click_at(root, QPointF(8, root.property("height") / 2))
+
+    assert _until(lambda: settings.property("open") is False)
+
+
+def test_clicking_inside_the_panel_leaves_it_open(tmp_path, ui):
+    """The dismissal has to stop at the sheet's edge, or the panel is unusable."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.createPassword("segredo")
+    _spin()
+
+    filters = _find(root, _has_property("viewNames"))
+    QMetaObject.invokeMethod(filters, "toggle")
+    assert _until(lambda: filters.property("open") is True)
+    _spin()
+
+    middle = filters.mapToScene(
+        QPointF(filters.property("width") / 2, filters.property("height") / 2)
+    )
+    _click_at(root, middle)
+    _spin()
+
+    assert filters.property("open") is True, "clicking the panel closed it"
+
+
+def test_the_desk_does_not_swallow_clicks_when_no_panel_is_open(tmp_path, ui):
+    """The layer only lives while browsing; otherwise the chevron owns the edge.
+
+    `test_edge_zones_turn_the_page` calls `activated` directly, so it would go
+    on passing with a transparent sheet parked over the whole desk. This one
+    clicks, which is the thing that would break.
+    """
+    path = _written_diary(tmp_path, "página do passado", today="2026-07-18")
+
+    store = DiaryStore(data_file=path, today="2026-07-20")
+    root = ui.load(store)
+    root.setGeometry(0, 0, 1000, 700)
+    store.unlock("segredo")
+    _spin(200)
+
+    last = store.pageCount - 1
+    assert store.currentIndex == last
+
+    _click(root, _find_edge_zones(root)["❮"])
+
+    assert _until(lambda: store.currentIndex == last - 1), (
+        "the click never reached the page-turn strip"
+    )
+
+
 # ------------------------------------------------------------- filter panel
 
 
