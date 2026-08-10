@@ -712,11 +712,13 @@
             "quando DiaryStore.state vira \"unlocked\".",
       regions: [
         { id: "pw-bg", name: "O fundo da mesa", box: [0, 0, 100, 100], cls: "fill-ghost",
-          file: "pages/password/PasswordScroll.qml", tag: "PasswordScroll.qml",
-          what: "A fotografia por trás do pergaminho. Muda conforme a senha esteja sendo criada " +
-                "(register_bg.jpg) ou pedida (unlock_bg.jpg). O caminho vem de Theme.assets.",
-          also: ["shared/Theme.qml", "assets/register_bg.jpg", "assets/unlock_bg.jpg"],
-          types: ["DiaryStore", "Strings"] },
+          file: "shared/Threshold.qml", tag: "Threshold.qml",
+          what: "A fotografia por trás do pergaminho, e o escurecimento por cima dela, são do " +
+                "Threshold; qual fotografia é decisão do PasswordScroll, que passa register_bg.jpg " +
+                "enquanto a senha está sendo criada e unlock_bg.jpg quando só é pedida, com o " +
+                "caminho vindo de Theme.assets.",
+          also: ["pages/password/PasswordScroll.qml", "shared/Theme.qml", "assets/register_bg.jpg", "assets/unlock_bg.jpg"],
+          types: [] },
         { id: "pw-sheet", name: "A folha", box: [26, 8, 48, 84], cls: "fill-paper",
           file: "shared/Parchment.qml", tag: "Parchment.qml",
           what: "A folha pintada por shader, fechada em cima e embaixo por um rolo. Ela sabe se " +
