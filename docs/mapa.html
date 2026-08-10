@@ -721,7 +721,7 @@
           file: "shared/Parchment.qml", tag: "Parchment.qml",
           what: "A folha pintada por shader, fechada em cima e embaixo por um rolo. Ela sabe se " +
                 "enrolar entre as duas pontas — veja rollProgress.",
-          also: ["shared/parchment.frag.qsb", "src/diario/shaders/parchment.frag", "shared/Roller.qml"],
+          also: ["shared/parchment.frag.qsb", "src/diario/shaders/parchment.frag", "shared/Roller.qml", "shared/Threshold.qml"],
           types: [] },
         { id: "pw-roller-top", name: "O rolo de cima", box: [26, 8, 48, 6], cls: "fill-roller",
           file: "shared/Roller.qml", tag: "Roller.qml",
@@ -907,6 +907,7 @@
   var INDEX = [
     ["Main.qml", Q, "A janela, e o Loader que troca a tela da senha pela do diário.", ["DiaryStore"], "diary", "d-bg"],
     ["shared/Theme.qml", Q, "O vocabulário pelo qual as telas leem cor, letra e onde ficam as imagens.", ["Preferences"], "diary", "d-bg"],
+    ["shared/Threshold.qml", Q, "A forma de uma tela de janela inteira: fundo, pergaminho deitado, desenrolar e o tremor da recusa.", [], "locked", "pw-sheet"],
     ["shared/Parchment.qml", Q, "A folha pintada por shader, fechada por um rolo em cada ponta.", [], "diary", "d-sheet"],
     ["shared/parchment.frag.qsb", Q, "O shader compilado. Viaja junto com o Parchment de propósito.", [], "diary", "d-sheet"],
     ["shared/Roller.qml", Q, "A ponta enrolada do pergaminho, desenhada como line art.", [], "diary", "d-roller-top"],

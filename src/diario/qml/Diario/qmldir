@@ -5,6 +5,7 @@ depends QtQuick
 Main 1.0 Main.qml
 
 singleton Theme 1.0 shared/Theme.qml
+Threshold 1.0 shared/Threshold.qml
 Parchment 1.0 shared/Parchment.qml
 Roller 1.0 shared/Roller.qml
 RollerGrip 1.0 shared/RollerGrip.qml
