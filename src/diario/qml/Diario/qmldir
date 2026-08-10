@@ -9,6 +9,7 @@ Parchment 1.0 shared/Parchment.qml
 Roller 1.0 shared/Roller.qml
 RollerGrip 1.0 shared/RollerGrip.qml
 InkField 1.0 shared/InkField.qml
+InkAction 1.0 shared/InkAction.qml
 Pick 1.0 shared/Pick.qml
 LanguagePicker 1.0 shared/LanguagePicker.qml
 

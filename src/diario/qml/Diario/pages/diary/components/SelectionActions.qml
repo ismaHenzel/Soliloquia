@@ -43,7 +43,7 @@ Item {
         anchors.centerIn: parent
         spacing: 8
 
-        Option {
+        InkAction {
             label: Strings.text.mark
             description: Strings.text.markDescription
 
@@ -57,7 +57,7 @@ Item {
             color: Theme.inkFaint
         }
 
-        Option {
+        InkAction {
             label: root.chaptered ? Strings.text.unmarkChapter : Strings.text.createChapter
             description: root.chaptered
                          ? Strings.text.unmarkChapterDescription
@@ -65,48 +65,6 @@ Item {
 
             onActivated: root.chaptered ? root.unchapterRequested()
                                         : root.chapterRequested()
-        }
-    }
-
-    // A word with enough room around it to be aimed at, rather than a word.
-    component Option: Item {
-        id: option
-
-        required property string label
-        required property string description
-
-        signal activated()
-
-        implicitWidth: caption.implicitWidth + 20
-        implicitHeight: caption.implicitHeight + 12
-
-        Accessible.role: Accessible.Button
-        Accessible.name: option.description
-        Accessible.onPressAction: option.activated()
-
-        Text {
-            id: caption
-
-            anchors.centerIn: parent
-            text: option.label
-            textFormat: Text.PlainText
-            font.pixelSize: Theme.fieldSize
-            color: Theme.ink
-            opacity: target.containsMouse ? 1 : 0.75
-
-            Accessible.ignored: true
-
-            Behavior on opacity { NumberAnimation { duration: 120 } }
-        }
-
-        MouseArea {
-            id: target
-
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-
-            onClicked: option.activated()
         }
     }
 }

@@ -795,7 +795,8 @@
           file: "pages/diary/components/SelectionActions.qml", tag: "SelectionActions.qml",
           what: "As duas coisas em que um trecho selecionado pode virar — marcar (Ctrl+M) e criar " +
                 "capítulo — oferecidas onde o olho já está, não no pé da página, que é onde ficam " +
-                "os rolos que trancam o diário.",
+                "os rolos que trancam o diário." +
+                " As duas palavras são InkAction, o mesmo controle que as telas de senha usam.",
           also: [], types: ["Strings"] },
         { id: "d-edge-l", name: "Virar para trás", box: [0, 20, 6, 56], cls: "fill-ghost",
           file: "pages/diary/components/EdgeZone.qml", tag: "EdgeZone.qml",
@@ -911,6 +912,7 @@
     ["shared/Roller.qml", Q, "A ponta enrolada do pergaminho, desenhada como line art.", [], "diary", "d-roller-top"],
     ["shared/RollerGrip.qml", Q, "A metade invisível do rolo: o que faz dele um botão.", [], "diary", "d-roller-top"],
     ["shared/InkField.qml", Q, "Campo de senha escrito a tinta, não num widget.", [], "locked", "pw-field"],
+    ["shared/InkAction.qml", Q, "Uma palavra com espaço em volta para ser mirada: as ações da barra de seleção e das telas de senha.", [], "diary", "d-sel"],
     ["shared/Pick.qml", Q, "Uma escolha nomeada, sublinhada enquanto está em vigor.", [], "diary", "t-mode"],
     ["shared/LanguagePicker.qml", Q, "Os três idiomas, cada um nomeado na própria língua.", ["Preferences"], "locked", "pw-lang"],
     ["pages/diary/DiaryPage.qml", Q, "A página inteira: mesa, folha, texto e os atalhos.", ["DiaryStore", "Preferences", "Strings", "HighlightMarker", "ChapterFormatter"], "diary", "d-text"],
