@@ -113,6 +113,7 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         ),
         "readFailed": "Não foi possível ler o diário",
         "saveFailed": "Falha ao salvar o diário",
+        "destroyFailed": "Não foi possível apagar o diário",
         "alreadyOpen": "O Diário Antigo já está aberto em outra janela.",
         # the diary page
         "closeAndLock": "Fechar e trancar o diário",
@@ -177,6 +178,7 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         ),
         "readFailed": "Could not read the diary",
         "saveFailed": "Could not save the diary",
+        "destroyFailed": "The diary could not be erased",
         "alreadyOpen": "O Diário Antigo is already open in another window.",
         "closeAndLock": "Close and lock the diary",
         "previousPage": "Previous page",
@@ -239,6 +241,7 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         ),
         "readFailed": "No se pudo leer el diario",
         "saveFailed": "No se pudo guardar el diario",
+        "destroyFailed": "No se pudo borrar el diario",
         "alreadyOpen": "O Diário Antigo ya está abierto en otra ventana.",
         "closeAndLock": "Cerrar y trancar el diario",
         "previousPage": "Página anterior",

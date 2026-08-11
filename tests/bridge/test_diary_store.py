@@ -1,6 +1,10 @@
+import threading
+import time
+
 import pytest
 
-from diario.bridge.diary_store import DiaryStore
+from diario.bridge import diary_store
+from diario.bridge.diary_store import DiaryStore, backup_of
 from diario.core import crypto
 
 
@@ -507,3 +511,160 @@ def test_the_store_reports_a_key_and_not_a_sentence(tmp_path, qapp):
     store.createPassword("")
 
     assert errors == [("emptyPassword", "")]
+
+
+# ------------------------------------------------- changing the password
+
+
+def test_the_right_password_is_recognised(tmp_path):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+
+    assert store.verifyPassword("segredo") is True
+    assert store.verifyPassword("outra") is False
+    assert store.verifyPassword("") is False
+
+
+def test_a_locked_diary_recognises_nothing(tmp_path):
+    """There is no key in memory to compare against, and no file is read."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+
+    assert store.verifyPassword("segredo") is False
+
+
+def test_the_new_password_opens_the_diary_and_the_old_one_does_not(tmp_path):
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+
+    assert store.changePassword("outra") is True
+    store.finalize()
+
+    reopened = DiaryStore(data_file=path)
+    assert reopened.unlock("outra") is True
+    assert reopened.currentText == "meu texto secreto"
+
+    stale = DiaryStore(data_file=path)
+    assert stale.unlock("segredo") is False
+
+
+def test_the_old_password_is_left_no_copy_to_open(tmp_path):
+    """The .bak is a whole diary under the password just abandoned."""
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("primeiro")
+    store.saveNow()
+    store.setCurrentText("segundo")
+
+    store.changePassword("outra")
+
+    assert not backup_of(path).exists()
+
+    # The autosave is still armed and the worker still holds this store. Left
+    # that way, the last reference is dropped on the worker thread, the timer
+    # is killed from the wrong thread and a later test's event loop walks into
+    # freed memory. `finalize` puts both down here, on this thread.
+    store.finalize()
+
+
+def test_an_empty_new_password_is_refused(tmp_path):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+
+    assert store.changePassword("") is False
+    assert store.verifyPassword("segredo") is True, "the old key was thrown away"
+
+
+# ------------------------------------------------------ destroying it all
+
+
+def test_destroying_takes_both_files(tmp_path):
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("primeiro")
+    store.saveNow()
+    store.setCurrentText("segundo")
+    store.saveNow()
+
+    assert store.destroy() is True
+
+    assert not path.exists()
+    assert not backup_of(path).exists(), "the diary is still on disk, encrypted"
+
+
+def test_destroying_starts_the_diary_over(tmp_path):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+
+    store.destroy()
+
+    assert store.state == "first_run"
+    assert store.pageCount == 0
+    assert store.currentText == ""
+
+
+def test_a_write_in_flight_does_not_bring_the_diary_back(tmp_path, monkeypatch):
+    """The one ordering that matters.
+
+    A save already on the worker finishes after the files are unlinked and
+    writes the diary straight back, which is a destruction that undoes itself
+    a moment later. Draining before deleting is what stops it.
+
+    The disk write is slowed on purpose. At full speed the worker wins the
+    race on its own nearly every time, and the test stays green with the drain
+    deleted -- a race decided by luck holds nothing. Slowing it makes the
+    window real: `in_flight` proves the save is on the worker before the
+    destruction starts, and `landed` proves it finished before we look.
+    """
+    path = tmp_path / "diary.enc"
+    in_flight = threading.Event()
+    landed = threading.Event()
+    real_write = diary_store._atomic_write
+
+    def slow_write(target, blob):
+        in_flight.set()
+        time.sleep(0.3)
+        real_write(target, blob)
+        landed.set()
+
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+
+    monkeypatch.setattr(diary_store, "_atomic_write", slow_write)
+    store.saveNow()
+    assert in_flight.wait(5), "the save never reached the worker"
+
+    store.destroy()
+
+    assert landed.wait(5), "the save never finished"
+    assert not path.exists()
+    assert not backup_of(path).exists()
+
+
+def test_a_diary_created_after_a_destruction_still_reaches_the_disk(tmp_path):
+    """`shutdown` closes the executor for good; without a new one the save is
+    a no-op and the loss is silent.
+
+    The `saveNow` is the whole test: it is what the autosave timer calls, and
+    it is the only path that goes through the worker. Without it the writing
+    reaches the disk by `finalize`'s synchronous save whether the worker is
+    alive or dead, and a closed executor goes unnoticed.
+    """
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.destroy()
+
+    assert store.createPassword("nova") is True
+    store.setCurrentText("começando de novo")
+    store.saveNow()
+    store.finalize()
+
+    reopened = DiaryStore(data_file=path)
+    assert reopened.unlock("nova") is True
+    assert reopened.currentText == "começando de novo"

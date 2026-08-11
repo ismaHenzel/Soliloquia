@@ -8,6 +8,7 @@ signals, a debounce timer and a file.
 
 from __future__ import annotations
 
+import hmac
 import json
 import os
 import shutil
@@ -74,11 +75,17 @@ def default_data_file() -> Path:
     return Path(base) / "diary.enc"
 
 
+def backup_of(path: Path) -> Path:
+    """Where `_rotate_backup` keeps the previous good file."""
+
+    return path.with_suffix(path.suffix + ".bak")
+
+
 def _rotate_backup(path: Path) -> None:
     """Keep the previous good file as `<name>.bak` before it is overwritten."""
 
     if path.exists():
-        shutil.copy2(path, path.with_suffix(path.suffix + ".bak"))
+        shutil.copy2(path, backup_of(path))
 
 
 def _atomic_write(path: Path, blob: bytes) -> None:
@@ -272,6 +279,90 @@ class DiaryStore(QObject):
 
         self._set_state(STATE_LOCKED)
         self._announce_reload()
+
+    @Slot(str, result=bool)
+    def verifyPassword(self, password: str) -> bool:
+        """Whether `password` is the one this diary is sealed with.
+
+        Derives with the salt already in memory: no read, no decryption. And
+        `compare_digest` rather than `==`, because comparing secrets by
+        equality answers in how long it takes how much of the guess was right.
+        """
+        if self._state != STATE_UNLOCKED or self._sealed is None:
+            return False
+
+        return hmac.compare_digest(
+            crypto.derive_key(password, self._sealed.salt), self._sealed.key
+        )
+
+    @Slot(str, result=bool)
+    def changePassword(self, password: str) -> bool:
+        """Seal the diary again under a new password.
+
+        Nothing is decrypted: the pages are already here. A new salt, a new
+        key, one write.
+
+        The old `.bak` goes afterwards. It is a whole diary under the password
+        being abandoned, and leaving it would make the change a gesture -- the
+        corruption message this app shows names that very file as the way
+        back. The cost is a short while with no copy, until the next save
+        writes one under the new key.
+        """
+        if not password:
+            self.errorOccurred.emit("emptyPassword", "")
+            return False
+        if self._state != STATE_UNLOCKED or self._sealed is None:
+            return False
+
+        salt = crypto.generate_salt()
+        self._sealed = _Sealed(crypto.derive_key(password, salt), salt)
+        self._save_sync()
+        backup_of(self._data_file).unlink(missing_ok=True)
+
+        return True
+
+    @Slot(result=bool)
+    def destroy(self) -> bool:
+        """Erase the diary from the disk and from memory, and start over.
+
+        The order is the whole of it:
+
+        1. stop the timer, so nothing new is scheduled;
+        2. change the state, so `_can_save` refuses anything new;
+        3. drain the worker, so a write already in flight lands *before* the
+           files go -- one that landed after would put the diary back;
+        4. only then delete, both files;
+        5. wipe what is in memory;
+        6. give the session a new worker, because `shutdown` closes the old one
+           for good and a password created a moment from now has to be able to
+           save.
+
+        The screen does not swap here: `Main.qml` is showing a threshold, and a
+        threshold outranks the state. It swaps when the caller closes it.
+        """
+        if self._closed:
+            return False
+
+        self._autosave.stop()
+        self._set_state(STATE_FIRST_RUN)
+        self._executor.shutdown(wait=True)
+        self._executor = ThreadPoolExecutor(max_workers=1)
+
+        try:
+            self._data_file.unlink(missing_ok=True)
+            backup_of(self._data_file).unlink(missing_ok=True)
+        except OSError as exc:
+            self.errorOccurred.emit("destroyFailed", str(exc))
+            return False
+
+        self._pages = []
+        self._index = 0
+        self._sealed = None
+        self._corrupted = False
+
+        self._announce_reload()
+
+        return True
 
     # ------------------------------------------- writing and highlights
     @Slot(str)
