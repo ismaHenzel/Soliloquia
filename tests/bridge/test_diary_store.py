@@ -1,5 +1,6 @@
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -516,7 +517,7 @@ def test_the_store_reports_a_key_and_not_a_sentence(tmp_path, qapp):
 # ------------------------------------------------- changing the password
 
 
-def test_the_right_password_is_recognised(tmp_path):
+def test_the_right_password_is_recognised(tmp_path, qapp):
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
 
@@ -525,14 +526,14 @@ def test_the_right_password_is_recognised(tmp_path):
     assert store.verifyPassword("") is False
 
 
-def test_a_locked_diary_recognises_nothing(tmp_path):
+def test_a_locked_diary_recognises_nothing(tmp_path, qapp):
     """There is no key in memory to compare against, and no file is read."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
 
     assert store.verifyPassword("segredo") is False
 
 
-def test_the_new_password_opens_the_diary_and_the_old_one_does_not(tmp_path):
+def test_the_new_password_opens_the_diary_and_the_old_one_does_not(tmp_path, qapp):
     path = tmp_path / "diary.enc"
     store = DiaryStore(data_file=path)
     store.createPassword("segredo")
@@ -549,7 +550,7 @@ def test_the_new_password_opens_the_diary_and_the_old_one_does_not(tmp_path):
     assert stale.unlock("segredo") is False
 
 
-def test_the_old_password_is_left_no_copy_to_open(tmp_path):
+def test_the_old_password_is_left_no_copy_to_open(tmp_path, qapp):
     """The .bak is a whole diary under the password just abandoned."""
     path = tmp_path / "diary.enc"
     store = DiaryStore(data_file=path)
@@ -569,7 +570,7 @@ def test_the_old_password_is_left_no_copy_to_open(tmp_path):
     store.finalize()
 
 
-def test_an_empty_new_password_is_refused(tmp_path):
+def test_an_empty_new_password_is_refused(tmp_path, qapp):
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
 
@@ -580,7 +581,7 @@ def test_an_empty_new_password_is_refused(tmp_path):
 # ------------------------------------------------------ destroying it all
 
 
-def test_destroying_takes_both_files(tmp_path):
+def test_destroying_takes_both_files(tmp_path, qapp):
     path = tmp_path / "diary.enc"
     store = DiaryStore(data_file=path)
     store.createPassword("segredo")
@@ -595,7 +596,7 @@ def test_destroying_takes_both_files(tmp_path):
     assert not backup_of(path).exists(), "the diary is still on disk, encrypted"
 
 
-def test_destroying_starts_the_diary_over(tmp_path):
+def test_destroying_starts_the_diary_over(tmp_path, qapp):
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
     store.setCurrentText("meu texto secreto")
@@ -607,7 +608,7 @@ def test_destroying_starts_the_diary_over(tmp_path):
     assert store.currentText == ""
 
 
-def test_a_write_in_flight_does_not_bring_the_diary_back(tmp_path, monkeypatch):
+def test_a_write_in_flight_does_not_bring_the_diary_back(tmp_path, qapp, monkeypatch):
     """The one ordering that matters.
 
     A save already on the worker finishes after the files are unlinked and
@@ -646,7 +647,7 @@ def test_a_write_in_flight_does_not_bring_the_diary_back(tmp_path, monkeypatch):
     assert not backup_of(path).exists()
 
 
-def test_a_diary_created_after_a_destruction_still_reaches_the_disk(tmp_path):
+def test_a_diary_created_after_a_destruction_still_reaches_the_disk(tmp_path, qapp):
     """`shutdown` closes the executor for good; without a new one the save is
     a no-op and the loss is silent.
 
@@ -668,3 +669,111 @@ def test_a_diary_created_after_a_destruction_still_reaches_the_disk(tmp_path):
     reopened = DiaryStore(data_file=path)
     assert reopened.unlock("nova") is True
     assert reopened.currentText == "começando de novo"
+
+
+def test_a_write_in_flight_cannot_reseal_the_diary_with_the_old_key(
+    tmp_path, qapp, monkeypatch
+):
+    """A save carries the key it was submitted with, not the current one.
+
+    `saveNow` binds `_sealed` as an argument, so a write still running while
+    the password changes is a whole diary under the key being abandoned.
+    Landing last it overwrites the freshly re-sealed file -- and the `.bak`
+    that could have opened it has just been deleted, so the new password
+    stops opening the diary at all. Draining before re-sealing is what stops
+    it.
+
+    Only the worker's write is slowed, so that it is the one that lands last;
+    slowing both would let the main thread's write finish second and the test
+    would pass with the drain deleted.
+    """
+    path = tmp_path / "diary.enc"
+    in_flight = threading.Event()
+    landed = threading.Event()
+    main = threading.current_thread()
+    real_write = diary_store._atomic_write
+
+    def slow_write(target: Path, blob: bytes) -> None:
+        if threading.current_thread() is main:
+            real_write(target, blob)
+            return
+        in_flight.set()
+        time.sleep(0.3)
+        real_write(target, blob)
+        landed.set()
+
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+
+    monkeypatch.setattr(diary_store, "_atomic_write", slow_write)
+    store.saveNow()
+    assert in_flight.wait(5), "the save never reached the worker"
+
+    assert store.changePassword("outra") is True
+
+    assert landed.wait(5), "the save never finished"
+
+    reopened = DiaryStore(data_file=path)
+    assert reopened.unlock("outra") is True
+    assert reopened.currentText == "meu texto secreto"
+
+    store.finalize()
+
+
+def test_a_change_that_cannot_be_written_keeps_the_old_password_working(
+    tmp_path, qapp, monkeypatch
+):
+    """A full disk must not cost the reader both passwords at once.
+
+    The write is what makes the new password real. Answering True after it
+    failed -- and deleting the `.bak` on the way out -- would leave the file
+    sealed under the abandoned password, the store claiming the new one, and
+    no readable copy left anywhere.
+    """
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+
+    def full_disk(target: Path, blob: bytes) -> None:
+        raise OSError("no space left on device")
+
+    failures = []
+    store.saveFailed.connect(lambda key, detail: failures.append(key))
+    monkeypatch.setattr(diary_store, "_atomic_write", full_disk)
+
+    assert store.changePassword("outra") is False
+
+    assert failures == ["saveFailed"]
+    assert backup_of(path).exists(), "the last readable copy was deleted"
+    assert store.verifyPassword("segredo") is True
+    assert store.verifyPassword("outra") is False
+
+    # No `monkeypatch.undo()` here: the autouse `fast_scrypt` holds the same
+    # MonkeyPatch instance, so undoing would also put SCRYPT_N back to its
+    # production value and the unlock below would derive a different key.
+    # Nothing under this line writes, so the raising `_atomic_write` can stay.
+    stale = DiaryStore(data_file=path)
+    assert stale.unlock("segredo") is True, "the file no longer opens at all"
+
+    store.finalize()
+
+
+def test_a_locked_diary_destroys_nothing(tmp_path, qapp):
+    """Destroying is irreversible, so it costs more than one mis-wired signal.
+
+    The password gate lives in QML, where a wrong `onTriggered` is one line.
+    The store refuses on its own too, the way `verifyPassword` and
+    `changePassword` already do.
+    """
+    path = tmp_path / "diary.enc"
+    first = DiaryStore(data_file=path)
+    first.createPassword("segredo")
+    first.finalize()
+
+    locked = DiaryStore(data_file=path)
+    assert locked.state == "locked"
+
+    assert locked.destroy() is False
+    assert path.exists(), "a locked diary was erased"

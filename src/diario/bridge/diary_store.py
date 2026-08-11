@@ -302,11 +302,23 @@ class DiaryStore(QObject):
         Nothing is decrypted: the pages are already here. A new salt, a new
         key, one write.
 
-        The old `.bak` goes afterwards. It is a whole diary under the password
-        being abandoned, and leaving it would make the change a gesture -- the
-        corruption message this app shows names that very file as the way
-        back. The cost is a short while with no copy, until the next save
-        writes one under the new key.
+        The worker is drained first. `saveNow` binds the key as an argument at
+        submit time, so a write still in flight carries the *old* one; landing
+        after the re-seal it would put a diary under the abandoned password
+        back at `diary.enc`, and the new password would stop opening anything.
+
+        The old `.bak` goes last, and only once the write is known to have
+        landed. It is a whole diary under the password being abandoned, and
+        leaving it would make the change a gesture -- the corruption message
+        this app shows names that very file as the way back. The cost is a
+        short while with no copy, until the next save writes one under the new
+        key.
+
+        A write that fails takes the new key down with it. The file on disk is
+        still sealed with the old password, so keeping the new one in memory
+        would leave the store answering `verifyPassword` for a lock the file
+        does not have, and the next autosave would seal it under a password
+        the reader was told had failed.
         """
         if not password:
             self.errorOccurred.emit("emptyPassword", "")
@@ -314,9 +326,17 @@ class DiaryStore(QObject):
         if self._state != STATE_UNLOCKED or self._sealed is None:
             return False
 
+        self._autosave.stop()
+        self._restart_worker()
+
+        abandoned = self._sealed
         salt = crypto.generate_salt()
         self._sealed = _Sealed(crypto.derive_key(password, salt), salt)
-        self._save_sync()
+
+        if not self._save_sync():
+            self._sealed = abandoned
+            return False
+
         backup_of(self._data_file).unlink(missing_ok=True)
 
         return True
@@ -325,28 +345,32 @@ class DiaryStore(QObject):
     def destroy(self) -> bool:
         """Erase the diary from the disk and from memory, and start over.
 
+        Only an open diary can be destroyed. The password gate lives in QML,
+        where a wrong `onTriggered` is one line; an irreversible operation
+        should cost more than one mis-wired signal.
+
         The order is the whole of it:
 
         1. stop the timer, so nothing new is scheduled;
         2. change the state, so `_can_save` refuses anything new;
-        3. drain the worker, so a write already in flight lands *before* the
-           files go -- one that landed after would put the diary back;
+        3. drain the worker and put a fresh one in its place. The drain is why
+           the deletes come after: a write already in flight would otherwise
+           land on the other side of them and put the diary back. The
+           replacement rides along here, above everything that can fail out of
+           this function, so that a destruction that dies on a bad `unlink`
+           still leaves the session somewhere to save;
         4. only then delete, both files;
-        5. wipe what is in memory;
-        6. give the session a new worker, because `shutdown` closes the old one
-           for good and a password created a moment from now has to be able to
-           save.
+        5. wipe what is in memory.
 
         The screen does not swap here: `Main.qml` is showing a threshold, and a
         threshold outranks the state. It swaps when the caller closes it.
         """
-        if self._closed:
+        if self._closed or self._state != STATE_UNLOCKED:
             return False
 
         self._autosave.stop()
         self._set_state(STATE_FIRST_RUN)
-        self._executor.shutdown(wait=True)
-        self._executor = ThreadPoolExecutor(max_workers=1)
+        self._restart_worker()
 
         try:
             self._data_file.unlink(missing_ok=True)
@@ -556,13 +580,32 @@ class DiaryStore(QObject):
         """Snapshot every page as UTF-8 JSON, ready to be sealed."""
         return json.dumps({"pages": self._pages}, ensure_ascii=False).encode("utf-8")
 
-    def _save_sync(self) -> None:
-        """Encrypt and write on the calling thread, for setup and shutdown."""
-        if self._sealed is None:
-            return
-        self._write_encrypted(self._sealed, self._payload())
+    def _restart_worker(self) -> None:
+        """Wait for a write in flight to land, then hand over a fresh worker.
 
-    def _write_encrypted(self, sealed: _Sealed, payload: bytes) -> None:
+        `shutdown` waits for the queue to empty and then closes the executor
+        for good, so the replacement is part of the same move: whatever comes
+        next -- an autosave, a password created a moment from now -- still
+        needs somewhere to run. Nothing is replaced after `finalize`, which is
+        the session's promise that there is no next.
+        """
+        self._executor.shutdown(wait=True)
+
+        if not self._closed:
+            self._executor = ThreadPoolExecutor(max_workers=1)
+
+    def _save_sync(self) -> bool:
+        """Encrypt and write on the calling thread, for setup and shutdown.
+
+        Returns whether the diary reached the disk, for the one caller that
+        cannot go on without knowing -- `changePassword`, which deletes the
+        last readable copy on the strength of this answer.
+        """
+        if self._sealed is None:
+            return False
+        return self._write_encrypted(self._sealed, self._payload())
+
+    def _write_encrypted(self, sealed: _Sealed, payload: bytes) -> bool:
         """Seal `payload` and put it on disk, keeping the previous file as .bak."""
         try:
             blob = crypto.encrypt(sealed.key, sealed.salt, payload)
@@ -572,6 +615,9 @@ class DiaryStore(QObject):
             # A full, read-only or vanished disk: the one failure the reader can
             # actually act on, and the only one worth interrupting them for.
             self.saveFailed.emit("saveFailed", str(exc))
+            return False
+
+        return True
 
     def _report_unexpected_failure(self, write: Future) -> None:
         """Surface a worker-thread crash the Future would otherwise swallow."""
