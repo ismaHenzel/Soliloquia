@@ -335,7 +335,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
 
         // The same 80% the search panel takes, floored the same way the width
-        // below is: below roughly 660 the share alone is shorter than the seven
+        // below is: below roughly 660 the share alone is shorter than the eight
         // rows, and what does not fit rolls inside the sheet instead of being
         // shown. At the 480 `Main.qml` allows even the floor is more than the
         // window has, so the panel takes the whole of it and the rows roll.

@@ -57,6 +57,7 @@ Item {
         if (!DiaryStore.verifyPassword(current.text)) {
             root.errorKey = "wrongPassword"
             current.text = ""
+            current.forceActiveFocus()
             threshold.shake()
             return
         }
@@ -89,6 +90,7 @@ Item {
         if (chosen.text !== repeated.text) {
             root.errorKey = "passwordsDoNotMatch"
             repeated.text = ""
+            repeated.forceActiveFocus()
             threshold.shake()
             return
         }
