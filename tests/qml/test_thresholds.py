@@ -15,6 +15,7 @@ from helpers.qmltree import spin as _spin
 from helpers.qmltree import until as _until
 from PySide6.QtCore import Q_ARG, QMetaObject, Qt
 
+from diario.bridge import diary_store
 from diario.bridge.diary_store import DiaryStore
 from diario.core.strings import TEXTS
 
@@ -406,6 +407,69 @@ def test_new_passwords_that_disagree_are_refused(tmp_path, ui):
     _spin()
 
     assert store.verifyPassword("segredo") is True, "the password changed anyway"
+
+
+def test_an_empty_new_password_says_so_and_stays_on_the_screen(tmp_path, ui):
+    """`changePassword` returns `false` for two reachable reasons -- a blank
+    new password and a write that never landed -- and the screen used to
+    answer both with "emptyPassword" regardless of which one happened. This
+    is the branch where the new password really is blank, so that key is
+    finally the right one, and this is what proves it is read from the store
+    rather than guessed."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    screen.setProperty("fresh", "")
+    screen.setProperty("again", "")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin()
+
+    assert screen.property("errorKey") == "emptyPassword"
+    assert root.property("threshold") == "changePassword", "the screen left anyway"
+    assert store.verifyPassword("segredo") is True, "the password changed anyway"
+
+
+def test_a_write_that_fails_says_so_and_does_not_blame_the_password(
+    tmp_path, ui, monkeypatch
+):
+    """The other reachable reason `changePassword` can return `false`: the
+    write itself failed, on a full or read-only disk. The screen used to
+    collapse this into "the password cannot be empty", which is wrong and
+    unactionable -- the password was fine. `DiaryStore.saveFailed` is what
+    actually carries this reason, the same signal `DiaryPage.qml` listens for
+    when it is the one on screen; while a threshold covers the page, nothing
+    was listening at all."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    def full_disk(target, blob):
+        raise OSError("no space left on device")
+
+    monkeypatch.setattr(diary_store, "_atomic_write", full_disk)
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    screen.setProperty("fresh", "nova")
+    screen.setProperty("again", "nova")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin()
+
+    assert screen.property("errorKey") == "saveFailed", (
+        "a failed write was blamed on an empty password"
+    )
+    assert root.property("threshold") == "changePassword", "the screen left anyway"
+    assert store.verifyPassword("segredo") is True, "the password changed anyway"
+    assert store.verifyPassword("nova") is False
 
 
 def test_changing_the_password_returns_to_the_diary_and_says_so(tmp_path, ui):

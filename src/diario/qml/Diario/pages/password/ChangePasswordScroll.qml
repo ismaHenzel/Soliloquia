@@ -24,8 +24,16 @@ Item {
     property alias again: repeated.text
 
     property string errorKey: ""
-    readonly property string errorText: root.errorKey === ""
-                                        ? "" : Strings.text[root.errorKey]
+    // The operating system's own message for a failed write, carried
+    // alongside the key the same way `PasswordScroll.qml` carries it --
+    // `errorKey` alone says a write failed, not why the disk refused it.
+    property string errorDetail: ""
+    readonly property string errorText: {
+        if (root.errorKey === "")
+            return ""
+        const said = Strings.text[root.errorKey]
+        return root.errorDetail === "" ? said : said + ": " + root.errorDetail
+    }
 
     // Carries the key of what to say on the diary's own footer, or "" for
     // nothing to say. `Main.qml` hands it to the page.
@@ -33,6 +41,7 @@ Item {
 
     function submit() {
         root.errorKey = ""
+        root.errorDetail = ""
         if (!DiaryStore.verifyPassword(current.text)) {
             root.errorKey = "wrongPassword"
             current.text = ""
@@ -48,23 +57,29 @@ Item {
     // calling this directly from the first step. The field is never cleared
     // on success, so re-verifying it costs nothing on the path where it was
     // already right.
+    //
+    // `changePassword` returning `false` has two reachable causes -- a blank
+    // new password, or a write that never reached the disk -- and they are
+    // not the same sentence. Guessing "emptyPassword" for both would tell
+    // someone whose password was fine and whose disk was full that the
+    // password was the problem. The `Connections` below is what actually
+    // answers which one happened: the store emits before this call returns,
+    // so `errorKey` is already the right one by the time `commit()` reads
+    // the result.
     function commit() {
         if (!root.confirming || !DiaryStore.verifyPassword(current.text))
             return
 
         root.errorKey = ""
+        root.errorDetail = ""
         if (chosen.text !== repeated.text) {
             root.errorKey = "passwordsDoNotMatch"
             repeated.text = ""
             threshold.shake()
             return
         }
-        if (!DiaryStore.changePassword(chosen.text)) {
-            root.errorKey = "emptyPassword"
-            threshold.shake()
-            return
-        }
-        root.dismissed("passwordChanged")
+        if (DiaryStore.changePassword(chosen.text))
+            root.dismissed("passwordChanged")
     }
 
     // One step back, or out -- the same wherever you are, by Escape or by the
@@ -74,6 +89,7 @@ Item {
     // sitting under.
     function back() {
         root.errorKey = ""
+        root.errorDetail = ""
         if (root.confirming)
             root.confirming = false
         else
@@ -84,6 +100,28 @@ Item {
         sequence: "Escape"
 
         onActivated: root.back()
+    }
+
+    Connections {
+        target: DiaryStore
+
+        // The store reports what went wrong, not how to say it, the same way
+        // `PasswordScroll.qml` reads `errorOccurred` -- `emptyPassword` comes
+        // through here, `saveFailed` through the sibling signal `DiaryPage.qml`
+        // listens for when it is the one on screen. Neither reaches anyone
+        // while this screen is up unless this listens too: `Main.qml` is a
+        // single `Loader`, and the diary page this signal was written for does
+        // not exist while a threshold covers it.
+        function onErrorOccurred(key, detail) {
+            root.errorKey = key
+            root.errorDetail = detail
+            threshold.shake()
+        }
+        function onSaveFailed(key, detail) {
+            root.errorKey = key
+            root.errorDetail = detail
+            threshold.shake()
+        }
     }
 
     Threshold {
