@@ -157,6 +157,17 @@ Module {
         }
         Method { name: "lock" }
         Method {
+            name: "verifyPassword"
+            type: "bool"
+            Parameter { name: "a1"; type: "QString" }
+        }
+        Method {
+            name: "changePassword"
+            type: "bool"
+            Parameter { name: "a1"; type: "QString" }
+        }
+        Method { name: "destroy"; type: "bool" }
+        Method {
             name: "setCurrentText"
             Parameter { name: "a1"; type: "QString" }
         }

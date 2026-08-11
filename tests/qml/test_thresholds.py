@@ -176,6 +176,101 @@ def test_cancelling_a_threshold_gives_the_diary_back(tmp_path, ui):
     assert store.currentText == "meu texto secreto", "the text did not survive"
 
 
+def _destroy_screen(root):
+    return _find(root, _has_property("asking"))
+
+
+def _open_destroy(root):
+    page = _find(root, _has_property("fontSize"))
+    QMetaObject.invokeMethod(page, "destroyRequested")
+    _spin()
+    screen = _destroy_screen(root)
+    assert screen is not None, "the destroy screen never loaded"
+    return screen
+
+
+def test_the_wrong_password_does_not_get_past_the_first_step(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "errada")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+
+    assert screen.property("asking") is True, "a wrong password reached the question"
+    assert store.state == "unlocked"
+
+
+def test_the_right_password_reaches_the_question_but_destroys_nothing(tmp_path, ui):
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.saveNow()
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+
+    assert screen.property("asking") is False, "the question never came"
+    assert path.exists(), "the diary went before anybody said yes"
+
+
+def test_confirming_destroys_the_diary_and_asks_for_a_new_password(tmp_path, ui):
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+    store.saveNow()
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    QMetaObject.invokeMethod(screen, "confirm")
+    _spin(600)
+
+    assert not path.exists()
+    assert store.state == "first_run"
+    assert root.property("threshold") == "", "the threshold stayed up"
+    assert _find(root, _has_property("registering")) is not None, (
+        "the screen that asks for a new password never came"
+    )
+
+
+def test_escape_backs_out_of_the_destroy_screen(tmp_path, ui):
+    """Escape closes every other panel in this app; a screen that swallowed it
+    would be the first thing here with no way out but the mouse."""
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.saveNow()
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("asking") is False
+
+    QMetaObject.invokeMethod(screen, "back")
+    _spin()
+    assert screen.property("asking") is True, "escape did not step back"
+
+    QMetaObject.invokeMethod(screen, "back")
+    _spin()
+    assert root.property("threshold") == "", "escape did not leave"
+    assert path.exists(), "backing out destroyed the diary"
+
+
 def test_a_notice_left_by_a_screen_is_said_by_the_diary(tmp_path, ui):
     """The hook task 6 hands "the password was changed" to, driven from here.
 
