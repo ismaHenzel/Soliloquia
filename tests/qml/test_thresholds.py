@@ -472,6 +472,31 @@ def test_a_write_that_fails_says_so_and_does_not_blame_the_password(
     assert store.verifyPassword("nova") is False
 
 
+def test_a_stray_autosave_failure_does_not_touch_the_change_screen(tmp_path, ui):
+    """Opening this screen does not stop the diary's autosave -- only
+    `changePassword` does, and only for the moment it runs. An edit made just
+    before opening the screen can leave a write in flight on the worker
+    thread, and if that write fails, `DiaryStore.saveFailed` arrives here
+    queued, whenever the worker gets to it, with nothing to do with anything
+    typed on this screen. Without `awaitingChangeResult` this would have been
+    shown -- and shaken for -- as if it were about a password just entered,
+    while the screen sat open and idle."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+
+    store.saveFailed.emit("saveFailed", "no space left on device")
+    _spin()
+
+    assert screen.property("errorKey") == "", (
+        "a stray autosave failure reached the screen"
+    )
+    assert screen.property("confirming") is False, "the stray signal moved the step"
+
+
 def test_changing_the_password_returns_to_the_diary_and_says_so(tmp_path, ui):
     """The only test here that hands `dismissed` a real, non-empty key -- every
     test before this task passed "". Two ways for that hand-over to be inert,

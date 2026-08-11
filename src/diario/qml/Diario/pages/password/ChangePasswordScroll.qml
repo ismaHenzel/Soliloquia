@@ -35,6 +35,18 @@ Item {
         return root.errorDetail === "" ? said : said + ": " + root.errorDetail
     }
 
+    // True only for the extent of the `DiaryStore.changePassword` call inside
+    // `commit()`, not for this screen's whole life. Opening this screen does
+    // not stop the diary's autosave -- only `changePassword` does, and only
+    // once it runs -- so a write from an edit made moments before arriving
+    // here can still be in flight on the worker thread, and a `saveFailed`
+    // it raises crosses back to this screen queued, whenever it lands, with
+    // nothing to do with anything typed here. `changePassword` reports its
+    // own failures synchronously on the GUI thread before it returns, which
+    // is what makes setting this immediately before the call and clearing it
+    // immediately after enough to tell the two apart.
+    property bool awaitingChangeResult: false
+
     // Carries the key of what to say on the diary's own footer, or "" for
     // nothing to say. `Main.qml` hands it to the page.
     signal dismissed(string noticeKey)
@@ -65,7 +77,9 @@ Item {
     // password was the problem. The `Connections` below is what actually
     // answers which one happened: the store emits before this call returns,
     // so `errorKey` is already the right one by the time `commit()` reads
-    // the result.
+    // the result. `awaitingChangeResult` brackets the call so only that
+    // emission is heard, not a stray one from the autosave this screen never
+    // stopped.
     function commit() {
         if (!root.confirming || !DiaryStore.verifyPassword(current.text))
             return
@@ -78,7 +92,12 @@ Item {
             threshold.shake()
             return
         }
-        if (DiaryStore.changePassword(chosen.text))
+
+        root.awaitingChangeResult = true
+        const changed = DiaryStore.changePassword(chosen.text)
+        root.awaitingChangeResult = false
+
+        if (changed)
             root.dismissed("passwordChanged")
     }
 
@@ -112,12 +131,24 @@ Item {
         // while this screen is up unless this listens too: `Main.qml` is a
         // single `Loader`, and the diary page this signal was written for does
         // not exist while a threshold covers it.
+        //
+        // `PasswordScroll.qml` listens the same way for its whole life and
+        // that is safe there, because nothing autosaves while the diary is
+        // locked. It is not safe here: the diary stayed unlocked to reach
+        // this screen, so a save from an edit made just before arriving can
+        // still be in flight, and its answer would otherwise be shown, and
+        // shaken for, as if it were about the password just typed. Guarded
+        // by `awaitingChangeResult` for exactly that reason.
         function onErrorOccurred(key, detail) {
+            if (!root.awaitingChangeResult)
+                return
             root.errorKey = key
             root.errorDetail = detail
             threshold.shake()
         }
         function onSaveFailed(key, detail) {
+            if (!root.awaitingChangeResult)
+                return
             root.errorKey = key
             root.errorDetail = detail
             threshold.shake()
