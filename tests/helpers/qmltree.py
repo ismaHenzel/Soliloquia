@@ -10,7 +10,7 @@ from PySide6.QtCore import (
     Qt,
     QTimer,
 )
-from PySide6.QtGui import QMouseEvent
+from PySide6.QtGui import QKeyEvent, QMouseEvent
 
 
 def find(root, matches):
@@ -100,6 +100,20 @@ def click_at(window, centre):
                 buttons,
                 Qt.KeyboardModifier.NoModifier,
             ),
+        )
+
+
+def key_press(window, key):
+    """A real press and release of `key`, sent to `window`.
+
+    Calling the function a `Shortcut` happens to invoke proves the function
+    works, not that the `Shortcut` is wired to the key at all -- a `Shortcut`
+    that lost its `sequence`, or was deleted outright, would leave a test that
+    only calls the function green.
+    """
+    for kind in (QEvent.Type.KeyPress, QEvent.Type.KeyRelease):
+        QCoreApplication.sendEvent(
+            window, QKeyEvent(kind, key, Qt.KeyboardModifier.NoModifier)
         )
 
 

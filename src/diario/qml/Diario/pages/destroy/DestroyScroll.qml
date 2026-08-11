@@ -37,13 +37,20 @@ Item {
         root.asking = false
     }
 
+    // Re-checks the password rather than trusting `submit()` to have been the
+    // only way here: `asking` is a plain writable property and this function
+    // is public, so a mis-wired signal is one line away from calling this
+    // directly from step one. The field is never cleared on success, so
+    // re-verifying it costs nothing on the path where it was already right.
     function confirm() {
+        if (root.asking || !DiaryStore.verifyPassword(password.text))
+            return
         DiaryStore.destroy()
         root.dismissed()
     }
 
-    // One step back, or out. Escape reaches this, and so does the second word
-    // of the row, so both mean the same thing wherever you are.
+    // One step back, or out. Escape reaches this, and so does one of the two
+    // words of the row -- which one moves between steps, see the row below.
     function back() {
         if (root.asking)
             root.dismissed()
@@ -104,23 +111,28 @@ Item {
             color: Theme.danger
         }
 
+        // The question swaps which side is destructive: on step one the
+        // first word advances (keepGoing) and the second cancels. A
+        // reflexive second click lands at the same spot, not on the same
+        // word -- so if the destroy word took the first slot on step two, it
+        // would land there instead. Here the first slot steps back (goBack)
+        // and only the second word, destroyConfirm, erases anything.
         Row {
             anchors.horizontalCenter: parent.horizontalCenter
             spacing: 18
 
             InkAction {
-                label: root.asking ? Strings.text.keepGoing
-                                   : Strings.text.destroyConfirm
+                label: root.asking ? Strings.text.keepGoing : Strings.text.goBack
                 description: label
 
-                onActivated: root.asking ? root.submit() : root.confirm()
+                onActivated: root.asking ? root.submit() : root.back()
             }
 
             InkAction {
-                label: root.asking ? Strings.text.cancel : Strings.text.goBack
+                label: root.asking ? Strings.text.cancel : Strings.text.destroyConfirm
                 description: label
 
-                onActivated: root.back()
+                onActivated: root.asking ? root.back() : root.confirm()
             }
         }
     }

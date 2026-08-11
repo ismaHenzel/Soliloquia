@@ -10,9 +10,10 @@ from helpers.qmltree import click as _click
 from helpers.qmltree import find as _find
 from helpers.qmltree import find_all as _find_all
 from helpers.qmltree import has_property as _has_property
+from helpers.qmltree import key_press as _key_press
 from helpers.qmltree import spin as _spin
 from helpers.qmltree import until as _until
-from PySide6.QtCore import Q_ARG, QMetaObject
+from PySide6.QtCore import Q_ARG, QMetaObject, Qt
 
 from diario.bridge.diary_store import DiaryStore
 from diario.core.strings import TEXTS
@@ -189,6 +190,22 @@ def _open_destroy(root):
     return screen
 
 
+def _click_word(root, key):
+    """Clicks the one action in the tree whose rendered label is `key`.
+
+    By label rather than by position in the row: the destroy screen swaps
+    which slot is destructive between its two steps, so a fixed offset would
+    aim at the wrong word depending on when it ran.
+    """
+    words = [
+        child
+        for child in _find_all(root, _has_property("label"))
+        if child.property("label") in _wording(key)
+    ]
+    assert len(words) == 1, f"expected one word for {key}, found {len(words)}"
+    _click(root, words[0])
+
+
 def test_the_wrong_password_does_not_get_past_the_first_step(tmp_path, ui):
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     root = ui.load(store)
@@ -245,9 +262,34 @@ def test_confirming_destroys_the_diary_and_asks_for_a_new_password(tmp_path, ui)
     )
 
 
-def test_escape_backs_out_of_the_destroy_screen(tmp_path, ui):
-    """Escape closes every other panel in this app; a screen that swallowed it
-    would be the first thing here with no way out but the mouse."""
+def test_clicking_the_advance_word_checks_the_password_first(tmp_path, ui):
+    """`submit`/`confirm` above are called by `QMetaObject.invokeMethod`, which
+    proves the functions themselves are right but nothing about which word in
+    the row calls which one. Inverting the row's wiring would still pass every
+    test above while making a click on the first word destroy the diary with
+    no password checked and no question asked -- only a real click on the
+    rendered word closes that gap."""
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.saveNow()
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    _click_word(root, "keepGoing")
+    _spin()
+
+    assert screen.property("asking") is False, "the click did not advance the step"
+    assert path.exists(), "the diary went before anybody said yes"
+
+
+def test_clicking_the_destructive_word_destroys_the_diary(tmp_path, ui):
+    """The other half of the same seam: the word that actually erases the
+    diary has to be the one bound to `confirm`, and only a click aimed at its
+    rendered label proves that -- the destructive word moves to the other
+    slot on this step, see `DestroyScroll.qml`."""
     path = tmp_path / "diary.enc"
     store = DiaryStore(data_file=path)
     root = ui.load(store)
@@ -261,11 +303,59 @@ def test_escape_backs_out_of_the_destroy_screen(tmp_path, ui):
     _spin()
     assert screen.property("asking") is False
 
-    QMetaObject.invokeMethod(screen, "back")
+    _click_word(root, "destroyConfirm")
+    _spin(600)
+
+    assert not path.exists()
+
+
+def test_confirming_before_the_question_does_nothing(tmp_path, ui):
+    """`confirm` is a public function and `asking` a plain writable property,
+    so a mis-wired signal is one line away from calling `confirm` straight
+    from step one. The guard inside it is the only thing standing between
+    that and an unconditional erase -- calling it before the question was
+    ever asked has to be a no-op."""
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.saveNow()
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "confirm")
+    _spin(600)
+
+    assert screen.property("asking") is True, "confirm advanced the step by itself"
+    assert path.exists(), "confirm erased the diary before the question was asked"
+    assert store.state == "unlocked"
+
+
+def test_escape_backs_out_of_the_destroy_screen(tmp_path, ui):
+    """Escape closes every other panel in this app; a screen that swallowed it
+    would be the first thing here with no way out but the mouse. A real key
+    event is what proves the `Shortcut` itself is wired -- calling `back()` by
+    hand exercises the function but says nothing about whether Escape reaches
+    it."""
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.saveNow()
+    _spin()
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("asking") is False
+
+    _key_press(root, Qt.Key_Escape)
     _spin()
     assert screen.property("asking") is True, "escape did not step back"
 
-    QMetaObject.invokeMethod(screen, "back")
+    _key_press(root, Qt.Key_Escape)
     _spin()
     assert root.property("threshold") == "", "escape did not leave"
     assert path.exists(), "backing out destroyed the diary"
