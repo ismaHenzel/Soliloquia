@@ -21,16 +21,28 @@ Item {
     property alias typed: password.text
 
     property string errorKey: ""
-    readonly property string errorText: root.errorKey === ""
-                                        ? "" : Strings.text[root.errorKey]
+    // The operating system's own message for a refused delete, carried
+    // alongside the key the same way `ChangePasswordScroll.qml` and
+    // `PasswordScroll.qml` carry it. `errorKey` alone says the diary could not
+    // be erased; the detail is the half that says a read-only folder, or a
+    // file held open elsewhere, and it is the half that can be acted on.
+    property string errorDetail: ""
+    readonly property string errorText: {
+        if (root.errorKey === "")
+            return ""
+        const said = Strings.text[root.errorKey]
+        return root.errorDetail === "" ? said : said + ": " + root.errorDetail
+    }
 
     signal dismissed()
 
     function submit() {
         root.errorKey = ""
+        root.errorDetail = ""
         if (!DiaryStore.verifyPassword(password.text)) {
             root.errorKey = "wrongPassword"
             password.text = ""
+            password.forceActiveFocus()
             threshold.shake()
             return
         }
@@ -42,16 +54,34 @@ Item {
     // is public, so a mis-wired signal is one line away from calling this
     // directly from step one. The field is never cleared on success, so
     // re-verifying it costs nothing on the path where it was already right.
+    //
+    // `destroy()` can refuse -- a read-only data folder, a file held open --
+    // and its answer is the only thing that says so. Leaving on `false` shut
+    // this screen onto "create your diary's password" over a diary.enc that
+    // was still there and still opened with the old password; the reader,
+    // doing what that screen asked, then rotated the real diary into the .bak
+    // and overwrote that too. Only `true` leaves; the `Connections` below is
+    // what puts the store's reason on screen, and the store emits it before
+    // this call returns.
     function confirm() {
         if (root.asking || !DiaryStore.verifyPassword(password.text))
             return
-        DiaryStore.destroy()
-        root.dismissed()
+
+        root.errorKey = ""
+        root.errorDetail = ""
+        if (DiaryStore.destroy())
+            root.dismissed()
     }
 
     // One step back, or out. Escape reaches this, and so does one of the two
     // words of the row -- which one moves between steps, see the row below.
+    //
+    // Clears whatever the step being left raised: "the diary could not be
+    // erased" belongs to the question, and one step back it would be left
+    // sitting under the password field as if the password had been refused.
     function back() {
+        root.errorKey = ""
+        root.errorDetail = ""
         if (root.asking)
             root.dismissed()
         else
@@ -62,6 +92,29 @@ Item {
         sequence: "Escape"
 
         onActivated: root.back()
+    }
+
+    Connections {
+        target: DiaryStore
+
+        // The store reports what went wrong, not how to say it, the same way
+        // `PasswordScroll.qml` reads `errorOccurred`. Nothing reaches anyone
+        // while this screen is up unless this listens: `Main.qml` is a single
+        // `Loader`, and the diary page this signal was written for does not
+        // exist while a threshold covers it.
+        //
+        // Unguarded, unlike the change screen's, and on purpose. The stray
+        // answer that one brackets against is an autosave from an edit made
+        // just before arriving here, and an autosave reports on `saveFailed`,
+        // which this screen does not listen for -- nothing here saves. The
+        // only thing that emits `errorOccurred` while this screen is up is
+        // `confirm()`'s own `destroy()`, synchronously, on this thread, which
+        // is why it needs no bracket to tell its answer from anyone else's.
+        function onErrorOccurred(key, detail) {
+            root.errorKey = key
+            root.errorDetail = detail
+            threshold.shake()
+        }
     }
 
     Threshold {
@@ -96,7 +149,10 @@ Item {
 
             anchors.horizontalCenter: parent.horizontalCenter
             visible: root.asking
-            focus: true
+            // Bound to the step rather than a constant `true`, the way the
+            // change screen's fields are: a constant cannot be re-asserted
+            // when the step comes back from the question.
+            focus: root.asking
 
             onAccepted: root.submit()
         }

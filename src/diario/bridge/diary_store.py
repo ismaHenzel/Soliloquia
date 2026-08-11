@@ -319,6 +319,14 @@ class DiaryStore(QObject):
         would leave the store answering `verifyPassword` for a lock the file
         does not have, and the next autosave would seal it under a password
         the reader was told had failed.
+
+        A `.bak` that refuses to go is reported and answered `False`, even
+        though the new password is by then real and on disk. Unwrapped, that
+        `unlink` threw out of a slot and QML read the exception as a falsy
+        answer with nothing said; `False` keeps the screen where it was and
+        now carries a sentence saying why. The one answer that would be wrong
+        here is "done": a whole diary under the abandoned password is still
+        sitting next to the new one.
         """
         if not password:
             self.errorOccurred.emit("emptyPassword", "")
@@ -337,7 +345,11 @@ class DiaryStore(QObject):
             self._sealed = abandoned
             return False
 
-        backup_of(self._data_file).unlink(missing_ok=True)
+        try:
+            backup_of(self._data_file).unlink(missing_ok=True)
+        except OSError as exc:
+            self.errorOccurred.emit("oldCopyNotRemoved", str(exc))
+            return False
 
         return True
 
@@ -362,6 +374,16 @@ class DiaryStore(QObject):
         4. only then delete, both files;
         5. wipe what is in memory.
 
+        A delete that fails puts step 2 back before it answers. The state moves
+        early on purpose -- it is what stops `_can_save` while the worker is
+        drained, and the drain tests turn on that ordering -- so the failing
+        branch unwinds it rather than moving it, and the session is left
+        exactly as it was found: unlocked, holding its pages and its key. Left
+        at `first_run` it sat on a decrypted diary that `verifyPassword`
+        refused to answer for, so the screen could neither try again nor say
+        anything true, while `diary.enc` was still on the disk and still opened
+        with the old password.
+
         The screen does not swap here: `Main.qml` is showing a threshold, and a
         threshold outranks the state. It swaps when the caller closes it.
         """
@@ -376,6 +398,7 @@ class DiaryStore(QObject):
             self._data_file.unlink(missing_ok=True)
             backup_of(self._data_file).unlink(missing_ok=True)
         except OSError as exc:
+            self._set_state(STATE_UNLOCKED)
             self.errorOccurred.emit("destroyFailed", str(exc))
             return False
 

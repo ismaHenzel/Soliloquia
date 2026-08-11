@@ -5,6 +5,8 @@ window has to be asked which threshold is open -- `DiaryStore.state` says
 "unlocked" the whole time either of them is on screen.
 """
 
+from pathlib import Path
+
 import pytest
 from helpers.qmltree import click as _click
 from helpers.qmltree import find as _find
@@ -333,6 +335,118 @@ def test_confirming_before_the_question_does_nothing(tmp_path, ui):
     assert store.state == "unlocked"
 
 
+def _refuse_to_unlink():
+    """A `Path.unlink` that raises on the diary and on nothing else.
+
+    Anything else has to keep working: `_atomic_write` unlinks its own
+    temporary file, and breaking that would fail a later save rather than the
+    destruction under test.
+    """
+    real_unlink = Path.unlink
+
+    def unlink(self, missing_ok=False):
+        if self.name.startswith("diary.enc"):
+            raise PermissionError(f"[Errno 13] Permission denied: '{self}'")
+        real_unlink(self, missing_ok=missing_ok)
+
+    return unlink
+
+
+def _shown_words(root, key):
+    """The rendered lines that open with the wording of `key`, in any language.
+
+    Opens with rather than equals: the error line carries the operating
+    system's own message after the sentence, and that half is the actionable
+    one.
+    """
+    words = _wording(key)
+
+    return [
+        child
+        for child in _find_all(root, _has_property("text"))
+        if isinstance(child.property("text"), str)
+        and any(child.property("text").startswith(word) for word in words)
+    ]
+
+
+def test_a_destruction_that_fails_stays_on_the_screen_and_says_so(
+    tmp_path, ui, monkeypatch
+):
+    """`confirm` used to throw `destroy()`'s answer away and dismiss the screen
+    whatever it said, and the screen listened to the store for nothing at all.
+
+    A refused unlink -- a read-only data folder, a Windows handle on the file
+    -- therefore closed the threshold onto "create your diary's password" over
+    a `diary.enc` that was still there and still opened with the old one. The
+    reader, believing the diary gone, then did what the screen asked, and
+    `createPassword` rotated the real diary into the `.bak` before the next
+    autosave overwrote that too: the destruction happened, unannounced,
+    minutes past the point where it could have been retried.
+    """
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+    _spin()
+
+    monkeypatch.setattr(Path, "unlink", _refuse_to_unlink())
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("asking") is False
+
+    QMetaObject.invokeMethod(screen, "confirm")
+    _spin(600)
+
+    assert screen.property("errorKey") == "destroyFailed"
+    assert screen.property("errorDetail") != "", "the reader was told nothing about why"
+    assert root.property("threshold") == "destroy", "the threshold closed anyway"
+    assert path.exists(), "the diary went after the screen said it had not"
+
+    said = _shown_words(root, "destroyFailed")
+    assert len(said) == 1, f"expected the line once on the screen, found {len(said)}"
+    assert said[0].property("visible") is True, "the line is there, and invisible"
+
+    assert store.state == "unlocked", "the session sits in first_run holding a diary"
+    assert store.verifyPassword("segredo") is True, "there is no way to try again"
+
+
+def test_going_back_after_a_failed_destruction_clears_the_stale_error(
+    tmp_path, ui, monkeypatch
+):
+    """`back()` on this screen never cleared the error, the way the change
+    screen's does.
+
+    "The diary could not be erased" is raised on the question step and has
+    nothing to say about the password field it would otherwise be left sitting
+    under, one step back -- where it reads as if the password had been refused.
+    """
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    monkeypatch.setattr(Path, "unlink", _refuse_to_unlink())
+
+    screen = _open_destroy(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    QMetaObject.invokeMethod(screen, "confirm")
+    _spin(600)
+    assert screen.property("errorKey") == "destroyFailed"
+
+    QMetaObject.invokeMethod(screen, "back")
+    _spin()
+
+    assert screen.property("asking") is True
+    assert screen.property("errorKey") == "", "the stale error followed the step back"
+    assert screen.property("errorDetail") == ""
+
+
 def test_escape_backs_out_of_the_destroy_screen(tmp_path, ui):
     """Escape closes every other panel in this app; a screen that swallowed it
     would be the first thing here with no way out but the mouse. A real key
@@ -376,6 +490,10 @@ def _open_change(root):
 
 
 def test_the_wrong_current_password_does_not_reach_the_new_one(tmp_path, ui):
+    """`confirming is False` alone is also what a `submit()` that did nothing
+    at all would leave behind -- it starts out `False`. The refusal has to be
+    said, and the wrong password taken off the field, for the step to have been
+    reached and turned back rather than never entered."""
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     root = ui.load(store)
     store.createPassword("segredo")
@@ -387,6 +505,8 @@ def test_the_wrong_current_password_does_not_reach_the_new_one(tmp_path, ui):
     _spin()
 
     assert screen.property("confirming") is False
+    assert screen.property("errorKey") == "wrongPassword"
+    assert screen.property("typed") == "", "the refused password was left on the field"
 
 
 def test_new_passwords_that_disagree_are_refused(tmp_path, ui):

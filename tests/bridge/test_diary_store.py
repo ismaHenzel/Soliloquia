@@ -14,6 +14,39 @@ def store(tmp_path, qapp):
     return DiaryStore(data_file=tmp_path / "diary.enc")
 
 
+def _wait_for(path: Path, timeout: float = 5.0) -> bool:
+    """Whether `path` shows up within `timeout`.
+
+    `saveNow` writes on the worker thread, so a file it produces is not on
+    disk the moment the call returns.
+    """
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if path.exists():
+            return True
+        time.sleep(0.01)
+
+    return False
+
+
+def _refuse_to_unlink(name: str):
+    """A `Path.unlink` that raises on files called `name*` and on nothing else.
+
+    Everything else has to keep working: `_atomic_write` unlinks its own
+    temporary file, and breaking that would fail a save rather than the delete
+    under test.
+    """
+    real_unlink = Path.unlink
+
+    def unlink(self: Path, missing_ok: bool = False) -> None:
+        if self.name.startswith(name):
+            raise PermissionError(f"[Errno 13] Permission denied: '{self}'")
+        real_unlink(self, missing_ok=missing_ok)
+
+    return unlink
+
+
 def test_initial_state_without_file_is_first_run(store):
     assert store.state == "first_run"
 
@@ -570,6 +603,37 @@ def test_the_old_password_is_left_no_copy_to_open(tmp_path, qapp):
     store.finalize()
 
 
+def test_a_copy_that_will_not_go_is_said_out_loud(tmp_path, qapp, monkeypatch):
+    """That `unlink` was the one call in the function left unwrapped.
+
+    It runs after the new password is already on disk, so an exception there
+    threw out of a `@Slot`: QML read the exception as a falsy answer with
+    nothing said, and the `.bak` -- a whole diary under the password just
+    abandoned, the very thing the call exists to remove -- was left in the
+    folder with nobody told. `False` still, because "done" is the one answer
+    that would be wrong here, but with a reason attached to it now.
+    """
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+    store.saveNow()
+    assert _wait_for(backup_of(path)), "there was no copy for the change to remove"
+
+    reported = []
+    store.errorOccurred.connect(lambda key, detail: reported.append((key, detail)))
+
+    monkeypatch.setattr(Path, "unlink", _refuse_to_unlink("diary.enc"))
+
+    assert store.changePassword("outra") is False
+
+    assert [key for key, _ in reported] == ["oldCopyNotRemoved"]
+    assert reported[0][1] != "", "the reader was told nothing about why"
+    assert store.verifyPassword("outra") is True, "the change did not land after all"
+
+    store.finalize()
+
+
 def test_an_empty_new_password_is_refused(tmp_path, qapp):
     store = DiaryStore(data_file=tmp_path / "diary.enc")
     store.createPassword("segredo")
@@ -590,6 +654,11 @@ def test_destroying_takes_both_files(tmp_path, qapp):
     store.setCurrentText("segundo")
     store.saveNow()
 
+    # Without this the assertion below proves nothing: break `_rotate_backup`
+    # so no .bak is ever taken and "the .bak is gone" stays green while the
+    # destruction never had a second file to take.
+    assert _wait_for(backup_of(path)), "there was no backup for the destruction to take"
+
     assert store.destroy() is True
 
     assert not path.exists()
@@ -606,6 +675,42 @@ def test_destroying_starts_the_diary_over(tmp_path, qapp):
     assert store.state == "first_run"
     assert store.pageCount == 0
     assert store.currentText == ""
+
+
+def test_a_destruction_that_cannot_delete_leaves_the_diary_openable(
+    tmp_path, qapp, monkeypatch
+):
+    """A read-only folder, or a Windows handle on `diary.enc`, and the unlink
+    raises.
+
+    The early return used to leave the state at `first_run` with the pages,
+    the key and the plaintext still in memory. The screen was then shown "your
+    diary is gone, create a password" over a `diary.enc` that was still there
+    and still opened with the old password -- and `verifyPassword` answered
+    `False` on the state check, so there was no way to try the destruction
+    again either. Doing what that screen asked rotated the real diary into the
+    `.bak` and then overwrote that too.
+    """
+    path = tmp_path / "diary.enc"
+    store = DiaryStore(data_file=path)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+
+    reported = []
+    store.errorOccurred.connect(lambda key, detail: reported.append((key, detail)))
+
+    monkeypatch.setattr(Path, "unlink", _refuse_to_unlink("diary.enc"))
+
+    assert store.destroy() is False
+
+    assert [key for key, _ in reported] == ["destroyFailed"]
+    assert reported[0][1] != "", "the reader was told nothing about why"
+    assert path.exists(), "the diary went after the destruction said it had not"
+    assert store.state == "unlocked", "the session sits in first_run holding a diary"
+    assert store.verifyPassword("segredo") is True, "there is no way to try again"
+    assert store.currentText == "meu texto secreto"
+
+    store.finalize()
 
 
 def test_a_write_in_flight_does_not_bring_the_diary_back(tmp_path, qapp, monkeypatch):
@@ -626,7 +731,7 @@ def test_a_write_in_flight_does_not_bring_the_diary_back(tmp_path, qapp, monkeyp
     landed = threading.Event()
     real_write = diary_store._atomic_write
 
-    def slow_write(target, blob):
+    def slow_write(target: Path, blob: bytes) -> None:
         in_flight.set()
         time.sleep(0.3)
         real_write(target, blob)

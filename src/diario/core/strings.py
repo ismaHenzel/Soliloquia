@@ -114,6 +114,10 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "readFailed": "Não foi possível ler o diário",
         "saveFailed": "Falha ao salvar o diário",
         "destroyFailed": "Não foi possível apagar o diário",
+        "oldCopyNotRemoved": (
+            "A senha foi trocada, mas a cópia diary.enc.bak da senha antiga "
+            "continua na pasta e ainda abre o diário. Apague-a à mão."
+        ),
         "alreadyOpen": "O Diário Antigo já está aberto em outra janela.",
         # the diary page
         "closeAndLock": "Fechar e trancar o diário",
@@ -199,6 +203,11 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "readFailed": "Could not read the diary",
         "saveFailed": "Could not save the diary",
         "destroyFailed": "The diary could not be erased",
+        "oldCopyNotRemoved": (
+            "The password was changed, but the diary.enc.bak copy under the old "
+            "one is still in the folder and still opens the diary. Delete it by "
+            "hand."
+        ),
         "alreadyOpen": "O Diário Antigo is already open in another window.",
         "closeAndLock": "Close and lock the diary",
         "previousPage": "Previous page",
@@ -281,6 +290,11 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "readFailed": "No se pudo leer el diario",
         "saveFailed": "No se pudo guardar el diario",
         "destroyFailed": "No se pudo borrar el diario",
+        "oldCopyNotRemoved": (
+            "La contraseña fue cambiada, pero la copia diary.enc.bak de la "
+            "contraseña anterior sigue en la carpeta y todavía abre el diario. "
+            "Bórrela a mano."
+        ),
         "alreadyOpen": "O Diário Antigo ya está abierto en otra ventana.",
         "closeAndLock": "Cerrar y trancar el diario",
         "previousPage": "Página anterior",
