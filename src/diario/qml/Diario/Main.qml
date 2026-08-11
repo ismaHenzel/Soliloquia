@@ -16,9 +16,15 @@ Window {
     // called it.
     property string threshold: ""
 
-    // What the diary should say on its footer once it is back on screen. Held
-    // here because the page that shows it does not exist yet at the moment the
-    // threshold closes.
+    // What the diary should say on its footer once it is back on screen, held
+    // outside both screens because neither of them is alive to say it: the
+    // threshold is going and the page is not built yet.
+    //
+    // Whoever closes a threshold writes this *before* clearing `threshold`.
+    // Clearing it re-runs the binding below and the new page is built there and
+    // then, inside that very statement, and it reads this while it is being
+    // built -- a notice written afterwards arrives at a page that has already
+    // stopped listening, and is then said by whatever page is built next.
     property string pendingNotice: ""
 
     width: 1000
@@ -107,12 +113,12 @@ Window {
         DiaryPage {
             id: page
 
-            // The notice is handed over here rather than bound: the page that
-            // has to say it is built after the threshold that asked for it is
-            // gone, and a binding would go on speaking for the next one too.
+            // Taken once and cleared, rather than bound: a binding left in
+            // place would hand the same words to every page built after this
+            // one, and the notice belongs to this arrival only.
             Component.onCompleted: {
                 if (root.pendingNotice !== "") {
-                    page.toastKey = root.pendingNotice
+                    page.say(root.pendingNotice, "")
                     root.pendingNotice = ""
                 }
             }
@@ -135,9 +141,12 @@ Window {
         id: changePasswordScreen
 
         ChangePasswordScroll {
+            // The notice first, and the order is the whole of it: clearing the
+            // threshold builds the diary page before the next line runs, and
+            // the page reads the notice as it is built.
             onDismissed: (noticeKey) => {
-                root.threshold = ""
                 root.pendingNotice = noticeKey
+                root.threshold = ""
             }
         }
     }

@@ -415,11 +415,7 @@ Item {
         // The store reports what went wrong, not how to say it: the key is
         // kept as it came, for `toastMessage` to look up in whatever language
         // is in force at the moment it is read.
-        function onSaveFailed(key, detail) {
-            root.toastKey = key
-            root.toastDetail = detail
-            toast.restart()
-        }
+        function onSaveFailed(key, detail) { root.say(key, detail) }
 
         // A reveal onto the page already on screen turns nothing, so no
         // animation will come along to apply it.
@@ -531,7 +527,18 @@ Item {
         }
     }
 
-    // Discreet save-failure toast.
+    // The one way the diary says anything for itself, and deliberately the
+    // only one: the words are painted at nought opacity and it is this
+    // animation that brings them up, so a key set on its own is a message
+    // nobody ever sees. Both the store's failures and a notice left behind by
+    // a screen just closed come through here.
+    function say(key, detail) {
+        root.toastKey = key
+        root.toastDetail = detail
+        toast.restart()
+    }
+
+    // Discreet toast: what failed to save, and what a threshold left to say.
     Text {
         id: toastText
 

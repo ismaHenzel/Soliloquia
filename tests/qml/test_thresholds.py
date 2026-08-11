@@ -12,7 +12,7 @@ from helpers.qmltree import find_all as _find_all
 from helpers.qmltree import has_property as _has_property
 from helpers.qmltree import spin as _spin
 from helpers.qmltree import until as _until
-from PySide6.QtCore import QMetaObject
+from PySide6.QtCore import Q_ARG, QMetaObject
 
 from diario.bridge.diary_store import DiaryStore
 from diario.core.strings import TEXTS
@@ -174,3 +174,53 @@ def test_cancelling_a_threshold_gives_the_diary_back(tmp_path, ui):
         "the page never came back"
     )
     assert store.currentText == "meu texto secreto", "the text did not survive"
+
+
+def test_a_notice_left_by_a_screen_is_said_by_the_diary(tmp_path, ui):
+    """The hook task 6 hands "the password was changed" to, driven from here.
+
+    Two ways for it to be inert, and it had both. The notice used to be written
+    after the threshold was cleared -- but clearing it builds the page there and
+    then, inside that statement, so the page read the empty value and the words
+    were left on the window to be said by whatever page came next. And the
+    footer is painted at nought opacity, so a key set without the animation
+    that raises it is a message nobody ever sees.
+
+    Hence both halves: the page has to carry the key, and the page has to be
+    showing it. Driven through the screen's own `dismissed` rather than by
+    setting the two properties from here, because the order in which they are
+    set is the whole of the first half.
+    """
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    page = _diary_page(root)
+    QMetaObject.invokeMethod(page, "passwordChangeRequested")
+    _spin()
+
+    screen = _find(
+        root, lambda child: "ChangePasswordScroll" in child.metaObject().className()
+    )
+    assert screen is not None, "the change-password screen never opened"
+
+    QMetaObject.invokeMethod(screen, "dismissed", Q_ARG(str, "passwordChanged"))
+    _spin()
+
+    page = _diary_page(root)
+
+    assert page.property("toastKey") == "passwordChanged", (
+        "the page came back with nothing to say"
+    )
+    assert root.property("pendingNotice") == "", "the notice was left lying about"
+
+    said = [
+        child
+        for child in _find_all(page, _has_property("text"))
+        if child.property("text") in _wording("passwordChanged")
+    ]
+    assert len(said) == 1, f"expected the words once on the page, found {len(said)}"
+    assert _until(lambda: said[0].property("opacity") > 0.5), (
+        "the words are on the page, at an opacity that shows nobody anything"
+    )
