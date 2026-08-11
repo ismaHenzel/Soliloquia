@@ -361,6 +361,238 @@ def test_escape_backs_out_of_the_destroy_screen(tmp_path, ui):
     assert path.exists(), "backing out destroyed the diary"
 
 
+def _change_screen(root):
+    return _find(root, _has_property("confirming"))
+
+
+def _open_change(root):
+    page = _find(root, _has_property("fontSize"))
+    QMetaObject.invokeMethod(page, "passwordChangeRequested")
+    _spin()
+    screen = _change_screen(root)
+    assert screen is not None, "the change-password screen never loaded"
+    return screen
+
+
+def test_the_wrong_current_password_does_not_reach_the_new_one(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "errada")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+
+    assert screen.property("confirming") is False
+
+
+def test_new_passwords_that_disagree_are_refused(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("confirming") is True
+
+    screen.setProperty("fresh", "uma")
+    screen.setProperty("again", "outra")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin()
+
+    assert store.verifyPassword("segredo") is True, "the password changed anyway"
+
+
+def test_changing_the_password_returns_to_the_diary_and_says_so(tmp_path, ui):
+    """The only test here that hands `dismissed` a real, non-empty key -- every
+    test before this task passed "". Two ways for that hand-over to be inert,
+    and it had both, see `test_a_notice_left_by_a_screen_is_said_by_the_diary`
+    above. Asserting `toastKey` alone would miss the second: the footer is
+    painted at nought opacity, so a key set without the animation that raises
+    it is a message nobody ever sees."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    screen.setProperty("fresh", "nova")
+    screen.setProperty("again", "nova")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin(600)
+
+    assert store.verifyPassword("nova") is True
+    assert store.verifyPassword("segredo") is False
+    assert root.property("threshold") == ""
+
+    page = _find(root, _has_property("fontSize"))
+    assert page is not None, "the diary never came back"
+    assert page.property("toastKey") == "passwordChanged"
+    assert store.currentText == "meu texto secreto"
+
+    said = [
+        child
+        for child in _find_all(page, _has_property("text"))
+        if child.property("text") in _wording("passwordChanged")
+    ]
+    assert len(said) == 1, f"expected the words once on the page, found {len(said)}"
+    assert _until(lambda: said[0].property("opacity") > 0.5), (
+        "the words are on the page, at an opacity that shows nobody anything"
+    )
+
+
+def test_clicking_the_advance_word_moves_to_the_new_password_step(tmp_path, ui):
+    """`submit`/`commit` above are called by `QMetaObject.invokeMethod`, which
+    proves the functions themselves are right but nothing about which word in
+    the row calls which one -- see the same seam on the destroy screen,
+    `test_clicking_the_advance_word_checks_the_password_first`."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    _click_word(root, "keepGoing")
+    _spin()
+
+    assert screen.property("confirming") is True, "the click did not advance the step"
+
+
+def test_clicking_the_committing_word_changes_the_password(tmp_path, ui):
+    """The other half of the same seam: the word that actually reseals the
+    diary has to be the one bound to `commit`, and only a click aimed at its
+    rendered label proves that."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("confirming") is True
+
+    screen.setProperty("fresh", "nova")
+    screen.setProperty("again", "nova")
+    _click_word(root, "changeConfirm")
+    _spin(600)
+
+    assert store.verifyPassword("nova") is True, "the click did not reseal the diary"
+
+
+def test_commit_before_confirming_does_nothing(tmp_path, ui):
+    """`commit` is a public function and `confirming` a plain writable
+    property, so a mis-wired signal is one line away from calling `commit`
+    straight from the first step, before the current password was ever
+    checked. The guard inside it is the only thing standing between that and
+    an unconditional reseal."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    screen.setProperty("fresh", "nova")
+    screen.setProperty("again", "nova")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin(600)
+
+    assert screen.property("confirming") is False, "commit advanced the step by itself"
+    assert store.verifyPassword("segredo") is True, "commit changed the password early"
+
+
+def test_commit_re_checks_the_current_password(tmp_path, ui):
+    """`confirming` alone is not enough of a guard: a signal wired straight to
+    `commit` and skipping `submit` would need only `confirming` set by hand to
+    reseal the diary under whatever sits in the fresh fields. `submit` does
+    not clear `current.text` on success -- unlike the destroy screen's
+    password field -- so the live text is there for `commit` to re-check
+    against the store, and that is what this test proves is actually read."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("confirming") is True
+
+    screen.setProperty("typed", "errada")
+    screen.setProperty("fresh", "nova")
+    screen.setProperty("again", "nova")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin(600)
+
+    assert store.verifyPassword("segredo") is True, "commit changed the password anyway"
+
+
+def test_going_back_after_a_mismatch_clears_the_stale_error(tmp_path, ui):
+    """`back()` used to leave `errorKey` set when stepping away from the step
+    that raised it, so "the passwords do not match" -- raised on the confirm
+    step -- would still be sitting on screen after stepping back to the
+    current-password step, under a field that has nothing to do with it."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    screen.setProperty("fresh", "uma")
+    screen.setProperty("again", "outra")
+    QMetaObject.invokeMethod(screen, "commit")
+    _spin()
+    assert screen.property("errorKey") == "passwordsDoNotMatch"
+
+    QMetaObject.invokeMethod(screen, "back")
+    _spin()
+
+    assert screen.property("confirming") is False
+    assert screen.property("errorKey") == "", "the stale error followed the step back"
+
+
+def test_escape_backs_out_of_the_change_screen(tmp_path, ui):
+    """Escape closes every other panel in this app; a real key event is what
+    proves the `Shortcut` itself is wired -- calling `back()` by hand
+    exercises the function but says nothing about whether Escape reaches it,
+    see the same test on the destroy screen."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    screen = _open_change(root)
+    screen.setProperty("typed", "segredo")
+    QMetaObject.invokeMethod(screen, "submit")
+    _spin()
+    assert screen.property("confirming") is True
+
+    _key_press(root, Qt.Key_Escape)
+    _spin()
+    assert screen.property("confirming") is False, "escape did not step back"
+
+    _key_press(root, Qt.Key_Escape)
+    _spin()
+    assert root.property("threshold") == "", "escape did not leave"
+    assert store.verifyPassword("segredo") is True, "backing out changed the password"
+
+
 def test_a_notice_left_by_a_screen_is_said_by_the_diary(tmp_path, ui):
     """The hook task 6 hands "the password was changed" to, driven from here.
 
