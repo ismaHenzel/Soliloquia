@@ -31,3 +31,6 @@ SwatchRow 1.0 pages/diary/components/settings/SwatchRow.qml
 HandList 1.0 pages/diary/components/settings/HandList.qml
 
 PasswordScroll 1.0 pages/password/PasswordScroll.qml
+ChangePasswordScroll 1.0 pages/password/ChangePasswordScroll.qml
+
+DestroyScroll 1.0 pages/destroy/DestroyScroll.qml

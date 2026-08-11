@@ -896,11 +896,18 @@
                   "que está escolhendo. A lista rola em vez de crescer: uma linha que engorda a " +
                   "cada mão empurraria as outras quatro para fora da folha.",
             also: ["core/theme.py"], types: ["Preferences"] },
-          { id: "t-lang", name: "O idioma", box: [6, 85, 88, 10], cls: "fill-gold",
+          { id: "t-lang", name: "O idioma", box: [6, 85, 88, 8], cls: "fill-gold",
             file: "shared/LanguagePicker.qml", tag: "LanguagePicker.qml",
             what: "O mesmo componente que a tela da senha mostra. Trocar aqui repinta a interface " +
                   "inteira, inclusive a linha vermelha de aviso e a data no topo da folha.",
-            also: ["shared/Pick.qml", "bridge/strings.py"], types: ["Preferences"] }
+            also: ["shared/Pick.qml", "bridge/strings.py"], types: ["Preferences"] },
+          { id: "t-diary", name: "O diário: trocar a senha e destruir", box: [6, 96, 88, 3], cls: "fill-gold",
+            file: "pages/diary/components/settings/SettingsScroll.qml", tag: "O diário",
+            what: "As duas palavras no pé do pergaminho, atrás de um traço que diz que aqui o painel " +
+                  "deixa de ser aparência. Cada uma abre uma tela de janela inteira, e o caminho passa " +
+                  "pelo DiaryPage e pelo Main — o painel não sabe que elas existem.",
+            also: ["pages/destroy/DestroyScroll.qml", "pages/password/ChangePasswordScroll.qml", "shared/Threshold.qml", "shared/InkAction.qml"],
+            types: ["Strings"] }
         ]
       }
     }
@@ -932,6 +939,8 @@
     ["pages/diary/components/settings/SwatchRow.qml", Q, "Os poços de papel e pena, mais o campo de tom exato.", ["Strings"], "diary", "t-swatch"],
     ["pages/diary/components/settings/HandList.qml", Q, "As mãos, cada nome escrito na própria mão.", ["Preferences"], "diary", "t-hands"],
     ["pages/password/PasswordScroll.qml", Q, "A tela da senha inteira.", ["DiaryStore", "Strings"], "locked", "pw-bg"],
+    ["pages/password/ChangePasswordScroll.qml", Q, "Trocar a senha: a atual, depois a nova duas vezes.", ["DiaryStore", "Strings"], "diary", "t-diary"],
+    ["pages/destroy/DestroyScroll.qml", Q, "Destruir o diário: a senha, depois a certeza.", ["DiaryStore", "Strings"], "diary", "t-diary"],
     ["main.py", P, "A entrada: fontes, tranca de instância única e o engine.", [], "diary", "d-bg"],
     ["qmlmodule.py", P, "A identidade do módulo Diario e o provide/provided.", [], "diary", "d-bg"],
     ["bridge/diary_store.py", P, "DiaryStore — destranca, escreve, navega, busca, salva.", ["DiaryStore"], "diary", "d-text"],

@@ -1,0 +1,176 @@
+"""The two screens reached from the foot of the appearance panel.
+
+They are modes of an unlocked session rather than states of the store, so the
+window has to be asked which threshold is open -- `DiaryStore.state` says
+"unlocked" the whole time either of them is on screen.
+"""
+
+import pytest
+from helpers.qmltree import click as _click
+from helpers.qmltree import find as _find
+from helpers.qmltree import find_all as _find_all
+from helpers.qmltree import has_property as _has_property
+from helpers.qmltree import spin as _spin
+from helpers.qmltree import until as _until
+from PySide6.QtCore import QMetaObject
+
+from diario.bridge.diary_store import DiaryStore
+from diario.core.strings import TEXTS
+
+
+def _wording(key):
+    """The word for `key` in each of the three languages.
+
+    Which one the panel is lettered in depends on the machine's locale, so a
+    test that named the Portuguese would pass or fail by where it ran.
+    """
+    return {table[key] for table in TEXTS.values()}
+
+
+def _diary_page(root):
+    """The diary page, waited for rather than assumed.
+
+    The window swaps it in when the store unlocks, and how long that takes is
+    the machine's business: reading the tree a fixed moment later found no page
+    at all once, on a loaded runner, and failed a test that had nothing to do
+    with what it was reporting.
+    """
+    assert _until(lambda: _find(root, _has_property("fontSize")) is not None), (
+        "the diary page never arrived"
+    )
+
+    return _find(root, _has_property("fontSize"))
+
+
+def _settings(root):
+    assert _until(lambda: _find(root, _has_property("swatchesShown")) is not None), (
+        "the appearance panel was never created"
+    )
+
+    return _find(root, _has_property("swatchesShown"))
+
+
+def _open_settings(root):
+    panel = _settings(root)
+    QMetaObject.invokeMethod(panel, "toggle")
+    assert _until(lambda: panel.property("open") is True)
+    _spin()
+    return panel
+
+
+def test_the_panel_offers_both_at_its_foot(tmp_path, ui):
+    """Named by key rather than by sentence: the app starts in English unless
+    the machine says otherwise, so asserting on Portuguese would pass or fail
+    by locale."""
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    panel = _open_settings(root)
+    labels = {
+        child.property("label") for child in _find_all(panel, _has_property("label"))
+    }
+
+    for key in ("changePassword", "destroyDiary"):
+        assert labels & _wording(key), f"no word in the panel says {key}"
+
+
+@pytest.mark.parametrize(
+    ("key", "threshold"),
+    [("destroyDiary", "destroy"), ("changePassword", "changePassword")],
+    ids=["destroy", "change the password"],
+)
+def test_the_word_at_the_foot_of_the_panel_opens_its_screen(
+    tmp_path, ui, key, threshold
+):
+    """The whole path, clicked: the panel raises a signal it never answers, the
+    page passes it on, and the window is what opens a screen.
+
+    Nothing else here walks it. Raising the page's signal by hand -- which the
+    tests below do, because that is the seam they are about -- skips the word,
+    the panel and the relay, and would leave a word wired to nothing looking
+    exactly like a word that works.
+
+    The window is given a size first, and that is not decoration: offscreen it
+    is opened maximised at whatever the runner offers, which here has been both
+    1042 and 517 points tall. The rows want 597, so on the short one the two
+    words at the foot are rolled past the end of the sheet and a click aimed at
+    them lands outside the window entirely. Sizing the window is what makes the
+    aim mean anything.
+    """
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    root.setProperty("width", 1000)
+    root.setProperty("height", 800)
+    assert _until(lambda: root.property("height") == 800)
+
+    panel = _open_settings(root)
+    words = [
+        child
+        for child in _find_all(panel, _has_property("label"))
+        if child.property("label") in _wording(key)
+    ]
+    assert len(words) == 1, f"expected one word for {key}, found {len(words)}"
+
+    _click(root, words[0])
+
+    assert _until(lambda: root.property("threshold") == threshold), (
+        f"the word for {key} left the window on {root.property('threshold')!r}"
+    )
+
+
+def test_asking_to_destroy_opens_the_destroy_screen(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    page = _diary_page(root)
+    QMetaObject.invokeMethod(page, "destroyRequested")
+    _spin()
+
+    assert root.property("threshold") == "destroy"
+    assert store.state == "unlocked", "the store has no business changing yet"
+
+
+def test_asking_to_change_the_password_opens_that_screen(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    _spin()
+
+    page = _diary_page(root)
+    QMetaObject.invokeMethod(page, "passwordChangeRequested")
+    _spin()
+
+    assert root.property("threshold") == "changePassword"
+
+
+def test_cancelling_a_threshold_gives_the_diary_back(tmp_path, ui):
+    store = DiaryStore(data_file=tmp_path / "diary.enc")
+    root = ui.load(store)
+    store.createPassword("segredo")
+    store.setCurrentText("meu texto secreto")
+    _spin()
+
+    page = _diary_page(root)
+    QMetaObject.invokeMethod(page, "destroyRequested")
+    _spin()
+
+    # Without this the test would pass on a window that never swapped anything:
+    # a page that never left is a page that trivially "came back".
+    assert _find(root, _has_property("fontSize")) is None, (
+        "the diary is still there behind the threshold"
+    )
+
+    root.setProperty("threshold", "")
+    _spin()
+
+    assert _until(lambda: _find(root, _has_property("fontSize")) is not None), (
+        "the page never came back"
+    )
+    assert store.currentText == "meu texto secreto", "the text did not survive"

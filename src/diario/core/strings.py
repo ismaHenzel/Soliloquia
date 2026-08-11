@@ -159,6 +159,26 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "larger": "Aumentar a letra",
         "colorNamed": "Cor",
         "exactColor": "Cor exata, em hexadecimal",
+        # the diary itself
+        "theDiary": "O diário",
+        "changePassword": "Trocar a senha",
+        "destroyDiary": "Destruir o diário",
+        "destroyTitle": "Destruir o diário",
+        "destroyAsk": "Informe a senha para continuar",
+        "destroySure": (
+            "Isto apaga tudo o que foi escrito, para sempre. "
+            "Não há cópia e não há volta."
+        ),
+        "destroyConfirm": "Destruir",
+        "changePasswordTitle": "Trocar a senha",
+        "currentPasswordAsk": "Informe a senha atual",
+        "newPassword": "A senha nova",
+        "confirmNewPassword": "confirme a senha nova",
+        "changeConfirm": "Trocar",
+        "passwordChanged": "A senha foi trocada",
+        "keepGoing": "Continuar",
+        "goBack": "Voltar",
+        "cancel": "Cancelar",
     },
     "en": {
         "createPassword": "Create your diary's password",
@@ -222,6 +242,25 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "larger": "Make the letter larger",
         "colorNamed": "Colour",
         "exactColor": "Exact colour, in hexadecimal",
+        "theDiary": "The diary",
+        "changePassword": "Change the password",
+        "destroyDiary": "Destroy the diary",
+        "destroyTitle": "Destroy the diary",
+        "destroyAsk": "Enter the password to go on",
+        "destroySure": (
+            "This erases everything written, for good. "
+            "There is no copy and no way back."
+        ),
+        "destroyConfirm": "Destroy",
+        "changePasswordTitle": "Change the password",
+        "currentPasswordAsk": "Enter the current password",
+        "newPassword": "The new password",
+        "confirmNewPassword": "confirm the new password",
+        "changeConfirm": "Change",
+        "passwordChanged": "The password was changed",
+        "keepGoing": "Continue",
+        "goBack": "Back",
+        "cancel": "Cancel",
     },
     "es": {
         "createPassword": "Cree la contraseña de su diario",
@@ -283,6 +322,24 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "larger": "Agrandar la letra",
         "colorNamed": "Color",
         "exactColor": "Color exacto, en hexadecimal",
+        "theDiary": "El diario",
+        "changePassword": "Cambiar la contraseña",
+        "destroyDiary": "Destruir el diario",
+        "destroyTitle": "Destruir el diario",
+        "destroyAsk": "Escriba la contraseña para continuar",
+        "destroySure": (
+            "Esto borra todo lo escrito, para siempre. No hay copia ni vuelta atrás."
+        ),
+        "destroyConfirm": "Destruir",
+        "changePasswordTitle": "Cambiar la contraseña",
+        "currentPasswordAsk": "Escriba la contraseña actual",
+        "newPassword": "La contraseña nueva",
+        "confirmNewPassword": "confirme la contraseña nueva",
+        "changeConfirm": "Cambiar",
+        "passwordChanged": "La contraseña fue cambiada",
+        "keepGoing": "Continuar",
+        "goBack": "Volver",
+        "cancel": "Cancelar",
     },
 }
 

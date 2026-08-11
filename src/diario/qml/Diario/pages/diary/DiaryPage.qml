@@ -49,6 +49,11 @@ Item {
     // Raised once the two rods have met. Main.qml darkens the screen and locks.
     signal lockRequested()
 
+    // Both are answered by Main.qml, which is the only thing that can put a
+    // screen in front of this one. The panel raises them without knowing that.
+    signal destroyRequested()
+    signal passwordChangeRequested()
+
     // Bare desk, and nothing standing on it. A tap is delivered to every
     // handler beneath it and not only to the topmost, so anything that does
     // not hold an exclusive grab -- the gap between two tabs, the padding of a
@@ -349,6 +354,18 @@ Item {
                                  Math.min(parent.width * 0.44, 480)))
 
         onOpenChanged: if (settings.open) filters.close()
+
+        // The panel is put away first, so that whichever screen answers the
+        // request is not laid over a panel still open behind it -- and so the
+        // diary comes back the way it was left when the screen is cancelled.
+        onPasswordChangeRequested: {
+            settings.close()
+            root.passwordChangeRequested()
+        }
+        onDestroyRequested: {
+            settings.close()
+            root.destroyRequested()
+        }
     }
 
     Shortcut {

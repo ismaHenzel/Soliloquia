@@ -14,13 +14,13 @@ Parchment {
     // What the tests reach for, and what the panel is: the wells on show.
     readonly property var swatchesShown: Preferences.swatches
 
-    // What the tests reach for: the seven names down the left-hand column.
+    // What the tests reach for: the eight names down the left-hand column.
     // Typed rather than a bare `var`, so it crosses into Python as a list of
     // strings instead of an opaque handle a test has to unwrap.
     readonly property list<string> labelsShown: [
         Strings.text.light, Strings.text.hand, Strings.text.size,
         Strings.text.ink, Strings.text.parchment, Strings.text.edges,
-        Strings.text.language
+        Strings.text.language, Strings.text.theDiary
     ]
 
     // The narrowest this scroll can be drawn and still hold every row: what
@@ -40,6 +40,11 @@ Parchment {
     // A floor, not a promise: a short window overrules it, and the rows roll
     // inside the sheet when it does.
     readonly property real minimumHeight: rows.implicitHeight + 2 * root.crossMargin
+
+    // Raised for whoever can put a screen in front of the diary, which is not
+    // this panel and not the page either: both end up answered by Main.qml.
+    signal destroyRequested()
+    signal passwordChangeRequested()
 
     horizontal: true
 
@@ -70,11 +75,12 @@ Parchment {
         Preferences.tornEdges = torn
     }
 
-    // The rows roll when the sheet is too short to hold them, which with the
-    // seventh row it now is: six rows wanted 428 points of the 428 the sheet
-    // had at the 480 `Main.qml` allows, and seven want 478 of 432. A row that
-    // does not fit is not truncated, it is painted straight across the rod, so
-    // what does not fit rolls past instead.
+    // The rows roll when the sheet is too short to hold them, which since the
+    // seventh row it is: six rows wanted 428 points of the 428 the sheet had at
+    // the 480 `Main.qml` allows, seven wanted 478 of 432, and the diary's own
+    // two words bring the eight to 597. A row that does not fit is not
+    // truncated, it is painted straight across the rod, so what does not fit
+    // rolls past instead.
     //
     // Clipped only while it is rolling, like the diary's own viewport: the pass
     // costs something, and a panel with room to spare has nothing to hide.
@@ -105,10 +111,12 @@ Parchment {
             id: rows
 
             // As wide and as tall as the rows want, and no more. Nothing in
-            // here fills, so a layout handed the whole sheet spreads the spare
-            // width over both columns and walks the controls away from the
-            // names it just measured; and a filler row would stretch the same
-            // way down. What is left over is the roll's, not the layout's.
+            // here asks for spare width -- the rule below the language row
+            // fills, but a layout this size has none to give it -- so a layout
+            // handed the whole sheet instead would spread the spare width over
+            // both columns and walk the controls away from the names it just
+            // measured; and a filler row would stretch the same way down. What
+            // is left over is the roll's, not the layout's.
             width: rows.implicitWidth
             height: rows.implicitHeight
             columns: 2
@@ -198,6 +206,38 @@ Parchment {
                 // `languagesShown`: two screens tagged the same way is a test
                 // that passes by finding the wrong one.
                 readonly property bool panelLanguagesShown: true
+            }
+
+            // The panel stops being about how the diary looks here. A rule
+            // across both columns says so, because the two words below undo
+            // the diary rather than dress it.
+            Rectangle {
+                color: Theme.inkFaint
+
+                Layout.columnSpan: 2
+                Layout.fillWidth: true
+                Layout.topMargin: 6
+                Layout.preferredHeight: 1
+            }
+
+            RowLabel { text: Strings.text.theDiary }
+
+            Column {
+                spacing: 6
+
+                InkAction {
+                    label: Strings.text.changePassword
+                    description: Strings.text.changePassword
+
+                    onActivated: root.passwordChangeRequested()
+                }
+
+                InkAction {
+                    label: Strings.text.destroyDiary
+                    description: Strings.text.destroyDiary
+
+                    onActivated: root.destroyRequested()
+                }
             }
         }
     }

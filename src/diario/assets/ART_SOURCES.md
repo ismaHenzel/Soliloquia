@@ -16,6 +16,11 @@
   monochrome scan of the same print exists at the Library of Congress
   (Wikimedia Commons: File:Reading a love letter LCCN2008680284.jpg, 4363×7629)
   and is a drop-in replacement.
+- `destroy_bg.jpg` — Utagawa Kunikazu (歌川国員), aluno de Kunisada, série
+  *Tōsei buyūden* ("Histórias de guerreiros de hoje"), era Kaei (anos 1850).
+  Domínio público (PD-Art, PD-old-70). Via Wikimedia Commons:
+  File:Seppuku-2.jpg (1104×1539), recomprimido para ficar na faixa dos outros
+  fundos.
 
 - `glasses.png` — ícone "glasses" (id 3015225) do Flaticon:
   https://www.flaticon.com/free-icon/glasses_3015225

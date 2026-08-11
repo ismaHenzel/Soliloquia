@@ -166,21 +166,50 @@ def _items(item, found=None):
 def _rows_of(settings):
     """The layout of the rows, and each row as its name and its control.
 
-    The rows are one two-column `GridLayout`, so its children come in pairs
-    down the sheet: a `RowLabel` in the left-hand column, then whatever that
-    row lets you choose in the right-hand one.
+    The rows are one two-column `GridLayout`, and a row is a `RowLabel` in the
+    left-hand column followed by whatever that row lets you choose in the
+    right-hand one. Not every child is half of a pair, though: the rule that
+    says the panel stops being about how the diary looks lies across both
+    columns on its own. So the pairing follows the names rather than counting
+    the children two at a time -- which is what it did, and what a row of one
+    item broke, taking three tests with it and saying nothing about the panel.
+
+    What is not in a pair still has to be a thing that spans both columns: an
+    item dropped into the grid with no name beside it would otherwise be
+    skipped in silence, and it is the layout going wrong that these tests are
+    here to catch.
     """
     grid = find(settings, lambda c: "GridLayout" in c.metaObject().className())
     assert grid is not None, "the rows are not laid out in a GridLayout"
 
     children = grid.childItems()
-    pairs = list(zip(children[0::2], children[1::2], strict=True))
+    heads = [
+        index
+        for index, child in enumerate(children)
+        if child.metaObject().className() == "RowLabel"
+    ]
+    assert heads, "the rows have no names at all"
 
-    for label, control in pairs:
-        assert label.metaObject().className() == "RowLabel", (
-            f"expected a label at the head of a row, found a"
-            f" {label.metaObject().className()} before"
-            f" {control.metaObject().className()}"
+    pairs = []
+    for index in heads:
+        assert index + 1 < len(children), (
+            f"{children[index].property('text')} names a row with nothing in it"
+        )
+
+        control = children[index + 1]
+        assert control.metaObject().className() != "RowLabel", (
+            f"two names and no control between them:"
+            f" {children[index].property('text')} then {control.property('text')}"
+        )
+
+        pairs.append((children[index], control))
+
+    spare = set(range(len(children))) - set(heads) - {index + 1 for index in heads}
+    for index in sorted(spare):
+        child = children[index]
+        assert child.property("width") >= grid.property("width") - 0.5, (
+            f"a {child.metaObject().className()} sits among the rows with no name"
+            f" beside it and without spanning both columns"
         )
 
     return grid, pairs
@@ -214,14 +243,16 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     Both ends of the range a window can be dragged to. The squeeze used to sit
     between them: the panel's 44% share was enough at the 1000 the diary opens
     at and short of the wells at the 640 `Main.qml` allows, so only one of the
-    two ever caught a missing floor. With a seventh row the share is short at
+    two ever caught a missing floor. Since the seventh row the share is short at
     both -- by roughly 20 points at 1000 and 175 at 640 -- and it is the floor
-    that carries the panel at either end.
+    that carries the panel at either end. The eighth row costs the width
+    nothing: two words in a column are narrower than the row of three language
+    names that already sets the floor.
 
     And both axes, because the panel can be squeezed on either: six rows wanted
     the whole 428 points the floor left them at the 480 `Main.qml` also allows,
-    and seven want 478 of the 432 there now, so what does not fit has to roll
-    rather than spill.
+    and the eight there are now want 597 of the 432, so what does not fit has to
+    roll rather than spill.
     """
     root, _ = opened(tmp_path, ui)
     settings = find_settings(root)
@@ -236,7 +267,9 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
     spin()
 
     grid, pairs = _rows_of(settings)
-    assert len(pairs) == 7, f"expected the seven settings, found {len(pairs)}"
+    assert len(pairs) == 8, (
+        f"expected the seven settings and the diary itself, found {len(pairs)}"
+    )
 
     roll = grid.parentItem().parentItem()  # the contentItem, then the Flickable
 
@@ -281,7 +314,7 @@ def test_nothing_in_the_panel_is_painted_over_its_neighbour(
 
     if wanted > roll.property("height") + 0.5 and not roll.property("clip"):
         overflowing.append(
-            f"the seven rows want {wanted:.1f} down a sheet"
+            f"the rows want {wanted:.1f} down a sheet"
             f" {roll.property('height'):.1f} tall and nothing clips them"
         )
 
