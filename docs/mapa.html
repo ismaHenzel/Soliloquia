@@ -709,7 +709,9 @@
   var SCREENS = {
     locked: {
       note: "O que aparece antes de destrancar. O Main.qml troca esta tela pela do diário " +
-            "quando DiaryStore.state vira \"unlocked\".",
+            "quando DiaryStore.state vira \"unlocked\" — e só enquanto nenhum threshold " +
+            "estiver aberto, porque um threshold vence o estado: é o que deixa um destroy() " +
+            "bem-sucedido pôr o estado em \"first_run\" sem a tela mudar debaixo de quem o pediu.",
       regions: [
         { id: "pw-bg", name: "O fundo da mesa", box: [0, 0, 100, 100], cls: "fill-ghost",
           file: "shared/Threshold.qml", tag: "Threshold.qml",
@@ -905,7 +907,11 @@
             file: "pages/diary/components/settings/SettingsScroll.qml", tag: "O diário",
             what: "As duas palavras no pé do pergaminho, atrás de um traço que diz que aqui o painel " +
                   "deixa de ser aparência. Cada uma abre uma tela de janela inteira, e o caminho passa " +
-                  "pelo DiaryPage e pelo Main — o painel não sabe que elas existem.",
+                  "pelo DiaryPage e pelo Main — o painel não sabe que elas existem. As duas pedem a senha " +
+                  "atual e têm dois passos; Esc volta um passo e, no primeiro, sai da tela e devolve o " +
+                  "diário. Uma palavra de cada linha faz o mesmo que o Esc — qual delas troca de lugar " +
+                  "entre os passos da tela de destruir, para que um segundo clique reflexo não caia " +
+                  "sobre a palavra que apaga.",
             also: ["pages/destroy/DestroyScroll.qml", "pages/password/ChangePasswordScroll.qml", "shared/Threshold.qml", "shared/InkAction.qml"],
             types: ["Strings"] }
         ]
@@ -916,7 +922,7 @@
   var INDEX = [
     ["Main.qml", Q, "A janela, o Loader que troca a tela da senha pela do diário, e o threshold que o desvia para destruir o diário ou trocar a senha.", ["DiaryStore"], "diary", "d-bg"],
     ["shared/Theme.qml", Q, "O vocabulário pelo qual as telas leem cor, letra e onde ficam as imagens.", ["Preferences"], "diary", "d-bg"],
-    ["shared/Threshold.qml", Q, "A forma de uma tela de janela inteira: fundo, pergaminho deitado, desenrolar e o tremor da recusa.", [], "locked", "pw-sheet"],
+    ["shared/Threshold.qml", Q, "A forma de uma tela de janela inteira: fundo, pergaminho deitado, desenrolar e o tremor da recusa.", [], "locked", "pw-bg"],
     ["shared/Parchment.qml", Q, "A folha pintada por shader, fechada por um rolo em cada ponta.", [], "diary", "d-sheet"],
     ["shared/parchment.frag.qsb", Q, "O shader compilado. Viaja junto com o Parchment de propósito.", [], "diary", "d-sheet"],
     ["shared/Roller.qml", Q, "A ponta enrolada do pergaminho, desenhada como line art.", [], "diary", "d-roller-top"],

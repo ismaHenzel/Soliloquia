@@ -31,16 +31,34 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
   `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
 - **Aparência (`Ctrl+,`):** um pergaminho sai da borda direita — abri-lo fecha
-  o da busca, e vice-versa — com sete ajustes: a **luz** (claro ou noturno),
+  o da busca, e vice-versa — com oito linhas: a **luz** (claro ou noturno),
   a **mão** entre quatro caligrafias embutidas (a lista mostra três e rola até
   as outras), o **tamanho** da letra, a **cor da caneta**, a **cor do papel**
   (cada cor tem cinco poços prontos e um campo para o hexadecimal exato), as
-  **bordas** da folha, recortadas como papel rasgado ou retas, e o **idioma**.
+  **bordas** da folha, recortadas como papel rasgado ou retas, o **idioma** e,
+  atrás de um traço no pé, **o diário** — as duas ações do item abaixo, que já
+  não são aparência.
   As bordas valem para a página do diário; os dois painéis continuam
   rasgados, por serem móveis da mesa e não a página escrita. Cada modo lembra
   o seu próprio par de cores: escolher um pergaminho verde de dia não briga
   com o couro escuro da noite, e trocar de luz devolve o que ficou lá da
   última vez. `Esc` ou `Ctrl+,` fecham.
+- **Trocar a senha e destruir o diário:** as duas palavras no pé do pergaminho
+  de aparência. Cada uma abre uma tela de janela inteira e **pede a senha
+  atual** antes de qualquer coisa — o diário já estava aberto, então quem
+  sentasse na cadeira teria chegado até ali sem provar nada. Só depois vem o
+  segundo passo: a nova senha, escrita duas vezes, ou a pergunta se é isso
+  mesmo. `Esc` volta um passo e, no primeiro, sai da tela e devolve o diário
+  com o texto onde estava.
+- **Destruir apaga para sempre**, o `diary.enc` e a cópia `.bak` junto, sem
+  recuperação nenhuma: o diário volta a pedir uma senha nova, como na primeira
+  execução. Se algo impedir o apagamento — pasta somente-leitura, arquivo em
+  uso — a tela continua ali e diz o que o sistema respondeu, em vez de dar o
+  diário por destruído.
+- **Trocar a senha apaga o `.bak`.** Ele é um diário inteiro sob a senha
+  abandonada, e deixá-lo ali faria da troca um gesto — a mensagem de arquivo
+  corrompido manda restaurar justamente esse arquivo. Até a gravação seguinte,
+  portanto, não há cópia de segurança nenhuma.
 - **Idioma:** o diário fala português, inglês ou espanhol, e a escolha vale
   para tudo — os painéis, os avisos e a data escrita no alto da folha. O
   seletor fica no pé do pergaminho que pede a senha e na última linha do
@@ -54,7 +72,8 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 - O texto é salvo automaticamente (sempre criptografado) enquanto você
   escreve e ao fechar. O arquivo fica em
   `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
-  segurança `.bak` da gravação anterior.
+  segurança `.bak` da gravação anterior — que trocar a senha apaga, veja
+  acima.
 - Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão,
   o idioma, as bordas e o par de cores de cada modo. É o único arquivo em texto
   puro: não guarda nada do que você escreve.
