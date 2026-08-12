@@ -233,15 +233,14 @@ DEFAULT_HAND: Final = "tangerine"
 EXTRA_FONT_FILES: Final = ("Tangerine-Regular.ttf",)
 
 
+_HANDS_BY_ID: Final = {hand["id"]: hand for hand in HANDS}
+
+
 def hand_by_id(hand_id: str) -> Hand:
     """The hand with this id, or the default -- a hand that left the project
     must not take the diary's lettering down with it."""
 
-    for hand in HANDS:
-        if hand["id"] == hand_id:
-            return hand
-
-    return HANDS[0]
+    return _HANDS_BY_ID.get(hand_id, HANDS[0])
 
 
 # Five wells each. The first of every row is that mode's default, which is what

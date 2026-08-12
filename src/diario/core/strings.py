@@ -358,19 +358,21 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
 }
 
 
+# Built once: `Preferences.locale` is a Property the QML reads by binding, and
+# it comes through here.
+_LANGUAGES_BY_ID: Final = {language["id"]: language for language in LANGUAGES}
+
+
 def language_by_id(language_id: str) -> Language:
     """The language with this id, or the default -- an id nobody offers any
-    more must not leave the diary with no words at all."""
+    more must not leave the diary with no words at all.
 
-    for language in LANGUAGES:
-        if language["id"] == language_id:
-            return language
+    A missing default raises rather than falling back again:
+    `test_the_three_languages_are_offered` already makes that a red build, and
+    a third layer of defence would only hide it.
+    """
 
-    for language in LANGUAGES:
-        if language["id"] == DEFAULT_LANGUAGE:
-            return language
-
-    return LANGUAGES[0]
+    return _LANGUAGES_BY_ID.get(language_id, _LANGUAGES_BY_ID[DEFAULT_LANGUAGE])
 
 
 def language_for_locale(locale_name: str) -> str:
