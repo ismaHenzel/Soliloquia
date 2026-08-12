@@ -122,12 +122,53 @@ Invoque **antes** de escrever a primeira linha, não depois como conferência.
 
 | Quando | Skill |
 |---|---|
-| Escrever, refatorar ou revisar qualquer `.py` | `writing-python` |
+| Escrever `.py` do zero — dar forma a função, módulo, pipeline | `writing-python` |
+| Mexer em `.py` que já existe | `boy-scout` |
+| Revisar `.py` antes de commitar | `python-clean-code` |
+| Batizar ou rebatizar qualquer coisa | `clean-names` |
+| Assinatura, número de argumentos, função que virou duas | `clean-functions` |
+| Comentário ou docstring | `clean-comments` |
+| Duplicação, número mágico, intenção obscura, `if/elif` longo | `clean-general` |
+| Qualquer coisa em `tests/` | `clean-tests` |
 | Escrever ou mexer em qualquer `.qml` | `qt-qml` |
 | Antes de commitar mudança em `.qml` | `qt-qml-review` |
 
-As duas de QML vêm do plugin `qt-development-skills`. A de Python cobre escrever
-*e* revisar, então serve nas duas pontas.
+As duas de QML vêm do plugin `qt-development-skills`. As oito de Python moram em
+`~/.claude/skills/python/`.
+
+**Como elas se dividem, para não invocar as oito toda vez:**
+
+- `writing-python` decide **a forma** — contrato de função (guardas → passos com
+  nome → retorno), núcleo puro com E/S na borda, laço contra compreensão, dicas
+  de tipo. É a que manda quando o código ainda não existe.
+- `python-clean-code` é **o catálogo inteiro** de Martin (capítulo 17), as 66
+  regras em uma página. É lista de conferência, não guia de escrita: serve para
+  a revisão, quando a pergunta é "isto tem defeito?".
+- As cinco `clean-*` são fatias desse catálogo, cada uma com exemplo e
+  contraexemplo. Chame a fatia quando souber o assunto; chame o catálogo quando
+  estiver varrendo.
+- `boy-scout` é a que orquestra as outras ao editar código existente: deixar o
+  módulo um pouco melhor do que estava. Ela **não autoriza refatoração paralela**
+  — a melhoria tem que caber no arquivo que a tarefa já ia tocar.
+
+**Quando duas discordam, a forma ganha da regra.** `writing-python` e o catálogo
+colidem em pontos conhecidos, e este projeto já decidiu:
+
+- **F1 (máximo 3 argumentos)** — `shift_offset(offset, at, removed, inserted)` e
+  as outras cinco de `edits.py`/`search.py`/`theme.py` estouram o limite de
+  propósito. `(at, removed, inserted)` é uma edição, e empacotá-la numa
+  `dataclass` só para caber em três esconderia o que é evidente na chamada.
+- **G18 (preferir método de instância a `@staticmethod`)** — `core/` é módulo de
+  funções, e as classes que existem lá são forma de dado (`TypedDict`,
+  `NamedTuple`, exceção), não hierarquia. Os `@staticmethod` de `Preferences`
+  seguem esse desenho, não o contrariam.
+- **P2 (`Enum`)** — não há `Enum` nenhum, porque esses valores atravessam para o
+  QML e para o JSON em disco, onde chegam como string de qualquer jeito.
+
+Essas três já estão registradas com o motivo em
+[`docs/code_review/catalogo.md`](docs/code_review/catalogo.md). Se você encontrar
+uma quarta colisão, decida e **escreva a decisão lá** — senão a próxima revisão
+vai reabrir a mesma discussão do zero.
 
 `qt-qml-review` **não substitui** o `pyside6-qmllint` da seção abaixo. Ela
 analisa QML puro — bindings, layout, loaders, delegates, estados, desempenho.
