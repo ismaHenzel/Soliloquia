@@ -48,6 +48,7 @@ select = ["E", "W", "F", "I", "N", "UP", "B", "SIM", "C4", "RET", "PTH", "ARG"]
 # which is exactly what a percentage cannot see.
 [tool.coverage.run]
 source = ["src/diario"]
+branch = true
 
 [tool.coverage.report]
 exclude_also = ["if TYPE_CHECKING:"]

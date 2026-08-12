@@ -240,6 +240,17 @@ def test_removing_hands_back_chapters_the_page_does_not_share():
     assert page["chapters"] == [_chapter(5, 13), _chapter(29, 43)]
 
 
+def test_removing_nothing_still_hands_back_chapters_the_page_does_not_share():
+    """The no-hit path used to return early with the page's own list; it now
+    shares the copying comprehension, and only a test keeps it that way."""
+    page = _page(chapters=[_chapter(5, 13)])
+
+    handed = remove_chapter(page, 20, 26)
+    handed[0]["close"] = 999
+
+    assert page["chapters"] == [_chapter(5, 13)]
+
+
 # ----------------------------------------------------- titles and refs
 
 

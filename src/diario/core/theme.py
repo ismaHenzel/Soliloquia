@@ -240,7 +240,7 @@ def hand_by_id(hand_id: str) -> Hand:
     """The hand with this id, or the default -- a hand that left the project
     must not take the diary's lettering down with it."""
 
-    return _HANDS_BY_ID.get(hand_id, HANDS[0])
+    return _HANDS_BY_ID.get(hand_id, _HANDS_BY_ID[DEFAULT_HAND])
 
 
 # Five wells each. The first of every row is that mode's default, which is what
