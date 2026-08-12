@@ -22,9 +22,18 @@ QML_DIR = SOURCE_DIR / "qml"
 STORE_FILE = SOURCE_DIR / "bridge" / "diary_store.py"
 
 # What `DiaryStore` reports through `errorOccurred` and `saveFailed`. Named
-# here so the extraction below cannot quietly stop finding anything.
+# here so the extraction below cannot quietly stop finding anything -- and so
+# that a report which stops being made is a failure rather than a silence.
 STORE_KEYS = frozenset(
-    {"wrongPassword", "emptyPassword", "corrupted", "readFailed", "saveFailed"}
+    {
+        "wrongPassword",
+        "emptyPassword",
+        "corrupted",
+        "readFailed",
+        "saveFailed",
+        "destroyFailed",
+        "oldCopyNotRemoved",
+    }
 )
 
 
