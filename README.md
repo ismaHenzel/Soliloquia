@@ -84,9 +84,15 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 uv sync --all-groups   # instala dependências
 uv run diario          # roda o app
 uv run pytest          # roda os testes
+uv run pytest --cov    # roda os testes e mede a cobertura
 uv run ruff format .   # formata o Python
 uv run ruff check .    # lint
 ```
+
+A cobertura é instrumento, não meta: nenhum percentual reprova o build. Ela
+serve para a pergunta "o que eu vou mexer tem teste?", que se faz antes de
+mexer. Ela também não vê a falha mais comum aqui — uma linha executada por um
+teste que não exige nada dela conta como coberta.
 
 ### O mapa da tela
 
