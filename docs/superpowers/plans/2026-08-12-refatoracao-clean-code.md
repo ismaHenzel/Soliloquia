@@ -135,11 +135,10 @@ Expected: `525 passed`
 
 - [ ] **Step 3: Provar que a guarda está cega**
 
-Comente a linha 402 de `src/diario/bridge/diary_store.py`:
-
-```python
-            # self.errorOccurred.emit("destroyFailed", str(exc))
-```
+**Apague** a linha 402 de `src/diario/bridge/diary_store.py` — a que emite
+`destroyFailed`. Apagar, não comentar: a guarda extrai as chaves com uma regex
+sobre o texto do arquivo, e a regex casa dentro de comentário também, então uma
+linha comentada continua contando como emitida.
 
 Run: `uv run pytest tests/core/test_strings.py -q`
 Expected: **PASS** — e é esse o defeito. Uma chave de erro sumiu do store e
@@ -180,7 +179,7 @@ STORE_KEYS = frozenset(
 
 - [ ] **Step 5: Falsificar — a guarda tem que morder agora**
 
-Comente de novo a linha 402 de `src/diario/bridge/diary_store.py`.
+Apague de novo a linha 402 de `src/diario/bridge/diary_store.py`.
 
 Run: `uv run pytest tests/core/test_strings.py::test_every_key_the_store_reports_exists -q`
 Expected: **FAIL** com `the store no longer reports ['destroyFailed']`

@@ -133,8 +133,20 @@ Invoque **antes** de escrever a primeira linha, não depois como conferência.
 | Escrever ou mexer em qualquer `.qml` | `qt-qml` |
 | Antes de commitar mudança em `.qml` | `qt-qml-review` |
 
-As duas de QML vêm do plugin `qt-development-skills`. As oito de Python moram em
-`~/.claude/skills/python/`.
+As duas de QML vêm do plugin `qt-development-skills` e respondem por nome.
+
+**As oito de Python não respondem por nome** — `Skill(clean-tests)` devolve
+`Unknown skill`. Elas moram um nível fundo demais para o registro:
+`~/.claude/skills/python/<nome>/SKILL.md`, quando ele procura
+`~/.claude/skills/<nome>/SKILL.md`. Até isso mudar, invoque-as **lendo o
+arquivo**:
+
+```
+~/.claude/skills/python/writing-python/SKILL.md
+~/.claude/skills/python/python-clean-code/SKILL.md
+~/.claude/skills/python/boy-scout/SKILL.md
+~/.claude/skills/python/clean-{comments,functions,general,names,tests}/SKILL.md
+```
 
 **Como elas se dividem, para não invocar as oito toda vez:**
 
