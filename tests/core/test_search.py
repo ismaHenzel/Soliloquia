@@ -1,5 +1,6 @@
 from diario.core.chapters import ChapterRef
 from diario.core.search import (
+    _fold_char,
     filter_chapters,
     find_occurrences,
     fold,
@@ -34,13 +35,13 @@ def test_fold_keeps_one_character_per_character():
         assert len(fold(word)) == len(word)
 
 
-def test_fold_keeps_its_length_on_the_hard_cases():
-    """Length is the whole promise, so these are the inputs that decide whether
-    the whole-string path is taken at all: a character that casefolds into two,
-    a ligature that expands, an accent that arrives already split off and
-    contracts, and one string holding an expanding and a contracting one."""
+def test_fold_decides_every_character_on_its_own():
+    """Offsets index the original text, so what matters is not that the whole
+    string keeps its length but that every character does. A fold that expanded
+    a ligature and contracted an accent in the same string kept the total and
+    still shifted every offset between the two."""
     for text in ("ß", "ﬁ", "straße", "eﬁciente", "é", "ﬁé", "março", ""):
-        assert len(fold(text)) == len(text), repr(text)
+        assert fold(text) == "".join(_fold_char(char) for char in text), repr(text)
 
 
 # -------------------------------------------------------- find_occurrences
@@ -52,6 +53,17 @@ def test_a_word_is_found_ignoring_accent_and_case():
 
     assert len(found) == 1
     assert found[0].start == 17
+
+
+def test_a_word_is_found_at_the_offset_it_really_starts_at():
+    """A ligature expands and a split-off accent contracts; folding the page as
+    one string kept the total length and moved the match one character right,
+    which is the span the screen then scrolled to and highlighted."""
+    pages = [_page("ﬁcha do café")]
+    found = find_occurrences(pages, "cha")
+
+    assert len(found) == 1
+    assert pages[0]["text"][found[0].start : found[0].end] == "cha"
 
 
 def test_a_hit_inside_a_chapter_carries_its_title():

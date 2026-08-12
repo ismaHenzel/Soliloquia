@@ -45,37 +45,32 @@ def _fold_char(char: str) -> str:
     return bare if len(bare) == 1 else char
 
 
+class _FoldTable(dict):
+    """Codepoint to folded character, filled in as characters turn up."""
+
+    def __missing__(self, codepoint: int) -> str:
+        folded = self[codepoint] = _fold_char(chr(codepoint))
+        return folded
+
+
+_FOLDED: Final = _FoldTable()
+
+
 def fold(text: str) -> str:
     """`text` lowercased and unaccented, one character in for one character out.
 
     Searching for "marco" should find "março" -- but the offsets a match
     produces index the *original* text, so a fold that changed the length would
-    make every result point at the wrong place.
+    make every result point at the wrong place. Characters that do not fold to
+    exactly one character (ß, ligatures) are therefore left alone.
 
-    Folding the whole string at once costs one `normalize` call instead of one
-    per character, which is what the search timer pays on every page of the
-    diary. It is only safe when it comes back the same length: characters that
-    fold to more than one (ß, ligatures) or to none (a combining accent already
-    split off) would move every offset after them. When the length does not
-    match, the per-character walk decides each one on its own and leaves the
-    ones that would resize the text alone.
-
-    A string holding one of each -- a ligature that grows and a split-off
-    accent that shrinks -- comes back the same length and so takes the fast
-    path, which folds the ligature the slow one would have left. That is the
-    one case where the two disagree, and the fast one folds more, never less.
+    `str.translate` decides each character on its own, which is what keeps that
+    promise, and the table remembers what it worked out -- so the cost is one
+    `unicodedata.normalize` per *distinct codepoint the diary has ever held*,
+    not one per character read.
     """
 
-    whole = "".join(
-        part
-        for part in unicodedata.normalize("NFKD", text)
-        if not unicodedata.combining(part)
-    ).casefold()
-
-    if len(whole) == len(text):
-        return whole
-
-    return "".join(_fold_char(char) for char in text)
+    return text.translate(_FOLDED)
 
 
 def snippet_around(
