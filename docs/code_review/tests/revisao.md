@@ -20,6 +20,11 @@ Os itens abaixo são de três tipos, e vale separar: **guardas que cegaram**
 
 ### 1. `test_strings.py`: `STORE_KEYS` conhece 5 das 7 chaves (T1)
 
+> **Fechado em `94354da`.** Nota de quem consertou: o jeito de falsificar isto é
+> **apagar** a linha do `emit`, não comentá-la — a extração é uma regex sobre o
+> texto do arquivo, e ela casa dentro de comentário. Um `emit` comentado continua
+> contando como emitido, o que é uma fraqueza da guarda que segue de pé.
+
 ```python
 STORE_KEYS = frozenset(
     {"wrongPassword", "emptyPassword", "corrupted", "readFailed", "saveFailed"}
@@ -39,6 +44,10 @@ lista que se exige ver.
 Conserto: acrescentar as duas chaves ao `frozenset`. Duas strings.
 
 ### 2. `test_smoke.py`: a lista escrita à mão que já derivou (T1, G5)
+
+> **Fechado em `0b2697f`**, junto com o `assert all((DiaryStore, ...))` que não
+> podia falhar. A varredura afirma ter achado pelo menos cinco módulos, o que
+> pega tanto a pasta vazia quanto a parcial.
 
 `test_the_module_identity_is_declared_in_one_place` confere `diary_store`,
 `highlight_marker` e `preferences`. Mas `bridge/` tem cinco módulos, e

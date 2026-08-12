@@ -1,4 +1,21 @@
-# O catálogo inteiro — tudo o que falta
+# O catálogo, regra a regra
+
+> ## O que a branch `refatoracao-clean-code` fechou
+>
+> | regra | onde | commit |
+> |---|---|---|
+> | **T1** | as duas guardas cegas: `STORE_KEYS` e `test_smoke` | `94354da`, `0b2697f` |
+> | **T2 / T8** | `pytest-cov` instalado, sem limiar que reprove build | `4a6f710` |
+> | **F1** | quatro das seis; as outras duas ficam de propósito | `2c3097b` |
+> | **G11** | o contrato de cópia de `chapters.py` | `077ed45` |
+> | **G21** | `fold()`, 20× mais barato | `1fc5802`, `5d49abc` |
+> | **G13** | `preferences.py` não alcança mais o `diary_store` | `a52c9ed` |
+> | **G9 / G12** | a camada de recuo inalcançável de `language_by_id` | `1d60f35` |
+>
+> Continuam abertos, e de propósito: **P2** (nenhum `Enum`, por causa da
+> fronteira QML/JSON), **G22/G31** (a dependência temporal do `main.py`), **G30**
+> (a extração da persistência do `diary_store`, que pede plano próprio) e o resto
+> dos isolados. O placar de 39/66 é o de antes da branch.
 
 Varredura do Diário Antigo contra o catálogo completo da skill `python-clean-code`
 (Capítulo 17 do Robert C. Martin, adaptado): C1–C5, E1–E2, F1–F4, G1–G36, P1–P3,
@@ -55,6 +72,12 @@ Fica registrado como escolha, não como pendência.
 | F4 | Apagar funções mortas | ✓ zero *(verificado)* |
 
 ### F1 — as seis, e a causa única
+
+> **Quatro das seis fechadas em `2c3097b`.** As de `edits.py` recebem um
+> `Edit(NamedTuple)` e têm dois argumentos. As duas restantes ficam de
+> propósito: em `snippet_around` e `_shift` os quatro argumentos não formam
+> conceito nenhum, e inventar um tipo para caber em três esconderia o que a
+> chamada mostra. Está registrado no `CLAUDE.md`.
 
 ```
 src/diario/core/edits.py:39   shift_offset(offset, at, removed, inserted)

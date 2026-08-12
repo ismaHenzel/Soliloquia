@@ -20,7 +20,11 @@ em que eu mexeria.
 
 ### 1. `edits.py`: o trio que quer ser um tipo (F1, G16, P3)
 
-`(at, removed, inserted)` viaja como três inteiros soltos por quatro funções:
+> **Fechado em `2c3097b`.** As quatro passaram a receber um `Edit(NamedTuple)` e
+> caíram para dois argumentos. `Edit` continua sendo tupla, então os sete testes
+> de `edit_span` que comparam contra `(1, 0, 1)` não mudaram uma linha.
+
+`(at, removed, inserted)` viajava como três inteiros soltos por quatro funções:
 
 ```python
 def shift_offset(offset: int, at: int, removed: int, inserted: int) -> int
@@ -38,6 +42,15 @@ chamam essas funções por palavra-chave (`at=`, `removed=`, `inserted=`), entã
 mudança é pequena e o diff dos testes é mecânico.
 
 ### 2. `search.fold()` é 7× mais caro do que precisa (G21)
+
+> **Fechado em `1fc5802` + `5d49abc`, e não como está escrito abaixo.** A
+> primeira tentativa dobrou a string inteira aceitando o resultado quando o
+> comprimento batia — e **isso estava errado**: deslocamento depende de *cada
+> prefixo* manter o comprimento, não do total. Buscar "cha" em `"ﬁcha do café"`
+> passou a devolver `start=2` para um casamento que começa em 1, e esse número
+> chega ao `DiaryStore.reveal`. O que ficou de pé foi uma tabela de tradução com
+> cache (`str.translate`), que decide caractere a caractere por construção:
+> **11,4 ms → 0,57 ms**, 20×, sem trade-off nenhum.
 
 `fold` chama `_fold_char` por caractere, e `_fold_char` chama
 `unicodedata.normalize` uma vez por caractere. Medido nesta máquina, sobre 21.200
@@ -68,6 +81,10 @@ Isto não contradiz o "nada aqui constrói um índice" do cabeçalho do módulo:
 continua sem índice, só sem o custo por caractere.
 
 ### 3. `chapters.py`: o contrato de imutabilidade é inconsistente (G11)
+
+> **Fechado em `077ed45`.** As quatro devolvem cópias, e o docstring do módulo
+> passou a dizer isso. Os dois testes novos escrevem no retorno e conferem a
+> página — que é o que os dois antigos pareciam fazer e não faziam.
 
 Três das quatro funções que devolvem uma lista de capítulos devolvem coisas
 diferentes:
@@ -170,6 +187,8 @@ linhas.
 
 ### 8. `strings.language_by_id`: três camadas de recuo, duas inalcançáveis (G9, G12)
 
+> **Fechado em `1d60f35`**, junto com `theme.hand_by_id`.
+
 Varre `LANGUAGES` procurando o id; não achando, varre de novo procurando
 `DEFAULT_LANGUAGE`; não achando, devolve `LANGUAGES[0]`. A segunda varredura só
 falha se `"en"` sumir da tabela, e `test_the_three_languages_are_offered` já
@@ -243,6 +262,10 @@ também o único `TRY301` do repositório (`raise GenerationError` dentro do
 próprio `try`), que fica mais claro movendo o `raise` para depois do bloco.
 
 ### 15. O par sem nome, em quatro módulos (G19)
+
+> **Continua aberto.** O item 1 deu nome ao *trio*; o par `[start, end]` segue
+> solto em `page.toggle_range`, `edits.shift_range`, `diary_store.currentHighlights`
+> e `highlight_marker.ranges`.
 
 `r[0]` e `r[1]` para "início e fim de uma marca" aparecem em `page.toggle_range`,
 `edits.shift_range`, `diary_store.currentHighlights` e
