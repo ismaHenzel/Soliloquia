@@ -9,11 +9,25 @@ marks are carried across it.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from typing import NamedTuple
 
 from diario.core.page import Chapter
 
 
-def edit_span(old: str, new: str) -> tuple[int, int, int]:
+class Edit(NamedTuple):
+    """One change to a page's text, as the marks lying over it have to see it.
+
+    A tuple on purpose: this crosses no boundary that would need it to be
+    anything else, and the offsets it carries are compared against plain
+    tuples throughout the tests.
+    """
+
+    at: int
+    removed: int
+    inserted: int
+
+
+def edit_span(old: str, new: str) -> Edit:
     """Reduce `old` becoming `new` to (at, removed, inserted).
 
     The editor hands over whole documents, not edits, so the edit has to be
@@ -33,47 +47,41 @@ def edit_span(old: str, new: str) -> tuple[int, int, int]:
     while tail < limit - at and old[-1 - tail] == new[-1 - tail]:
         tail += 1
 
-    return at, len(old) - at - tail, len(new) - at - tail
+    return Edit(at, len(old) - at - tail, len(new) - at - tail)
 
 
-def shift_offset(offset: int, at: int, removed: int, inserted: int) -> int:
-    """Where `offset` ends up after the edit described by the other three."""
+def shift_offset(offset: int, edit: Edit) -> int:
+    """Where `offset` ends up after `edit`."""
 
-    if offset <= at:
+    if offset <= edit.at:
         return offset
 
-    if offset >= at + removed:
-        return offset + inserted - removed
+    if offset >= edit.at + edit.removed:
+        return offset + edit.inserted - edit.removed
 
     # Inside the text that was taken out: there is no "where it ended up", so
     # it collapses onto the edit point and the caller decides what that means.
-    return at
+    return edit.at
 
 
-def shift_range(
-    r: Sequence[int], at: int, removed: int, inserted: int
-) -> list[int] | None:
+def shift_range(r: Sequence[int], edit: Edit) -> list[int] | None:
     """`r` carried across the edit, or None if the edit consumed it whole."""
 
-    start = shift_offset(r[0], at, removed, inserted)
-    end = shift_offset(r[1], at, removed, inserted)
+    start = shift_offset(r[0], edit)
+    end = shift_offset(r[1], edit)
 
     return None if start >= end else [start, end]
 
 
-def shift_ranges(
-    ranges: Sequence[Sequence[int]], at: int, removed: int, inserted: int
-) -> list[list[int]]:
+def shift_ranges(ranges: Sequence[Sequence[int]], edit: Edit) -> list[list[int]]:
     """Every range carried across the edit; the ones erased outright are gone."""
 
-    moved = (shift_range(r, at, removed, inserted) for r in ranges)
+    moved = (shift_range(r, edit) for r in ranges)
 
     return [r for r in moved if r is not None]
 
 
-def shift_chapters(
-    chapters: Sequence[Chapter], at: int, removed: int, inserted: int
-) -> list[Chapter]:
+def shift_chapters(chapters: Sequence[Chapter], edit: Edit) -> list[Chapter]:
     """Every chapter carried across the edit.
 
     A chapter whose title was erased is dropped: the title is the name, so
@@ -84,13 +92,13 @@ def shift_chapters(
     kept: list[Chapter] = []
 
     for chapter in chapters:
-        title = shift_range([chapter["start"], chapter["end"]], at, removed, inserted)
+        title = shift_range([chapter["start"], chapter["end"]], edit)
         if title is None:
             continue
 
         close = chapter["close"]
         if close is not None:
-            close = shift_offset(close, at, removed, inserted)
+            close = shift_offset(close, edit)
             if close <= title[1]:
                 close = None
 

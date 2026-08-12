@@ -428,9 +428,9 @@ class DiaryStore(QObject):
         if page["text"] == text:
             return
 
-        at, removed, inserted = edit_span(page["text"], text)
-        page["highlights"] = shift_ranges(page["highlights"], at, removed, inserted)
-        page["chapters"] = shift_chapters(page["chapters"], at, removed, inserted)
+        edit = edit_span(page["text"], text)
+        page["highlights"] = shift_ranges(page["highlights"], edit)
+        page["chapters"] = shift_chapters(page["chapters"], edit)
         page["text"] = text
 
         self.highlightsChanged.emit()
