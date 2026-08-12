@@ -1148,7 +1148,6 @@ sobre "dois caminhos") e a G21.
 git add src/diario/core/search.py tests/core/test_search.py
 git commit -m "perf: lembre o que cada caractere vira, em vez de recalcular"
 ```
-```
 
 ---
 
