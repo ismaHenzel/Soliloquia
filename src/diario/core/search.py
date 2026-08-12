@@ -50,9 +50,30 @@ def fold(text: str) -> str:
 
     Searching for "marco" should find "março" -- but the offsets a match
     produces index the *original* text, so a fold that changed the length would
-    make every result point at the wrong place. Characters that do not fold to
-    exactly one character (ß, ligatures) are therefore left alone.
+    make every result point at the wrong place.
+
+    Folding the whole string at once costs one `normalize` call instead of one
+    per character, which is what the search timer pays on every page of the
+    diary. It is only safe when it comes back the same length: characters that
+    fold to more than one (ß, ligatures) or to none (a combining accent already
+    split off) would move every offset after them. When the length does not
+    match, the per-character walk decides each one on its own and leaves the
+    ones that would resize the text alone.
+
+    A string holding one of each -- a ligature that grows and a split-off
+    accent that shrinks -- comes back the same length and so takes the fast
+    path, which folds the ligature the slow one would have left. That is the
+    one case where the two disagree, and the fast one folds more, never less.
     """
+
+    whole = "".join(
+        part
+        for part in unicodedata.normalize("NFKD", text)
+        if not unicodedata.combining(part)
+    ).casefold()
+
+    if len(whole) == len(text):
+        return whole
 
     return "".join(_fold_char(char) for char in text)
 

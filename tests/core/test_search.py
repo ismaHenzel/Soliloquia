@@ -34,6 +34,15 @@ def test_fold_keeps_one_character_per_character():
         assert len(fold(word)) == len(word)
 
 
+def test_fold_keeps_its_length_on_the_hard_cases():
+    """Length is the whole promise, so these are the inputs that decide whether
+    the whole-string path is taken at all: a character that casefolds into two,
+    a ligature that expands, an accent that arrives already split off and
+    contracts, and one string holding an expanding and a contracting one."""
+    for text in ("ß", "ﬁ", "straße", "eﬁciente", "é", "ﬁé", "março", ""):
+        assert len(fold(text)) == len(text), repr(text)
+
+
 # -------------------------------------------------------- find_occurrences
 
 
