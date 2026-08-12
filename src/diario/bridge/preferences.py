@@ -12,22 +12,18 @@ from pathlib import Path
 from PySide6.QtCore import Property, QLocale, QObject, Signal
 from PySide6.QtQml import QmlElement, QmlSingleton
 
-from diario.bridge.diary_store import default_data_file
 from diario.core import strings, theme
 from diario.core.theme import (
     DEFAULT_FONT_SIZE,  # noqa: F401  re-exported for the tests and callers
     MAX_FONT_SIZE,  # noqa: F401  re-exported for the tests and callers
     MIN_FONT_SIZE,  # noqa: F401  re-exported for the tests and callers
 )
+from diario.paths import default_preferences_file
 from diario.qmlmodule import (
     QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
     QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
     provided,
 )
-
-
-def default_preferences_file() -> Path:
-    return default_data_file().parent / "preferences.json"
 
 
 def system_locale_name() -> str:

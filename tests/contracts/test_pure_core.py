@@ -37,3 +37,28 @@ def test_core_has_files_to_check():
     """A glob that finds nothing would pass in silence, proving nothing."""
 
     assert len(list(CORE.glob("*.py"))) >= 7
+
+
+def test_preferences_does_not_reach_into_the_store():
+    """The docstring at the top of this file names this exact import as the sin
+    that motivated splitting `core/` from `bridge/` -- and it survived the
+    split, because both files live in `bridge/` and nothing here looked.
+
+    `bridge/strings.py` importing `bridge/preferences.py` is a different thing
+    and stays allowed: `Strings` is built from a `Preferences`, so it consumes
+    the type. What is banned is reaching sideways for a path.
+    """
+
+    source = (CORE.parent / "bridge" / "preferences.py").read_text(encoding="utf-8")
+    imported = {
+        node.module
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.ImportFrom) and node.module
+    } | {
+        alias.name
+        for node in ast.walk(ast.parse(source))
+        if isinstance(node, ast.Import)
+        for alias in node.names
+    }
+
+    assert "diario.bridge.diary_store" not in imported

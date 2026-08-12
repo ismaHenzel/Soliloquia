@@ -17,7 +17,7 @@ from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 from typing import Final, Literal, NamedTuple
 
-from PySide6.QtCore import Property, QObject, QStandardPaths, QTimer, Signal, Slot
+from PySide6.QtCore import Property, QObject, QTimer, Signal, Slot
 from PySide6.QtQml import QmlElement, QmlSingleton
 
 from diario.core import crypto
@@ -43,6 +43,7 @@ from diario.core.search import (
     find_occurrences,
     written_dates,
 )
+from diario.paths import default_data_file
 from diario.qmlmodule import (
     QML_IMPORT_MAJOR_VERSION,  # noqa: F401  re-exported for qmltyperegistrar
     QML_IMPORT_NAME,  # noqa: F401  re-exported for qmltyperegistrar
@@ -66,13 +67,6 @@ class _Sealed(NamedTuple):
 
 
 # ------------------------------------------------------------------- files
-
-
-def default_data_file() -> Path:
-    base = QStandardPaths.writableLocation(
-        QStandardPaths.StandardLocation.AppDataLocation
-    )
-    return Path(base) / "diary.enc"
 
 
 def backup_of(path: Path) -> Path:
