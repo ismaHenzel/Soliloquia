@@ -1575,7 +1575,15 @@ verdade. Marque-os: itens 1, 2, 3 e 8 de `src/revisao.md`; itens 1 e 2 de
 `tests/revisao.md`; G13, T1 e T2 do `catalogo.md`. Não apague o texto — a razão
 pela qual cada um existia é o que impede que voltem.
 
+**E o `CLAUDE.md`**, que este passo esquecia: a seção "Quando duas discordam"
+nomeia as colisões já decididas, e a Task 4 muda uma delas. Uma decisão que o
+código desfez e o `CLAUDE.md` mantém é um convite escrito para a próxima revisão
+desfazer a task.
+
+Confira também as assinaturas citadas em `src/revisao.md` (itens 1 e 15) e no
+`catalogo.md` (a lista das seis que estouram o F1): quatro delas mudaram.
+
 ```bash
-git add docs/code_review/
+git add docs/code_review/ CLAUDE.md
 git commit -m "docs: marque na revisão o que a refatoração fechou"
 ```

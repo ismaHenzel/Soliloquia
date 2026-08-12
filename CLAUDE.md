@@ -166,10 +166,14 @@ arquivo**:
 **Quando duas discordam, a forma ganha da regra.** `writing-python` e o catálogo
 colidem em pontos conhecidos, e este projeto já decidiu:
 
-- **F1 (máximo 3 argumentos)** — `shift_offset(offset, at, removed, inserted)` e
-  as outras cinco de `edits.py`/`search.py`/`theme.py` estouram o limite de
-  propósito. `(at, removed, inserted)` é uma edição, e empacotá-la numa
-  `dataclass` só para caber em três esconderia o que é evidente na chamada.
+- **F1 (máximo 3 argumentos)** — as quatro de `edits.py` estouravam o limite
+  carregando `(at, removed, inserted)` solto. **Não estouram mais:** o trio virou
+  `Edit(NamedTuple)` e as quatro assinaturas caíram para dois argumentos. Não foi
+  ceder ao número — foi que os três *eram* uma coisa só, e a assinatura não
+  dizia. `Edit` continua sendo tupla, então nada mudou na fronteira com o JSON.
+  Ficam de fora, e de propósito, `search.snippet_around(text, start, end, margin)`
+  e `theme._shift(rgb, value, hue, sat)`: ali os quatro não formam um conceito, e
+  inventar um tipo para caber em três esconderia o que a chamada mostra.
 - **G18 (preferir método de instância a `@staticmethod`)** — `core/` é módulo de
   funções, e as classes que existem lá são forma de dado (`TypedDict`,
   `NamedTuple`, exceção), não hierarquia. Os `@staticmethod` de `Preferences`
@@ -177,7 +181,7 @@ colidem em pontos conhecidos, e este projeto já decidiu:
 - **P2 (`Enum`)** — não há `Enum` nenhum, porque esses valores atravessam para o
   QML e para o JSON em disco, onde chegam como string de qualquer jeito.
 
-Essas três já estão registradas com o motivo em
+As três estão registradas com o motivo em
 [`docs/code_review/catalogo.md`](docs/code_review/catalogo.md). Se você encontrar
 uma quarta colisão, decida e **escreva a decisão lá** — senão a próxima revisão
 vai reabrir a mesma discussão do zero.
