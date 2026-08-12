@@ -212,6 +212,14 @@ porte próprio, com spec própria.
 
 - `src/diario/bridge/` — a fronteira que o QML enxerga, **um arquivo por tipo**.
   O nome lido num `.qml` é o nome de um arquivo aqui.
+  `tests/contracts/test_smoke.py` varre a pasta e cobra de **todo** módulo
+  dela o mesmo `QML_IMPORT_NAME` e `QML_IMPORT_MAJOR_VERSION`: um ajudante
+  comum largado ali não falha como "arquivo no lugar errado", falha como
+  `AttributeError` num teste de contrato.
+- `src/diario/paths.py` — o lugar de um ajudante que precisa de Qt mas não é
+  tipo de QML, como `default_data_file`. Foi daí que ele saiu: morava no
+  `diary_store.py`, e a `Preferences` importava um tipo inteiro só para achar
+  uma pasta.
 - `src/diario/core/` — o diário sem Qt. **Nada aqui importa PySide6**, e
   `tests/contracts/test_pure_core.py` faz disso uma falha de build.
 - `src/diario/qml/Diario/` — o módulo QML. Todo `.qml` precisa estar declarado

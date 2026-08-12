@@ -1,7 +1,8 @@
 # Revisão de código limpo
 
 Três leituras do mesmo repositório, em ângulos diferentes. Nenhuma delas aponta
-um defeito de comportamento: `ruff` passa limpo e a suíte dá 525 verdes.
+um defeito de comportamento: `ruff` passa limpo e a suíte passa — com a
+ressalva sobre o número que está no fim desta página.
 
 | arquivo | ângulo | serve para |
 |---|---|---|
