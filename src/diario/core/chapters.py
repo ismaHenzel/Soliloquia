@@ -4,6 +4,11 @@ A chapter never spans two pages, because its offsets index the text of one.
 Where it ends is computed rather than stored -- the next chapter's title is
 the natural boundary, so "starting a chapter closes the previous one" is not
 an action anything has to perform.
+
+Every function here that returns chapters returns copies: the list is new and
+so are the dicts in it. Three of the four used to hand back the page's own
+dicts, and a caller that wrote a `close` into the result wrote it into the
+page. Nothing did -- which is why nothing caught it.
 """
 
 from __future__ import annotations
@@ -97,8 +102,8 @@ def open_chapter(page: Page, start: int, end: int) -> list[Chapter]:
     two chapters cannot share a word of their names.
     """
 
-    kept = [
-        chapter
+    kept: list[Chapter] = [
+        dict(chapter)
         for chapter in page["chapters"]
         if chapter["end"] <= start or chapter["start"] >= end
     ]
@@ -135,10 +140,12 @@ def remove_chapter(page: Page, start: int, end: int) -> list[Chapter]:
     """
 
     index = titled_at(page, start, end)
-    if index is None:
-        return list(page["chapters"])
 
-    return [chapter for i, chapter in enumerate(page["chapters"]) if i != index]
+    return [
+        dict(chapter)
+        for i, chapter in enumerate(page["chapters"])
+        if index is None or i != index
+    ]
 
 
 def close_chapter(page: Page, at: int) -> list[Chapter]:

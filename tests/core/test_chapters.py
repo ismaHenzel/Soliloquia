@@ -114,6 +114,18 @@ def test_opening_does_not_mutate_the_page():
     assert page["chapters"] == [_chapter(5, 13)]
 
 
+def test_opening_hands_back_chapters_the_page_does_not_share():
+    """The list was new but the dicts in it were the page's own, so writing a
+    `close` into the result wrote it into the page. The assertion above never
+    saw it: it compares the list, never the dicts inside."""
+    page = _page(chapters=[_chapter(5, 13)])
+
+    handed = open_chapter(page, 29, 43)
+    handed[0]["close"] = 999
+
+    assert page["chapters"] == [_chapter(5, 13)]
+
+
 # --------------------------------------------------- unclosed / close
 
 
@@ -215,6 +227,17 @@ def test_removing_does_not_mutate_the_page():
     remove_chapter(page, 5, 13)
 
     assert page["chapters"] == [_chapter(5, 13)]
+
+
+def test_removing_hands_back_chapters_the_page_does_not_share():
+    """Same hole as the one `open_chapter` had, and for the same reason: the
+    chapters that survive the removal were handed back by reference."""
+    page = _page(chapters=[_chapter(5, 13), _chapter(29, 43)])
+
+    handed = remove_chapter(page, 29, 43)
+    handed[0]["close"] = 999
+
+    assert page["chapters"] == [_chapter(5, 13), _chapter(29, 43)]
 
 
 # ----------------------------------------------------- titles and refs
