@@ -44,9 +44,14 @@ Revisão de origem: [`docs/code_review/`](../../code_review/) —
   diferente, ela não é desta refatoração — pare e pergunte.
 - **Código, nomes, comentários e docstrings em inglês.** Mensagem de commit em
   português, imperativa, como as que já estão no histórico.
-- **Baseline: 525 testes passando** (`uv run pytest -q`). Cada task diz o número
-  esperado ao terminar. O número sobe quando a task acrescenta teste, e nunca
-  desce.
+- **Baseline: 523 passando e 2 falhando** (`uv run pytest -q`). As duas são
+  pré-existentes e nada aqui as alcança — geometria em
+  `tests/qml/test_diary_page.py`, `test_the_pointer_reads_a_panel_as_paper_and_not_as_text`
+  e `test_the_tools_stay_off_the_sheet_at_the_narrowest_window`, reproduzidas
+  mais de vinte commits atrás. **Este plano dizia "525 passando" e estava
+  errado**; os números de cada task abaixo já contam a partir de 523. Uma
+  terceira falha, ou uma diferente, é da task que está rodando. O número sobe
+  quando a task acrescenta teste, e nunca desce.
 - **Imports internos absolutos** (`from diario.core.page import Page`).
 - **`uv run ruff format . && uv run ruff check .` limpo** ao fim de cada task.
 - **O passo de falsificação não é opcional.** Toda task tem um passo que quebra
@@ -87,8 +92,8 @@ Revisão de origem: [`docs/code_review/`](../../code_review/) —
 | `src/diario/bridge/diary_store.py` | o único ponto de chamada de `edit_span` | 4 |
 | `src/diario/core/chapters.py` | `open_chapter` e `remove_chapter` devolvem cópias | 5 |
 | `tests/core/test_chapters.py` | dois testes novos que hoje falham | 5 |
-| `src/diario/core/search.py` | `fold` ganha caminho rápido de string inteira | 6 |
-| `tests/core/test_search.py` | um teste novo de invariante de comprimento | 6 |
+| `src/diario/core/search.py` | `fold` vira tabela de tradução com cache | 6 |
+| `tests/core/test_search.py` | dois testes novos: equivalência por caractere e deslocamento | 6 |
 | `src/diario/paths.py` | **criado** — onde os dois arquivos do app moram | 7 |
 | `src/diario/bridge/preferences.py` | deixa de importar de `diary_store` | 7 |
 | `tests/contracts/test_pure_core.py` | ganha a guarda do desacoplamento | 7 |
@@ -131,7 +136,7 @@ Invoque `clean-tests`. É teste, e a regra em jogo é a T1 dela.
 - [ ] **Step 2: Confirmar o baseline**
 
 Run: `uv run pytest -q`
-Expected: `525 passed`
+Expected: `523 passed, 2 failed`
 
 - [ ] **Step 3: Provar que a guarda está cega**
 
@@ -192,7 +197,7 @@ Expected: **FAIL** com `the store no longer reports ['oldCopyNotRemoved']`
 - [ ] **Step 6: Suíte verde e lint**
 
 Run: `uv run pytest -q`
-Expected: `525 passed`
+Expected: `523 passed, 2 failed`
 
 Run: `uv run ruff format . && uv run ruff check .`
 Expected: sem alterações e sem achados.
@@ -341,7 +346,7 @@ Expected: `2 passed`
 - [ ] **Step 6: Suíte verde e lint**
 
 Run: `uv run pytest -q`
-Expected: `525 passed`
+Expected: `523 passed, 2 failed`
 
 Run: `uv run ruff format . && uv run ruff check .`
 Expected: sem alterações e sem achados.
@@ -419,7 +424,7 @@ Run: `uv sync --all-groups`
 Expected: instala `pytest-cov`.
 
 Run: `uv run pytest --cov -q`
-Expected: `525 passed` e uma tabela de cobertura ao final, com `src/diario/...`
+Expected: `523 passed, 2 failed` e uma tabela de cobertura ao final, com `src/diario/...`
 nas linhas.
 
 - [ ] **Step 5: Falsificar — a medição tem que estar olhando para o lugar certo**
@@ -464,7 +469,7 @@ teste que não exige nada dela conta como coberta.
 - [ ] **Step 7: Suíte verde e lint**
 
 Run: `uv run pytest -q`
-Expected: `525 passed`
+Expected: `523 passed, 2 failed`
 
 Run: `uv run ruff format . && uv run ruff check .`
 Expected: sem alterações e sem achados.
@@ -882,7 +887,7 @@ Run: `uv run pytest tests/core/test_chapters.py -q`
 Expected: todos passam, incluindo os dois novos.
 
 Run: `uv run pytest -q`
-Expected: `528 passed`
+Expected: `528 passed, 2 failed`
 
 - [ ] **Step 7: Falsificar**
 
@@ -959,7 +964,7 @@ ela descreve é exatamente a C2.
 Crie o arquivo de medição no scratchpad:
 
 ```bash
-cat > /tmp/fold_bench.py <<'PY'
+cat > "$SCRATCH/fold_bench.py" <<'PY'
 import timeit
 
 from diario.core.search import fold
@@ -969,78 +974,140 @@ text = "coração à luz do março, ação e paixão. " * 530
 print(f"{len(text)} chars")
 print(f"fold: {timeit.timeit(lambda: fold(text), number=10) / 10 * 1000:.2f} ms")
 PY
-uv run python /tmp/fold_bench.py
+uv run python "$SCRATCH/fold_bench.py"
 ```
 
 Expected: algo próximo de `15 ms`. Anote o número.
 
-- [ ] **Step 3: Escrever o teste que guarda a garantia**
+- [ ] **Step 3: Escrever os dois testes que falham**
 
 Em `tests/core/test_search.py`, logo depois de
-`test_fold_keeps_one_character_per_character`:
+`test_fold_keeps_one_character_per_character`, o que fixa a garantia forte —
+**cada** caractere, não o total:
 
 ```python
-def test_fold_keeps_its_length_on_the_hard_cases():
-    """Length is the whole promise, so these are the inputs that decide whether
-    the whole-string path is taken at all: a character that casefolds into two,
-    a ligature that expands, an accent that arrives already split off and
-    contracts, and one string holding an expanding and a contracting one."""
+def test_fold_decides_every_character_on_its_own():
+    """Offsets index the original text, so what matters is not that the whole
+    string keeps its length but that every character does. A fold that expanded
+    a ligature and contracted an accent in the same string kept the total and
+    still shifted every offset between the two."""
     for text in ("ß", "ﬁ", "straße", "eﬁciente", "é", "ﬁé", "março", ""):
-        assert len(fold(text)) == len(text), repr(text)
+        assert fold(text) == "".join(_fold_char(char) for char in text), repr(text)
 ```
 
-**O penúltimo caso é o que decide se esta task é aceitável**, e vale saber
-disso antes de escrever a implementação. Ele é uma ligadura seguida de um
-acento já decomposto: a ligadura cresce de um caractere para dois, o acento
-encolhe de dois para um, e a string inteira volta com o **mesmo comprimento** —
-então o caminho rápido é tomado. Ele devolve `"fie"`, onde o caminho por
-caractere devolveria a ligadura intacta seguida do acento solto. Mesmo tamanho,
-conteúdo diferente.
+E, junto dos testes de `find_occurrences`, o que fixa o defeito em termos de
+comportamento:
 
-Isso é aceito de propósito: a garantia deste módulo é o comprimento, porque é
-dele que dependem os deslocamentos que a busca devolve, e no único caso em que
-os dois caminhos divergem o rápido dobra *mais*, nunca menos — uma busca por
-"fi" passa a achar a ligadura em vez de não achar. Se você discordar dessa
-troca, **pare e discuta antes de implementar**: a alternativa é manter o
-caminho lento e a task inteira deixa de fazer sentido.
+```python
+def test_a_word_is_found_at_the_offset_it_really_starts_at():
+    """A ligature expands and a split-off accent contracts; folding the page as
+    one string kept the total length and moved the match one character right,
+    which is the span the screen then scrolled to and highlighted."""
+    pages = [_page("ﬁcha do café")]
+    found = find_occurrences(pages, "cha")
 
-- [ ] **Step 4: Rodar — este passa hoje**
+    assert len(found) == 1
+    assert pages[0]["text"][found[0].start : found[0].end] == "cha"
+```
 
-Run: `uv run pytest tests/core/test_search.py::test_fold_keeps_its_length_on_the_hard_cases -q`
-Expected: **PASS**
+Importe `_fold_char` ao lado de `fold`.
 
-Isto é deliberado e é a exceção da regra "o teste tem que falhar primeiro":
-esta task não acrescenta comportamento, ela troca um algoritmo por outro mais
-rápido com a **mesma** garantia. O teste existe para fixar a garantia *antes* da
-troca, para que a troca não possa afrouxá-la sem ficar vermelha. A falsificação
-do Step 7 é o que prova que ele testa alguma coisa.
+**Os literais carregam Unicode decomposto** — um `e` seguido de acento
+combinante separado, e uma ligadura seguida do mesmo par. Copie byte a byte; um
+editor que normalize aquilo faz o teste parar de cobrir o único caso que
+discrimina, sem avisar. Confira depois de escrever, e de novo depois do
+`ruff format`, com `ast`:
+
+```bash
+uv run python -c "import ast; t=ast.parse(open('tests/core/test_search.py',encoding='utf-8').read()); print([[hex(ord(c)) for c in e.value] for n in ast.walk(t) if isinstance(n,ast.Tuple) for e in n.elts if isinstance(e,ast.Constant) and isinstance(e.value,str)][:8])"
+```
+
+Expected: a lista dos oito com `['0x65', '0x301']` e `['0xfb01', '0x65', '0x301']`
+entre eles.
+
+> **Esta task foi escrita errada, implementada, e corrigida em revisão.** O que
+> segue é o que ficou de pé. A versão original mandava dobrar a string inteira e
+> aceitar o resultado quando `len(dobrada) == len(original)`, argumentando que o
+> comprimento é a garantia de que os deslocamentos apontam certo. **A premissa é
+> falsa:** deslocamento depende de *cada prefixo* manter o comprimento, e o total
+> não implica isso — uma expansão antes e uma contração depois se cancelam no
+> total e deslocam tudo que está entre as duas. Buscar "cha" em `"ﬁcha do café"`
+> devolvia `start=2` para um casamento que começa em 1, e esse número chega ao
+> `DiaryStore.reveal`: a tela rolava e destacava o trecho errado. Fica escrito
+> porque o erro é fácil de repetir — a checagem de comprimento *parece* bastar.
+
+**O que resolve, e por que é melhor que os dois:** uma tabela de tradução com
+cache. `str.translate` decide caractere a caractere, então deslocamento não tem
+como derivar — a garantia vem da forma, não de uma condição a conferir. E ela é
+mais rápida que o caminho rápido defeituoso, porque paga um `normalize` por
+**codepoint distinto que o diário já viu**, não um por caractere lido.
+
+| caminho | 20.670 caracteres | divergências vs. por caractere, em 60 mil strings |
+|---|---|---|
+| por caractere, o original | 11,52 ms | — |
+| string inteira com checagem de comprimento | 1,51 ms | **1.603** |
+| tabela de tradução | **0,50 ms** | **0** |
+
+- [ ] **Step 4: Rodar — os dois têm que falhar**
+
+Run: `uv run pytest tests/core/test_search.py -q -k "decides_every_character or offset_it_really_starts"`
+Expected: **2 failed**. O de equivalência falha no elemento `"ﬁé"`; o de
+deslocamento falha mostrando `'ha '` onde devia estar `'cha'`.
+
+Se algum passar, os literais foram normalizados na hora de escrever. Confira com
+`ast`, nunca digitando os caracteres num comando de shell.
 
 - [ ] **Step 5: Trocar o algoritmo**
 
-Em `src/diario/core/search.py`, troque `fold` inteira:
+Em `src/diario/core/search.py`, troque `fold` inteira e acrescente a tabela
+acima dela:
 
 ```python
+class _FoldTable(dict):
+    """Codepoint to folded character, filled in as characters turn up."""
+
+    def __missing__(self, codepoint: int) -> str:
+        folded = self[codepoint] = _fold_char(chr(codepoint))
+        return folded
+
+
+_FOLDED: Final = _FoldTable()
+
+
 def fold(text: str) -> str:
     """`text` lowercased and unaccented, one character in for one character out.
 
     Searching for "marco" should find "março" -- but the offsets a match
     produces index the *original* text, so a fold that changed the length would
-    make every result point at the wrong place.
+    make every result point at the wrong place. Characters that do not fold to
+    exactly one character (ß, ligatures) are therefore left alone.
 
-    Folding the whole string at once costs one `normalize` call instead of one
-    per character, which is what the search timer pays on every page of the
-    diary. It is only safe when it comes back the same length: characters that
-    fold to more than one (ß, ligatures) or to none (a combining accent already
-    split off) would move every offset after them. When the length does not
-    match, the per-character walk decides each one on its own and leaves the
-    ones that would resize the text alone.
-
-    A string holding one of each -- a ligature that grows and a split-off
-    accent that shrinks -- comes back the same length and so takes the fast
-    path, which folds the ligature the slow one would have left. That is the
-    one case where the two disagree, and the fast one folds more, never less.
+    `str.translate` decides each character on its own, which is what keeps that
+    promise, and the table remembers what it worked out -- so the cost is one
+    `unicodedata.normalize` per *distinct codepoint the diary has ever held*,
+    not one per character read.
     """
 
+    return text.translate(_FOLDED)
+```
+
+`Final` já está importado. `_fold_char` fica exatamente como está: ele passa a
+ser quem preenche a tabela, e a cláusula "if that stays one character" do
+docstring dele é justamente o que faz o `str.translate` preservar posição.
+
+- [ ] **Step 6: Rodar — verde**
+
+Run: `uv run pytest tests/core/test_search.py tests/bridge -q`
+Expected: todos passam.
+
+Run: `uv run pytest -q`
+Expected: `528 passed, 2 failed`
+
+- [ ] **Step 7: Falsificar**
+
+Ponha de volta a versão com checagem de comprimento:
+
+```python
     whole = "".join(
         part
         for part in unicodedata.normalize("NFKD", text)
@@ -1053,35 +1120,16 @@ def fold(text: str) -> str:
     return "".join(_fold_char(char) for char in text)
 ```
 
-- [ ] **Step 6: Rodar — verde**
-
 Run: `uv run pytest tests/core/test_search.py -q`
-Expected: todos passam.
-
-Run: `uv run pytest -q`
-Expected: `529 passed`
-
-- [ ] **Step 7: Falsificar**
-
-Apague o `if len(whole) == len(text):` e o `return` do caminho lento, deixando
-`fold` sempre devolver `whole`:
-
-```python
-    return whole
-```
-
-Run: `uv run pytest tests/core/test_search.py -q`
-Expected: **FAIL** em `test_fold_keeps_one_character_per_character` (o `"ß"` e o
-`"straße"`) e em `test_fold_keeps_its_length_on_the_hard_cases`.
+Expected: **FAIL** nos dois testes novos.
 
 **Desfaça.**
 
 - [ ] **Step 8: Medir o depois**
 
-Run: `uv run python /tmp/fold_bench.py`
-Expected: algo próximo de `2,3 ms` — perto de 7× o número do Step 2. Se não
-caiu, o caminho rápido não está sendo tomado: confira que o texto de teste não
-tem acento decomposto.
+Run: `uv run python "$SCRATCH/fold_bench.py"`
+Expected: perto de `0,5 ms`, contra os ~11,5 ms do Step 2 — algo em torno de
+20×. Se ficou em ~1,5 ms, você deixou o caminho da string inteira no lugar.
 
 - [ ] **Step 9: Lint**
 
@@ -1090,15 +1138,16 @@ Expected: sem achados.
 
 - [ ] **Step 10: Revisar**
 
-Invoque `python-clean-code`. Confira a C2 (a docstring descreve o algoritmo que
-está lá agora, não o anterior) e a G21 (o caminho comum ficou mais barato sem
-perder a garantia).
+Leia `~/.claude/skills/python/python-clean-code/SKILL.md`. Confira a C2 (a
+docstring descreve o algoritmo que está lá agora, e não sobrou nenhuma frase
+sobre "dois caminhos") e a G21.
 
 - [ ] **Step 11: Commit**
 
 ```bash
 git add src/diario/core/search.py tests/core/test_search.py
-git commit -m "perf: dobre a página inteira de uma vez quando o tamanho permitir"
+git commit -m "perf: lembre o que cada caractere vira, em vez de recalcular"
+```
 ```
 
 ---
@@ -1292,7 +1341,7 @@ Run: `uv run pytest tests/contracts/test_pure_core.py -q`
 Expected: todos passam, incluindo o novo.
 
 Run: `uv run pytest -q`
-Expected: `530 passed`
+Expected: `529 passed, 2 failed`
 
 - [ ] **Step 8: Falsificar**
 
@@ -1487,7 +1536,7 @@ def hand_by_id(hand_id: str) -> Hand:
 - [ ] **Step 5: Rodar — verde**
 
 Run: `uv run pytest -q`
-Expected: `530 passed`
+Expected: `529 passed, 2 failed`
 
 - [ ] **Step 6: Falsificar**
 
@@ -1536,7 +1585,7 @@ git commit -m "refactor: ache o idioma e a mão por id, sem varrer a tabela"
 - [ ] **Suíte inteira, do zero**
 
 Run: `uv run pytest -q`
-Expected: `530 passed`
+Expected: `529 passed, 2 failed`
 
 - [ ] **Cobertura, para ver o que este plano deixou de fora**
 
