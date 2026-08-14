@@ -6,7 +6,7 @@ over aged paper, all of it encrypted with AES-256-GCM.
 
 ## Demo
 
-[![Watch the demo on YouTube](https://img.youtube.com/vi/DsQGgkhoIdc/maxresdefault.jpg)](https://www.youtube.com/watch?v=DsQGgkhoIdc)
+[![Watch the demo on YouTube](docs/demo.gif)](https://www.youtube.com/watch?v=DsQGgkhoIdc)
 
 [Watch the demo on YouTube](https://www.youtube.com/watch?v=DsQGgkhoIdc)
 
