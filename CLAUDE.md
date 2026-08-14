@@ -204,8 +204,13 @@ porte próprio, com spec própria.
 
 - **Código, nomes e comentários: inglês.** Vale para `.py`, `.qml`, `qmldir` e
   docstrings de teste.
-- **Documentação e mensagens de commit: português.** README, `docs/`, specs,
-  planos e este arquivo.
+- **Documentação e mensagens de commit: português.** `docs/`, specs, planos e
+  este arquivo.
+- **O `README.md` é a exceção, e é inteiro em inglês.** Ele é a porta do
+  repositório público: quem chega ao GitHub sem falar português não passa da
+  primeira linha. Mantenha-o em inglês ao atualizá-lo — inclusive os
+  comentários dentro dos blocos de comando — e cite os rótulos da tela pela
+  frase em `en` de `core/strings.py`, não pela em `pt`.
 - O português em `core/strings.py` e nos dados de teste (`"página do passado"`)
   é conteúdo, não descuido.
 

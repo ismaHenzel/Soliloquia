@@ -1,8 +1,8 @@
 # Soliloquia
 
-Diário pessoal de desktop com visual de pergaminho antigo, inspirado nos
-diários de Marco Aurélio e Santo Agostinho. Uma página por dia, escrita em
-Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
+A desktop diary with the look of old parchment, inspired by the notebooks of
+Marcus Aurelius and Saint Augustine. One page per day, written in Tangerine
+over aged paper, all of it encrypted with AES-256-GCM.
 
 ## About
 
@@ -21,142 +21,146 @@ is you.
 
 Speaks Portuguese, English and Spanish.
 
-## Uso
+## Usage
 
-- Na primeira execução, crie a senha do diário. **Não há recuperação:**
-  se esquecer a senha, o diário está perdido para sempre.
-- O app abre na página de hoje. **Todas as páginas são editáveis:** um capítulo
-  começado ontem ainda recebe texto hoje, na página de ontem.
-- **Navegação:** clique nas bordas esquerda/direita da janela, ou use as
-  setas ← → (na página de hoje, pressione `Esc` antes, para soltar o cursor
-  do texto).
-  Depois de clicar dentro do texto, pressione `Esc` antes de usar as setas.
-- **Destaques:** selecione um trecho e pressione `Ctrl+M` para aplicar ou
-  remover um sublinhado ondulado. Funciona também em páginas passadas.
-- **Capítulos:** selecione um trecho e escolha "Criar Capítulo" na barra que
-  aparece embaixo dele. O trecho vira o título — maior, com uma régua sépia — e
-  o texto seguinte pertence a ele até o próximo capítulo ou até você usar
-  "Finalizar Capítulo" no botão direito. O nome do capítulo é o próprio texto:
-  corrigir o título o renomeia em toda parte. Selecionar de novo um título já
-  marcado troca esse mesmo botão por "Desmarcar Capítulo" — a volta de um
-  capítulo criado por engano, que leva o capítulo e não o que está escrito.
-- **Na mesa:** um óculos no canto inferior esquerdo abre a busca e um tinteiro
-  no canto inferior direito abre a aparência — os mesmos painéis dos atalhos
-  abaixo, para quem prefere o mouse.
-- **Busca (`Ctrl+P`):** um pergaminho sai da lateral esquerda com três vistas —
-  um calendário (clique num dia escrito para ir até ele), uma busca por palavra
-  (que ignora acento e caixa e leva direto ao trecho) e a lista de capítulos.
-  `←` `→` trocam de vista, `Esc` ou `Ctrl+P` fecham.
-- **Aparência (`Ctrl+,`):** um pergaminho sai da borda direita — abri-lo fecha
-  o da busca, e vice-versa — com oito linhas: a **luz** (claro ou noturno),
-  a **mão** entre quatro caligrafias embutidas (a lista mostra três e rola até
-  as outras), o **tamanho** da letra, a **cor da caneta**, a **cor do papel**
-  (cada cor tem cinco poços prontos e um campo para o hexadecimal exato), as
-  **bordas** da folha, recortadas como papel rasgado ou retas, o **idioma** e,
-  atrás de um traço no pé, **o diário** — as duas ações do item abaixo, que já
-  não são aparência.
-  As bordas valem para a página do diário; os dois painéis continuam
-  rasgados, por serem móveis da mesa e não a página escrita. Cada modo lembra
-  o seu próprio par de cores: escolher um pergaminho verde de dia não briga
-  com o couro escuro da noite, e trocar de luz devolve o que ficou lá da
-  última vez. `Esc` ou `Ctrl+,` fecham.
-- **Trocar a senha e destruir o diário:** as duas palavras no pé do pergaminho
-  de aparência. Cada uma abre uma tela de janela inteira e **pede a senha
-  atual** antes de qualquer coisa — o diário já estava aberto, então quem
-  sentasse na cadeira teria chegado até ali sem provar nada. Só depois vem o
-  segundo passo: a nova senha, escrita duas vezes, ou a pergunta se é isso
-  mesmo. `Esc` volta um passo e, no primeiro, sai da tela e devolve o diário
-  com o texto onde estava.
-- **Destruir apaga para sempre**, o `diary.enc` e a cópia `.bak` junto, sem
-  recuperação nenhuma: o diário volta a pedir uma senha nova, como na primeira
-  execução. Se algo impedir o apagamento — pasta somente-leitura, arquivo em
-  uso — a tela continua ali e diz o que o sistema respondeu, em vez de dar o
-  diário por destruído.
-- **Trocar a senha apaga o `.bak`.** Ele é um diário inteiro sob a senha
-  abandonada, e deixá-lo ali faria da troca um gesto — a mensagem de arquivo
-  corrompido manda restaurar justamente esse arquivo. Até a gravação seguinte,
-  portanto, não há cópia de segurança nenhuma.
-- **Idioma:** o diário fala português, inglês ou espanhol, e a escolha vale
-  para tudo — os painéis, os avisos e a data escrita no alto da folha. O
-  seletor fica no pé do pergaminho que pede a senha e na última linha do
-  pergaminho de aparência. Na primeira abertura o idioma é o do sistema; um
-  sistema que fale outra língua abre em inglês.
-- **Tamanho da letra:** `Ctrl +` aumenta e `Ctrl -` diminui a escrita
-  (de 16 a 72 px). O tamanho escolhido é lembrado e vale nas próximas
-  aberturas — é o mesmo ajuste da linha "Tamanho" no pergaminho de aparência,
-  só que ali o número usa a régua que se reconhece de outros programas (14 por
-  padrão), em vez do tamanho em pixels que o disco guarda.
-- O texto é salvo automaticamente (sempre criptografado) enquanto você
-  escreve e ao fechar. O arquivo fica em
-  `~/.local/share/Soliloquia/diary.enc` (Linux), com uma cópia de
-  segurança `.bak` da gravação anterior — que trocar a senha apaga, veja
-  acima.
-- Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão,
-  o idioma, as bordas e o par de cores de cada modo. É o único arquivo em texto
-  puro: não guarda nada do que você escreve.
+- On the first run, create the diary's password. **There is no recovery:**
+  forget the password and the diary is lost for good.
+- The app opens on today's page. **Every page stays editable:** a chapter
+  started yesterday still takes text today, on yesterday's page.
+- **Navigation:** click the left/right edges of the window, or use the
+  ← → arrows (on today's page, press `Esc` first, to release the cursor from
+  the text).
+  Once you have clicked inside the text, press `Esc` before using the arrows.
+- **Highlights:** select a passage and press `Ctrl+M` to apply or remove a wavy
+  underline. Works on past pages too.
+- **Chapters:** select a passage and choose "Create Chapter" in the bar that
+  appears below it. The passage becomes the title — larger, with a sepia rule —
+  and the text that follows belongs to it until the next chapter or until you
+  use "End Chapter" from the right-click menu. A chapter's name is the text
+  itself: fixing the title renames it everywhere. Selecting an already marked
+  title again turns that same button into "Unmark Chapter" — the way back from
+  a chapter created by mistake, which takes the chapter and not what is
+  written.
+- **On the desk:** a pair of glasses in the bottom-left corner opens the
+  search, and an inkwell in the bottom-right corner opens the appearance — the
+  same panels as the shortcuts below, for whoever prefers the mouse.
+- **Search (`Ctrl+P`):** a scroll comes out of the left side with three views —
+  a calendar (click a written day to go to it), a search by word (which ignores
+  accents and case and takes you straight to the passage) and the list of
+  chapters. `←` `→` switch views, `Esc` or `Ctrl+P` close.
+- **Appearance (`Ctrl+,`):** a scroll comes out of the right edge — opening it
+  closes the search one, and vice versa — with eight rows: the **Light** (day
+  or night), the **Hand** among four embedded handwriting faces (the list shows
+  three and scrolls to the others), the **Size** of the letter, the **Ink**
+  colour, the **Parchment** colour (each colour has five ready wells and a
+  field for the exact hexadecimal), the **Edges** of the sheet, cut like torn
+  paper or straight, the **Language** and, behind a rule at the foot, **The
+  diary** — the two actions of the item below, which are no longer appearance.
+  The edges apply to the diary page; both panels stay torn, being furniture on
+  the desk and not the written page. Each mode remembers its own pair of
+  colours: choosing a green parchment by day does not fight the dark leather of
+  the night, and switching the light gives back whatever was left there last
+  time. `Esc` or `Ctrl+,` close.
+- **Changing the password and destroying the diary:** the two words at the foot
+  of the appearance scroll. Each one opens a full-window screen and **asks for
+  the current password** before anything else — the diary was already open, so
+  whoever sat down in the chair would have got that far without proving
+  anything. Only then comes the second step: the new password, written twice,
+  or the question of whether this is really it. `Esc` goes back one step and,
+  on the first, leaves the screen and gives back the diary with the text where
+  it was.
+- **Destroying erases for good**, `diary.enc` and the `.bak` copy along with
+  it, with no recovery whatsoever: the diary goes back to asking for a new
+  password, as on the first run. If something prevents the deletion —
+  read-only folder, file in use — the screen stays there and says what the
+  system answered, instead of calling the diary destroyed.
+- **Changing the password deletes the `.bak`.** It is a whole diary under the
+  abandoned password, and leaving it there would make the change a gesture —
+  the corrupted-file message tells you to restore precisely that file. Until
+  the next save, therefore, there is no backup copy at all.
+- **Language:** the diary speaks Portuguese, English or Spanish, and the choice
+  applies to everything — the panels, the warnings and the date written at the
+  top of the sheet. The selector sits at the foot of the scroll that asks for
+  the password and on the last row of the appearance scroll. On the first
+  opening the language is the system's; a system speaking any other tongue
+  opens in English.
+- **Letter size:** `Ctrl +` grows and `Ctrl -` shrinks the writing (from 16 to
+  72 px). The chosen size is remembered and applies to the next openings — it
+  is the same adjustment as the "Size" row in the appearance scroll, except
+  that there the number uses the scale you recognise from other programs (14 by
+  default), instead of the pixel size the disk keeps.
+- The text is saved automatically (always encrypted) as you write and on close.
+  The file lives in `~/.local/share/Soliloquia/diary.enc` (Linux), with a `.bak`
+  backup copy of the previous save — which changing the password deletes, see
+  above.
+- In the same folder sits `preferences.json`, with the letter size, the light,
+  the hand, the language, the edges and each mode's pair of colours. It is the
+  only plain-text file: it keeps nothing of what you write.
 
-## Desenvolvimento
+## Development
 
 ```bash
-uv sync --all-groups   # instala dependências
-uv run soliloquia          # roda o app
-uv run pytest          # roda os testes
-uv run pytest --cov    # roda os testes e mede a cobertura
-uv run ruff format .   # formata o Python
+uv sync --all-groups   # install dependencies
+uv run soliloquia      # run the app
+uv run pytest          # run the tests
+uv run pytest --cov    # run the tests and measure coverage
+uv run ruff format .   # format the Python
 uv run ruff check .    # lint
 ```
 
-A cobertura é instrumento, não meta: nenhum percentual reprova o build. Ela
-serve para a pergunta "o que eu vou mexer tem teste?", que se faz antes de
-mexer. Ela também não vê a falha mais comum aqui — uma linha executada por um
-teste que não exige nada dela conta como coberta.
+Coverage is an instrument, not a target: no percentage fails the build. It
+serves the question "does what I am about to touch have a test?", which you ask
+before touching. It also does not see the most common failure here — a line
+executed by a test that demands nothing of it counts as covered.
 
-### O mapa da tela
+### The map of the screen
 
-[`docs/mapa.html`](docs/mapa.html) responde "quebrou isto na tela, qual arquivo
-desenha?". Abre com duplo clique, sem servidor: clicando numa região das duas
-telas, ela diz o arquivo QML responsável, os tipos de fronteira que ela alcança
-e os módulos de `core/` por trás deles.
+[`docs/mapa.html`](docs/mapa.html) answers "this broke on screen, which file
+draws it?". It opens with a double click, no server: clicking a region of
+either screen, it names the QML file responsible, the boundary types it reaches
+and the `core/` modules behind them.
 
-**Ele faz parte do projeto e tem que ser atualizado junto.** Um componente
-novo, um arquivo movido, um pedaço da tela que passou a ser desenhado por outro
-lugar, um painel com uma forma nova de abrir ou fechar — tudo isso entra no
-mapa no mesmo commit da mudança. Um mapa errado não reclama: a página continua
-renderizando e manda quem lê para um caminho que parou de existir.
+**It is part of the project and has to be updated along with it.** A new
+component, a moved file, a piece of the screen now drawn somewhere else, a
+panel with a new way of opening or closing — all of that goes into the map in
+the same commit as the change. A wrong map does not complain: the page keeps
+rendering and sends its reader down a path that stopped existing.
 
-`tests/contracts/test_map.py` cobre metade disso, falhando nos dois sentidos —
-um `.qml` ou módulo em disco que ninguém nomeou no mapa, e um caminho nomeado
-no mapa que não está em disco. A outra metade nenhum teste alcança: se os
-óculos passarem a abrir a aparência, o mapa vai seguir dizendo que abrem a
-busca, e a suíte fica verde.
+`tests/contracts/test_map.py` covers half of that, failing in both directions —
+a `.qml` or module on disk that nobody named in the map, and a path named in
+the map that is not on disk. The other half no test reaches: if the glasses
+start opening the appearance, the map will go on saying they open the search,
+and the suite stays green.
 
-### Verificação do QML
+The map is written in Portuguese, like the rest of `docs/`.
 
-`DiaryStore`, `Preferences` e `HighlightMarker` chegam ao QML como o módulo
-`Diary`, mas eles só existem quando o Python importa os decoradores
-`@QmlElement`. O qmllint lê arquivos, não um interpretador rodando, então ele
-precisa de uma descrição dos tipos em disco:
+### Checking the QML
+
+`DiaryStore`, `Preferences` and `HighlightMarker` reach the QML as the `Diary`
+module, but they only exist once Python imports the `@QmlElement` decorators.
+qmllint reads files, not a running interpreter, so it needs a description of
+the types on disk:
 
 ```bash
-uv run python tools/gen_qmltypes.py   # regenera src/qml/Diary/
+uv run python tools/gen_qmltypes.py   # regenerates src/qml/Diary/
 uv run pyside6-qmllint -I src/qml $(find src/qml -name '*.qml')
 ```
 
-A descrição de tipos é gerada **dentro** do módulo, junto com o `qmldir` que
-declara os arquivos QML. Dois módulos de mesmo nome em caminhos de import
-diferentes não se fundem: separá-los faria o qmllint enxergar ou os tipos do
-Python, ou os do QML, nunca os dois.
+The type description is generated **inside** the module, next to the `qmldir`
+that declares the QML files. Two modules of the same name under different
+import paths do not merge: separating them would make qmllint see either the
+Python types or the QML ones, never both.
 
-Rode o gerador sempre que mudar uma `Property`, `Signal` ou `Slot` exposta ao
-QML — senão o qmllint checa o QML contra uma API desatualizada.
+Run the generator whenever you change a `Property`, `Signal` or `Slot` exposed
+to QML — otherwise qmllint checks the QML against a stale API.
 
-O `qmllint` do sistema (`/usr/bin/qmllint`) pode ser o do Qt 5, que só confere
-sintaxe e passa em tudo. Use o `pyside6-qmllint` do venv.
+The system's `qmllint` (`/usr/bin/qmllint`) may be the Qt 5 one, which only
+checks syntax and passes everything. Use the `pyside6-qmllint` from the venv.
 
-### O shader do pergaminho
+### The parchment shader
 
-`src/shaders/parchment.frag` é a fonte; o que o QML carrega é o pacote
-compilado ao lado dele, versionado. Depois de mexer no `.frag`:
+`src/shaders/parchment.frag` is the source; what the QML loads is the compiled
+package beside it, kept in version control. After touching the `.frag`:
 
 ```bash
 uv run pyside6-qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
@@ -164,19 +168,20 @@ uv run pyside6-qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
   src/shaders/parchment.frag
 ```
 
-Esqueça esse passo e nada quebra: um uniforme ignorado compila perfeitamente e
-o pergaminho continua o de antes. É o que `tests/qml/test_parchment.py` pega.
+Forget this step and nothing breaks: an ignored uniform compiles perfectly and
+the parchment stays the one from before. That is what
+`tests/qml/test_parchment.py` catches.
 
-## Empacotamento
+## Packaging
 
 ```bash
-uv run pyinstaller soliloquia.spec   # gera dist/soliloquia/
+uv run pyinstaller soliloquia.spec   # builds dist/soliloquia/
 ```
 
-Rode o comando na plataforma alvo (Linux, Windows ou macOS) — PyInstaller
-não faz cross-build.
+Run the command on the target platform (Linux, Windows or macOS) —
+PyInstaller does not cross-build.
 
-## Licenças de assets
+## Asset licences
 
-Veja `src/assets/ART_SOURCES.md` (fonte Tangerine sob SIL OFL 1.1;
-gravuras ukiyo-e em domínio público).
+See `src/assets/ART_SOURCES.md` (Tangerine font under SIL OFL 1.1; ukiyo-e
+prints in the public domain).
