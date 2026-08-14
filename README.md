@@ -1,4 +1,4 @@
-# Diário Antigo
+# Soliloquia
 
 Diário pessoal de desktop com visual de pergaminho antigo, inspirado nos
 diários de Marco Aurélio e Santo Agostinho. Uma página por dia, escrita em
@@ -71,7 +71,7 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
   padrão), em vez do tamanho em pixels que o disco guarda.
 - O texto é salvo automaticamente (sempre criptografado) enquanto você
   escreve e ao fechar. O arquivo fica em
-  `~/.local/share/DiarioAntigo/diary.enc` (Linux), com uma cópia de
+  `~/.local/share/Soliloquia/diary.enc` (Linux), com uma cópia de
   segurança `.bak` da gravação anterior — que trocar a senha apaga, veja
   acima.
 - Na mesma pasta fica `preferences.json`, com o tamanho da letra, a luz, a mão,
@@ -82,7 +82,7 @@ Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 
 ```bash
 uv sync --all-groups   # instala dependências
-uv run diario          # roda o app
+uv run soliloquia          # roda o app
 uv run pytest          # roda os testes
 uv run pytest --cov    # roda os testes e mede a cobertura
 uv run ruff format .   # formata o Python
@@ -116,13 +116,13 @@ busca, e a suíte fica verde.
 ### Verificação do QML
 
 `DiaryStore`, `Preferences` e `HighlightMarker` chegam ao QML como o módulo
-`Diario`, mas eles só existem quando o Python importa os decoradores
+`Diary`, mas eles só existem quando o Python importa os decoradores
 `@QmlElement`. O qmllint lê arquivos, não um interpretador rodando, então ele
 precisa de uma descrição dos tipos em disco:
 
 ```bash
-uv run python tools/gen_qmltypes.py   # regenera src/diario/qml/Diario/
-uv run pyside6-qmllint -I src/diario/qml $(find src/diario/qml -name '*.qml')
+uv run python tools/gen_qmltypes.py   # regenera src/qml/Diary/
+uv run pyside6-qmllint -I src/qml $(find src/qml -name '*.qml')
 ```
 
 A descrição de tipos é gerada **dentro** do módulo, junto com o `qmldir` que
@@ -138,13 +138,13 @@ sintaxe e passa em tudo. Use o `pyside6-qmllint` do venv.
 
 ### O shader do pergaminho
 
-`src/diario/shaders/parchment.frag` é a fonte; o que o QML carrega é o pacote
+`src/shaders/parchment.frag` é a fonte; o que o QML carrega é o pacote
 compilado ao lado dele, versionado. Depois de mexer no `.frag`:
 
 ```bash
 uv run pyside6-qsb --glsl "100 es,120,150" --hlsl 50 --msl 12 \
-  -o src/diario/qml/Diario/shared/parchment.frag.qsb \
-  src/diario/shaders/parchment.frag
+  -o src/qml/Diary/shared/parchment.frag.qsb \
+  src/shaders/parchment.frag
 ```
 
 Esqueça esse passo e nada quebra: um uniforme ignorado compila perfeitamente e
@@ -153,7 +153,7 @@ o pergaminho continua o de antes. É o que `tests/qml/test_parchment.py` pega.
 ## Empacotamento
 
 ```bash
-uv run pyinstaller diario.spec   # gera dist/diario-antigo/
+uv run pyinstaller soliloquia.spec   # gera dist/soliloquia/
 ```
 
 Rode o comando na plataforma alvo (Linux, Windows ou macOS) — PyInstaller
@@ -161,5 +161,5 @@ não faz cross-build.
 
 ## Licenças de assets
 
-Veja `src/diario/assets/ART_SOURCES.md` (fonte Tangerine sob SIL OFL 1.1;
+Veja `src/assets/ART_SOURCES.md` (fonte Tangerine sob SIL OFL 1.1;
 gravuras ukiyo-e em domínio público).

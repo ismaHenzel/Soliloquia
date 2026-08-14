@@ -15,16 +15,16 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[2]
 MAP = ROOT / "docs" / "mapa.html"
-MODULE = ROOT / "src" / "diario" / "qml" / "Diario"
-PACKAGE = ROOT / "src" / "diario"
+MODULE = ROOT / "src" / "qml" / "Diary"
+SRC = ROOT / "src"
 
 TEXT = MAP.read_text(encoding="utf-8")
 
 QML_ON_DISK = sorted(p.relative_to(MODULE).as_posix() for p in MODULE.rglob("*.qml"))
 MODULES_ON_DISK = sorted(
-    p.relative_to(PACKAGE).as_posix()
+    p.relative_to(SRC).as_posix()
     for folder in ("bridge", "core")
-    for p in (PACKAGE / folder).glob("*.py")
+    for p in (SRC / folder).glob("*.py")
     if p.name != "__init__.py"
 )
 
@@ -52,7 +52,7 @@ def test_every_qml_path_the_map_names_exists():
 
 def test_every_module_path_the_map_names_exists():
     named = set(re.findall(r"(?:bridge|core)/\w+\.py", TEXT))
-    missing = {path for path in named if not (PACKAGE / path).exists()}
+    missing = {path for path in named if not (SRC / path).exists()}
 
     assert missing == set()
 

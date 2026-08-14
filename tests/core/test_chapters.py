@@ -1,4 +1,4 @@
-from diario.core.chapters import (
+from core.chapters import (
     chapter_at,
     chapter_extent,
     chapters_of,

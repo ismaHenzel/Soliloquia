@@ -1,4 +1,4 @@
-<title>Diário Antigo — mapa de tela para arquivo</title>
+<title>Soliloquia — mapa de tela para arquivo</title>
 
 <style>
   :root {
@@ -575,7 +575,7 @@
 <div class="wrap">
 
   <header class="masthead">
-    <span class="eyebrow">Diário Antigo · src/diario</span>
+    <span class="eyebrow">Soliloquia · src</span>
     <h1>Quebrou isto na tela. Qual arquivo desenha?</h1>
     <p class="lede">
       Clique numa região das telas abaixo. Ela responde com o <strong>arquivo QML que a
@@ -674,8 +674,8 @@
 (function () {
   "use strict";
 
-  var Q = "src/diario/qml/Diario/";
-  var P = "src/diario/";
+  var Q = "src/qml/Diary/";
+  var P = "src/";
 
   var BRIDGE = {
     DiaryStore: {
@@ -725,7 +725,7 @@
           file: "shared/Parchment.qml", tag: "Parchment.qml",
           what: "A folha pintada por shader, fechada em cima e embaixo por um rolo. Ela sabe se " +
                 "enrolar entre as duas pontas — veja rollProgress.",
-          also: ["shared/parchment.frag.qsb", "src/diario/shaders/parchment.frag", "shared/Roller.qml", "shared/Threshold.qml"],
+          also: ["shared/parchment.frag.qsb", "src/shaders/parchment.frag", "shared/Roller.qml", "shared/Threshold.qml"],
           types: [] },
         { id: "pw-roller-top", name: "O rolo de cima", box: [26, 8, 48, 6], cls: "fill-roller",
           file: "shared/Roller.qml", tag: "Roller.qml",
@@ -734,7 +734,7 @@
           also: ["shared/RollerGrip.qml"], types: [] },
         { id: "pw-title", name: "O título", box: [31, 17, 38, 8], cls: "fill-text",
           file: "pages/password/PasswordScroll.qml", tag: "título",
-          what: "\"Diário Antigo\" e a linha que diz se é para criar ou informar a senha. O texto " +
+          what: "\"Soliloquia\" e a linha que diz se é para criar ou informar a senha. O texto " +
                 "vem de Strings, na língua escolhida logo abaixo.",
           also: [], types: ["Strings"] },
         { id: "pw-field", name: "Os campos de senha", box: [31, 33, 38, 17], cls: "fill-text",
@@ -948,7 +948,7 @@
     ["pages/password/ChangePasswordScroll.qml", Q, "Trocar a senha: a atual, depois a nova duas vezes.", ["DiaryStore", "Strings"], "diary", "t-diary"],
     ["pages/destroy/DestroyScroll.qml", Q, "Destruir o diário: a senha, depois a certeza.", ["DiaryStore", "Strings"], "diary", "t-diary"],
     ["main.py", P, "A entrada: fontes, tranca de instância única e o engine.", [], "diary", "d-bg"],
-    ["qmlmodule.py", P, "A identidade do módulo Diario e o provide/provided.", [], "diary", "d-bg"],
+    ["qmlmodule.py", P, "A identidade do módulo Diary e o provide/provided.", [], "diary", "d-bg"],
     ["paths.py", P, "Onde o diary.enc e o preferences.json moram nesta máquina.", [], "diary", "d-bg"],
     ["bridge/diary_store.py", P, "DiaryStore — destranca, escreve, navega, busca, salva.", ["DiaryStore"], "diary", "d-text"],
     ["bridge/preferences.py", P, "Preferences — papel, pena, mão, tamanho, modo e idioma.", ["Preferences"], "diary", "t-scroll"],

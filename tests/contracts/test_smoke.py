@@ -1,7 +1,7 @@
 """The package imports at all.
 
 Worth its own test because the @QmlElement decorators run at import time: a
-broken import here means the `Diario` QML module comes up empty and every
+broken import here means the `Diary` QML module comes up empty and every
 screen fails to load, which is exactly the failure PyInstaller builds hit.
 """
 
@@ -17,7 +17,7 @@ def _bridge_module_names() -> list[str]:
     scans for the same reason.
     """
 
-    from diario import bridge
+    import bridge
 
     folder = Path(bridge.__file__).parent
 
@@ -27,9 +27,9 @@ def _bridge_module_names() -> list[str]:
 def test_the_qml_facing_types_import(qapp):
     from PySide6.QtCore import QObject
 
-    from diario.bridge.diary_store import DiaryStore
-    from diario.bridge.highlight_marker import HighlightMarker
-    from diario.bridge.preferences import Preferences
+    from bridge.diary_store import DiaryStore
+    from bridge.highlight_marker import HighlightMarker
+    from bridge.preferences import Preferences
 
     types = (DiaryStore, HighlightMarker, Preferences)
 
@@ -40,14 +40,14 @@ def test_every_bridge_module_declares_the_same_module_identity():
     """One wrong `QML_IMPORT_NAME` and that type lands in a module nothing
     imports: no error, no warning, just a screen that comes up without it."""
 
-    from diario import qmlmodule
+    import qmlmodule
 
     names = _bridge_module_names()
 
     assert len(names) >= 5, "the scan found no bridge modules to check"
 
     for name in names:
-        module = importlib.import_module(f"diario.bridge.{name}")
+        module = importlib.import_module(f"bridge.{name}")
 
         assert module.QML_IMPORT_NAME == qmlmodule.QML_IMPORT_NAME, name
         assert module.QML_IMPORT_MAJOR_VERSION == qmlmodule.QML_IMPORT_MAJOR_VERSION, (

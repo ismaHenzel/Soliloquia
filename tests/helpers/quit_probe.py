@@ -22,12 +22,12 @@ from PySide6.QtCore import QMetaObject, QTimer  # noqa: E402
 from PySide6.QtGui import QGuiApplication  # noqa: E402
 from PySide6.QtQml import QQmlApplicationEngine  # noqa: E402
 
-from diario.bridge.diary_store import DiaryStore  # noqa: E402
-from diario.bridge.highlight_marker import HighlightMarker  # noqa: F401,E402
-from diario.bridge.preferences import Preferences  # noqa: E402
-from diario.core import crypto  # noqa: E402
-from diario.main import QML_DIR, _load_fonts  # noqa: E402
-from diario.qmlmodule import provide  # noqa: E402
+from bridge.diary_store import DiaryStore  # noqa: E402
+from bridge.highlight_marker import HighlightMarker  # noqa: F401,E402
+from bridge.preferences import Preferences  # noqa: E402
+from core import crypto  # noqa: E402
+from main import QML_DIR, _load_fonts  # noqa: E402
+from qmlmodule import provide  # noqa: E402
 
 TAP_AT_MS = 900  # after the scroll has finished unrolling
 WATCHDOG_MS = 8000  # roll, pause and veil together are under 1200ms
@@ -72,7 +72,7 @@ def main() -> int:
 
     engine = QQmlApplicationEngine()
     engine.addImportPath(str(QML_DIR))
-    engine.loadFromModule("Diario", "Main")
+    engine.loadFromModule("Diary", "Main")
     roots = engine.rootObjects()
     if not roots:
         print("Main.qml failed to load", file=sys.stderr)

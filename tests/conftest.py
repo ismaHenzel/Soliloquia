@@ -2,7 +2,7 @@ import os
 
 import pytest
 
-from diario.core import crypto
+from core import crypto
 
 # Must be set before Qt is loaded, which is why the Qt imports below sit under
 # this line rather than at the top of the file.
@@ -14,16 +14,16 @@ from pathlib import Path
 from PySide6.QtCore import QCoreApplication, QEvent
 from PySide6.QtQml import QQmlApplicationEngine
 
-# Importing these registers them into the `Diario` QML module: the @QmlElement
+# Importing these registers them into the `Diary` QML module: the @QmlElement
 # decorators run at import time, so HighlightMarker and ChapterFormatter have
 # to be imported here even though the tests never name them.
-from diario.bridge.chapter_formatter import ChapterFormatter  # noqa: F401
-from diario.bridge.diary_store import DiaryStore
-from diario.bridge.highlight_marker import HighlightMarker  # noqa: F401
-from diario.bridge.preferences import Preferences
-from diario.bridge.strings import Strings
-from diario.main import QML_DIR, _load_fonts
-from diario.qmlmodule import provide
+from bridge.chapter_formatter import ChapterFormatter  # noqa: F401
+from bridge.diary_store import DiaryStore
+from bridge.highlight_marker import HighlightMarker  # noqa: F401
+from bridge.preferences import Preferences
+from bridge.strings import Strings
+from main import QML_DIR, _load_fonts
+from qmlmodule import provide
 
 
 @pytest.fixture(scope="session")
@@ -65,7 +65,7 @@ class _Ui:
 
         engine = QQmlApplicationEngine()
         engine.addImportPath(str(QML_DIR))
-        engine.loadFromModule("Diario", "Main")
+        engine.loadFromModule("Diary", "Main")
         roots = engine.rootObjects()
         assert roots, "Main.qml failed to load"
         self._engines.append(engine)

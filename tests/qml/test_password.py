@@ -2,8 +2,8 @@
 
 from helpers.qmltree import find, has_property, spin, until
 
-from diario.bridge.diary_store import DiaryStore
-from diario.bridge.preferences import Preferences
+from bridge.diary_store import DiaryStore
+from bridge.preferences import Preferences
 
 
 def find_picker(root):

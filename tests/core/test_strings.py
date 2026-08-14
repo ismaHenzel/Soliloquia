@@ -3,9 +3,9 @@ from pathlib import Path
 
 import pytest
 
-from diario.bridge.preferences import Preferences
-from diario.bridge.strings import Strings
-from diario.core.strings import (
+from bridge.preferences import Preferences
+from bridge.strings import Strings
+from core.strings import (
     DATE_FORMATS,
     DEFAULT_LANGUAGE,
     LANGUAGES,
@@ -17,7 +17,7 @@ from diario.core.strings import (
     text_for,
 )
 
-SOURCE_DIR = Path(__file__).resolve().parents[2] / "src" / "diario"
+SOURCE_DIR = Path(__file__).resolve().parents[2] / "src"
 QML_DIR = SOURCE_DIR / "qml"
 STORE_FILE = SOURCE_DIR / "bridge" / "diary_store.py"
 
@@ -198,12 +198,12 @@ def test_a_date_that_is_not_one_comes_back_empty(tmp_path, qapp):
 def test_the_already_open_warning_is_translated(tmp_path, qapp):
     """It is shown before the engine is up, and was the last Portuguese
     sentence left hard-coded."""
-    from diario.bridge.preferences import Preferences
-    from diario.main import already_open_message
+    from bridge.preferences import Preferences
+    from main import already_open_message
 
     prefs = Preferences(path=tmp_path / "preferences.json")
     prefs.language = "es"
 
     assert already_open_message(prefs) == (
-        "O Diário Antigo ya está abierto en otra ventana."
+        "Soliloquia ya está abierto en otra ventana."
     )

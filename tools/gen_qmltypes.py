@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Regenerates the type description qmllint needs for the `Diario` module.
+"""Regenerates the type description qmllint needs for the `Diary` module.
 
 The QML side reaches DiaryStore, Preferences, Strings, HighlightMarker and
-ChapterFormatter through `import Diario`, but those types only come into
+ChapterFormatter through `import Diary`, but those types only come into
 existence when Python imports
 the modules that carry the @QmlElement decorators. qmllint reads files, not a
 running interpreter, so without this it cannot resolve any of them and every
@@ -12,7 +12,7 @@ Run this after changing any Property, Signal or Slot exposed to QML:
 
     .venv/bin/python tools/gen_qmltypes.py
 
-Then `pyside6-qmllint -I src/diario/qml $(find src/diario/qml -name '*.qml')`
+Then `pyside6-qmllint -I src/qml $(find src/qml -name '*.qml')`
 type-checks the QML against the real Python API.
 """
 
@@ -24,21 +24,19 @@ import sys
 import tempfile
 from pathlib import Path
 
-from diario.qmlmodule import (
+from qmlmodule import (
     QML_IMPORT_MAJOR_VERSION,
     QML_IMPORT_MINOR_VERSION,
     QML_IMPORT_NAME,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
-PACKAGE = ROOT / "src" / "diario"
+SRC = ROOT / "src"
 # The whole boundary and nothing beyond it: a hand-written list would drift
 # from the folder the day a new type was added.
-SOURCES = sorted(
-    p for p in (PACKAGE / "bridge").glob("*.py") if p.name != "__init__.py"
-)
-OUT_DIR = PACKAGE / "qml" / QML_IMPORT_NAME
-QMLTYPES = OUT_DIR / "diario.qmltypes"
+SOURCES = sorted(p for p in (SRC / "bridge").glob("*.py") if p.name != "__init__.py")
+OUT_DIR = SRC / "qml" / QML_IMPORT_NAME
+QMLTYPES = OUT_DIR / "diary.qmltypes"
 
 
 class GenerationError(Exception):

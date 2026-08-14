@@ -1,5 +1,5 @@
-from diario.core.chapters import ChapterRef
-from diario.core.search import (
+from core.chapters import ChapterRef
+from core.search import (
     _fold_char,
     filter_chapters,
     find_occurrences,

@@ -2,13 +2,13 @@ import json
 
 import pytest
 
-from diario.bridge.preferences import (
+from bridge.preferences import (
     DEFAULT_FONT_SIZE,
     MAX_FONT_SIZE,
     MIN_FONT_SIZE,
     Preferences,
 )
-from diario.core.theme import LIGHT, NIGHT, defaults_for
+from core.theme import LIGHT, NIGHT, defaults_for
 
 
 @pytest.fixture
@@ -222,13 +222,13 @@ def test_the_hand_scales_the_rendered_size(prefs_file, qapp):
 def test_the_language_follows_the_system_when_the_file_is_new(
     prefs_file, qapp, monkeypatch
 ):
-    monkeypatch.setattr("diario.bridge.preferences.system_locale_name", lambda: "es_AR")
+    monkeypatch.setattr("bridge.preferences.system_locale_name", lambda: "es_AR")
 
     assert Preferences(path=prefs_file).language == "es"
 
 
 def test_an_unspoken_system_language_opens_in_english(prefs_file, qapp, monkeypatch):
-    monkeypatch.setattr("diario.bridge.preferences.system_locale_name", lambda: "de_DE")
+    monkeypatch.setattr("bridge.preferences.system_locale_name", lambda: "de_DE")
 
     assert Preferences(path=prefs_file).language == "en"
 
@@ -242,13 +242,13 @@ def test_the_language_survives_a_restart(prefs_file, qapp):
 
 def test_a_stored_language_beats_the_system_one(prefs_file, qapp, monkeypatch):
     Preferences(path=prefs_file).language = "pt"
-    monkeypatch.setattr("diario.bridge.preferences.system_locale_name", lambda: "en_US")
+    monkeypatch.setattr("bridge.preferences.system_locale_name", lambda: "en_US")
 
     assert Preferences(path=prefs_file).language == "pt"
 
 
 def test_a_language_nobody_offers_falls_back(prefs_file, qapp, monkeypatch):
-    monkeypatch.setattr("diario.bridge.preferences.system_locale_name", lambda: "en_US")
+    monkeypatch.setattr("bridge.preferences.system_locale_name", lambda: "en_US")
     prefs_file.write_text('{"language": "klingon"}', encoding="utf-8")
 
     assert Preferences(path=prefs_file).language == "en"

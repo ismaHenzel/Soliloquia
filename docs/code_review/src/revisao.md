@@ -1,6 +1,6 @@
 # Revisão de `src/` — o que pode ficar melhor ou mais simples
 
-Leitura completa dos 14 arquivos `.py` de `src/diario/` e de `tools/gen_qmltypes.py`,
+Leitura completa dos 14 arquivos `.py` de `src/` e de `tools/gen_qmltypes.py`,
 contra o catálogo Clean Code (`python-clean-code`) e as regras de forma de
 `writing-python`.
 

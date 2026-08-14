@@ -2,7 +2,7 @@ from helpers.pixels import inked_pixels, opaque_colors
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QImage, QPainter, QTextDocument
 
-from diario.bridge.highlight_marker import (
+from bridge.highlight_marker import (
     INK_COLOR,
     draw_underlines,
     underline_segments,

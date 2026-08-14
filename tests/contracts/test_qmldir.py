@@ -1,7 +1,7 @@
 """The qmldir is the module's index, and an incomplete index does not complain.
 
 A .qml that is not declared there simply does not exist as far as `import
-Diario` is concerned -- no warning, no load error, until someone uses the
+Diary` is concerned -- no warning, no load error, until someone uses the
 type. And a declared path that is not on disk fails only when that screen
 opens.
 """
@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pytest
 
-MODULE = Path(__file__).resolve().parents[2] / "src" / "diario" / "qml" / "Diario"
+MODULE = Path(__file__).resolve().parents[2] / "src" / "qml" / "Diary"
 QMLDIR = MODULE / "qmldir"
 
 
@@ -47,6 +47,6 @@ def test_the_type_name_matches_the_file_name():
         assert Path(path).stem == name
 
 
-@pytest.mark.parametrize("required", ["module Diario", "typeinfo", "depends QtQuick"])
+@pytest.mark.parametrize("required", ["module Diary", "typeinfo", "depends QtQuick"])
 def test_the_module_header_is_intact(required):
     assert required in QMLDIR.read_text(encoding="utf-8")

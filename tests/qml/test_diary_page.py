@@ -20,8 +20,8 @@ from helpers.qmltree import spin as _spin
 from helpers.qmltree import until as _until
 from PySide6.QtCore import Q_ARG, QMetaObject, QObject, QPointF, QRectF, QSizeF, Qt
 
-from diario.bridge.diary_store import DiaryStore
-from diario.bridge.preferences import Preferences
+from bridge.diary_store import DiaryStore
+from bridge.preferences import Preferences
 
 
 def _find_editor(root):

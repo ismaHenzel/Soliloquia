@@ -7,7 +7,7 @@ ressalva sobre o número que está no fim desta página.
 | arquivo | ângulo | serve para |
 |---|---|---|
 | [`catalogo.md`](catalogo.md) | **por regra** — as 66 do `python-clean-code`, uma a uma | saber o estado geral, e o que é sistemático contra o que é pontual |
-| [`src/revisao.md`](src/revisao.md) | **por pasta** — `src/diario/` e `tools/` | mexer no código de produção |
+| [`src/revisao.md`](src/revisao.md) | **por pasta** — `src/` e `tools/` | mexer no código de produção |
 | [`tests/revisao.md`](tests/revisao.md) | **por pasta** — `tests/` | mexer na suíte |
 
 Os dois de pasta trazem o raciocínio longo e as medições (o custo de `fold()`, o

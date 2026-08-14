@@ -80,12 +80,12 @@ Fica registrado como escolha, não como pendência.
 > chamada mostra. Está registrado no `CLAUDE.md`.
 
 ```
-src/diario/core/edits.py:39   shift_offset(offset, at, removed, inserted)
-src/diario/core/edits.py:53   shift_range(r, at, removed, inserted)
-src/diario/core/edits.py:64   shift_ranges(ranges, at, removed, inserted)
-src/diario/core/edits.py:74   shift_chapters(chapters, at, removed, inserted)
-src/diario/core/search.py:60  snippet_around(text, start, end, margin)
-src/diario/core/theme.py:63   _shift(rgb, value, hue, sat)
+src/core/edits.py:39   shift_offset(offset, at, removed, inserted)
+src/core/edits.py:53   shift_range(r, at, removed, inserted)
+src/core/edits.py:64   shift_ranges(ranges, at, removed, inserted)
+src/core/edits.py:74   shift_chapters(chapters, at, removed, inserted)
+src/core/search.py:60  snippet_around(text, start, end, margin)
+src/core/theme.py:63   _shift(rgb, value, hue, sat)
 ```
 
 Quatro das seis carregam o **mesmo trio** `(at, removed, inserted)`. Um
@@ -158,7 +158,7 @@ São `TypedDict`, então é acesso a dado e não inveja de comportamento — mas
 
 ### G13 — o acoplamento que o próprio projeto já nomeou
 
-`src/diario/bridge/preferences.py:15`:
+`src/bridge/preferences.py:15`:
 
 ```python
 from diario.bridge.diary_store import default_data_file

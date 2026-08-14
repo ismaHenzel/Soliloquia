@@ -2,7 +2,7 @@
 
 import pytest
 
-from diario.core.theme import (
+from core.theme import (
     DEFAULT_HAND,
     HANDS,
     LIGHT,

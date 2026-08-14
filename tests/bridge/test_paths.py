@@ -5,7 +5,7 @@ now asks here instead, and what makes that safe is that both files still land
 in the same place.
 """
 
-from diario.paths import default_data_file, default_preferences_file
+from paths import default_data_file, default_preferences_file
 
 
 def test_the_two_files_the_app_writes_share_a_folder():

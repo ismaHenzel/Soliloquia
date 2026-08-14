@@ -1,4 +1,4 @@
-# Diário Antigo
+# Soliloquia
 
 Diário pessoal criptografado, com visual de pergaminho. PySide6 (Qt 6), Python
 3.12+, pytest, ruff, uv, PyInstaller.
@@ -38,13 +38,13 @@ projeto:
 - um passo de verificação (qmllint, gerador de tipos, shader) com caminho ou
   invocação diferente;
 - uma dependência ou ferramenta nova;
-- mudança no empacotamento (`diario.spec`, PyInstaller);
+- mudança no empacotamento (`soliloquia.spec`, PyInstaller);
 - um arquivo citado no texto que mudou de lugar ou de nome.
 
 Nenhum teste lê o README. Um comando errado ali custa a tarde de quem confiar
 nele.
 
-### 3. `src/diario/core/strings.py` — os três idiomas
+### 3. `src/core/strings.py` — os três idiomas
 
 **Todo texto que aparece na tela passa por aqui, sempre, nos três idiomas.**
 Não existe "depois eu traduzo": o app fala português, inglês e espanhol, e uma
@@ -69,9 +69,10 @@ precisa ser visto.
 `tests/core/test_strings.py` pega: chave que falta em um dos idiomas, frase
 vazia, chave que o QML pede e não existe, chave que o store reporta e não
 existe. **Não pega — e é o jeito mais fácil de errar — texto cru escrito direto
-no `.qml`.** Ele nunca chega a pedir chave nenhuma, então nada o vê. Hoje o
-único literal na árvore é `"Diário Antigo"` em `PasswordScroll.qml`, que é nome
-próprio.
+no `.qml`.** Ele nunca chega a pedir chave nenhuma, então nada o vê. Hoje os
+únicos literais na árvore são `"Soliloquia"` no título de `Main.qml` e no
+pergaminho de `PasswordScroll.qml` — o nome do app, que é nome próprio e não se
+traduz.
 
 ## Funcionalidade nova vem com teste
 
@@ -210,22 +211,26 @@ porte próprio, com spec própria.
 
 ## Estrutura
 
-- `src/diario/bridge/` — a fronteira que o QML enxerga, **um arquivo por tipo**.
+- `src/bridge/` — a fronteira que o QML enxerga, **um arquivo por tipo**.
   O nome lido num `.qml` é o nome de um arquivo aqui.
   `tests/contracts/test_smoke.py` varre a pasta e cobra de **todo** módulo
   dela o mesmo `QML_IMPORT_NAME` e `QML_IMPORT_MAJOR_VERSION`: um ajudante
   comum largado ali não falha como "arquivo no lugar errado", falha como
   `AttributeError` num teste de contrato.
-- `src/diario/paths.py` — o lugar de um ajudante que precisa de Qt mas não é
+- `src/paths.py` — o lugar de um ajudante que precisa de Qt mas não é
   tipo de QML, como `default_data_file`. Foi daí que ele saiu: morava no
   `diary_store.py`, e a `Preferences` importava um tipo inteiro só para achar
   uma pasta.
-- `src/diario/core/` — o diário sem Qt. **Nada aqui importa PySide6**, e
+- `src/core/` — o diário sem Qt. **Nada aqui importa PySide6**, e
   `tests/contracts/test_pure_core.py` faz disso uma falha de build.
-- `src/diario/qml/Diario/` — o módulo QML. Todo `.qml` precisa estar declarado
-  no `qmldir`, senão ele não existe para `import Diario` — sem erro, sem aviso.
+- `src/qml/Diary/` — o módulo QML. Todo `.qml` precisa estar declarado
+  no `qmldir`, senão ele não existe para `import Diary` — sem erro, sem aviso.
   `tests/contracts/test_qmldir.py` guarda isso.
-- Imports internos **sempre absolutos** (`from diario.core.page import Page`).
+- **Não há pacote acima de `src/`**, de propósito: `core`, `bridge`, `main`,
+  `paths` e `qmlmodule` são nomes de topo. O preço é conhecido — são nomes
+  disputados num site-packages compartilhado —, e é aceito porque este app só
+  vive na própria venv e num bundle PyInstaller.
+- Imports internos **sempre absolutos** (`from core.page import Page`).
   O `pyside6-metaobjectdump` não segue import relativo nu, e um dump vazio é
   silencioso.
 
@@ -235,7 +240,7 @@ porte próprio, com spec própria.
 uv run pytest -q          # a suíte inteira, verde
 uv run ruff format . && uv run ruff check .
 uv run python tools/gen_qmltypes.py   # se mexeu em Property/Signal/Slot exposta
-uv run pyside6-qmllint -I src/diario/qml $(find src/diario/qml -name '*.qml')
+uv run pyside6-qmllint -I src/qml $(find src/qml -name '*.qml')
 ```
 
 O `qmllint` tem um aviso conhecido e pré-existente
@@ -250,10 +255,10 @@ duas classes de defeito, e ambas já morderam:
 - **Imagem que não carrega** aparece como área vazia, não como erro. Nenhum
   teste olha para uma imagem.
 - **`ReferenceError` em QML** degrada para `undefined` em silêncio: um arquivo
-  que perde o `import Diario` continua carregando, só que sem cor.
+  que perde o `import Diary` continua carregando, só que sem cor.
 
 Mexeu em caminho de asset, posição de arquivo QML ou qualquer coisa visual? Peça
-ao humano para abrir o app (`uv run diario`) e olhar.
+ao humano para abrir o app (`uv run soliloquia`) e olhar.
 
 ## Entrada de eventos no QML
 

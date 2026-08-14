@@ -4,9 +4,9 @@ from pathlib import Path
 
 import pytest
 
-from diario.bridge import diary_store
-from diario.bridge.diary_store import DiaryStore, backup_of
-from diario.core import crypto
+from bridge import diary_store
+from bridge.diary_store import DiaryStore, backup_of
+from core import crypto
 
 
 @pytest.fixture

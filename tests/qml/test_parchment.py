@@ -9,20 +9,20 @@ from helpers.pixels import opaque_colors
 from PySide6.QtCore import QCoreApplication, QEvent, QUrl
 from PySide6.QtQml import QQmlApplicationEngine
 
-from diario.bridge.diary_store import DiaryStore
-from diario.bridge.preferences import Preferences
-from diario.main import QML_DIR
-from diario.qmlmodule import provide
+from bridge.diary_store import DiaryStore
+from bridge.preferences import Preferences
+from main import QML_DIR
+from qmlmodule import provide
 
 # A sheet on its own, with no diary around it. It is written to a scratch
-# directory and reaches `Parchment` and `Theme` through `import Diario`, the
+# directory and reaches `Parchment` and `Theme` through `import Diary`, the
 # same way every other file does.
 #
 # On a black desk, so a pixel the shader threw away reads as black rather than
 # as whatever a Window paints when nobody says.
 SHEET = """
 import QtQuick
-import Diario
+import Diary
 
 Window {{
     width: 400; height: 400; visible: true

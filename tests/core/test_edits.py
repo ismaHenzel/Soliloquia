@@ -1,4 +1,4 @@
-from diario.core.edits import (
+from core.edits import (
     Edit,
     edit_span,
     shift_chapters,

@@ -17,9 +17,9 @@ from helpers.qmltree import spin as _spin
 from helpers.qmltree import until as _until
 from PySide6.QtCore import Q_ARG, QMetaObject, Qt
 
-from diario.bridge import diary_store
-from diario.bridge.diary_store import DiaryStore
-from diario.core.strings import TEXTS
+from bridge import diary_store
+from bridge.diary_store import DiaryStore
+from core.strings import TEXTS
 
 
 def _wording(key):

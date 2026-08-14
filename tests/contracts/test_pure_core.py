@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-CORE = Path(__file__).resolve().parents[2] / "src" / "diario" / "core"
+CORE = Path(__file__).resolve().parents[2] / "src" / "core"
 
 
 def _imported_modules(source: str) -> set[str]:
@@ -73,4 +73,4 @@ def test_preferences_does_not_reach_into_the_store():
 
     source = (CORE.parent / "bridge" / "preferences.py").read_text(encoding="utf-8")
 
-    assert "diario.bridge.diary_store" not in _imported_targets(source)
+    assert "bridge.diary_store" not in _imported_targets(source)

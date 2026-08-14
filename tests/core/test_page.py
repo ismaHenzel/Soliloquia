@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from diario.core.page import (
+from core.page import (
     DiaryFormatError,
     blank_page,
     load_pages,
