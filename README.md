@@ -4,6 +4,12 @@ A desktop diary with the look of old parchment, inspired by the notebooks of
 Marcus Aurelius and Saint Augustine. One page per day, written in Tangerine
 over aged paper, all of it encrypted with AES-256-GCM.
 
+## Demo
+
+<video src="docs/video-demo.mp4" controls width="100%"></video>
+
+[Watch the demo](docs/video-demo.mp4) if the player above does not load.
+
 ## About
 
 Long before anyone wrote for an audience, people wrote to be alone with
