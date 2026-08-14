@@ -4,6 +4,23 @@ Diário pessoal de desktop com visual de pergaminho antigo, inspirado nos
 diários de Marco Aurélio e Santo Agostinho. Uma página por dia, escrita em
 Tangerine sobre papel envelhecido, tudo criptografado com AES-256-GCM.
 
+## About
+
+Long before anyone wrote for an audience, people wrote to be alone with
+themselves. Marcus Aurelius kept his notes on campaign, addressed to no one.
+Augustine wrote his confessions as an argument with his own memory. Soliloquia
+is a diary built for that kind of writing — the laments, the doubts and the
+thoughts you put down not to be read, but to face yourself.
+
+It gives you one page per day on aged parchment, written in a real handwriting
+face, with wavy highlights for the lines that matter and chapters that grow out
+of the text itself. Every page is encrypted on disk with AES-256-GCM, unlocked
+by a password only you hold: no account, no server, nothing leaving your
+machine. There is no password recovery, and that is the point — the only reader
+is you.
+
+Speaks Portuguese, English and Spanish.
+
 ## Uso
 
 - Na primeira execução, crie a senha do diário. **Não há recuperação:**
