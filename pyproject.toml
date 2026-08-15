@@ -26,9 +26,11 @@ sources = ["src"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-# Without this, `from helpers.pixels import ...` does not resolve: pytest puts
-# each test file's own directory on the path, not the root of the suite.
-pythonpath = ["tests"]
+# Without "tests", `from helpers.pixels import ...` does not resolve: pytest
+# puts each test file's own directory on the path, not the root of the suite.
+# The root itself is here for `tools/`, which is not part of the installed
+# package -- `src/` reaches the tests through the editable install instead.
+pythonpath = ["tests", "."]
 
 [tool.ruff]
 line-length = 88

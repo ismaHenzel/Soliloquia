@@ -183,6 +183,8 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "keepGoing": "Continuar",
         "goBack": "Voltar",
         "cancel": "Cancelar",
+        # the launcher entry, read by the desktop environment
+        "launcherComment": "Diário pessoal criptografado, em pergaminho antigo",
     },
     "en": {
         "createPassword": "Create your diary's password",
@@ -270,6 +272,8 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "keepGoing": "Continue",
         "goBack": "Back",
         "cancel": "Cancel",
+        # the launcher entry, read by the desktop environment
+        "launcherComment": "An encrypted personal diary on old parchment",
     },
     "es": {
         "createPassword": "Cree la contraseña de su diario",
@@ -354,6 +358,8 @@ TEXTS: Final[dict[str, dict[str, str]]] = {
         "keepGoing": "Continuar",
         "goBack": "Volver",
         "cancel": "Cancelar",
+        # the launcher entry, read by the desktop environment
+        "launcherComment": "Diario personal cifrado, en pergamino antiguo",
     },
 }
 

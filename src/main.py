@@ -6,7 +6,7 @@ import sys
 from pathlib import Path
 
 from PySide6.QtCore import QLockFile, QStandardPaths
-from PySide6.QtGui import QFontDatabase
+from PySide6.QtGui import QFontDatabase, QIcon
 from PySide6.QtQml import QQmlApplicationEngine
 from PySide6.QtWidgets import QApplication, QMessageBox
 
@@ -75,7 +75,18 @@ def _report_already_open(preferences: Preferences) -> None:
 
 def main() -> int:
     QApplication.setApplicationName("Soliloquia")
+    # What the compositor matches the window against to find the installed
+    # launcher entry -- without it the app runs under a generic icon even
+    # where `soliloquia.desktop` is installed correctly. The name is the
+    # entry's, minus the extension, and `tools/desktop_entry.py` owns it.
+    # Safe before the QApplication exists: it only stores a string.
+    QApplication.setDesktopFileName("soliloquia")
+
     app = QApplication(sys.argv)
+
+    # After the line above, never before it: building a QIcon builds a
+    # QPixmap, and a QPixmap without a QGuiApplication aborts the process.
+    QApplication.setWindowIcon(QIcon(str(ASSETS_DIR / "icon.png")))
 
     # Before the lock, because the warning a second copy gets has to be in the
     # language the first one's owner chose. Reading a small JSON costs nothing.
