@@ -187,6 +187,56 @@ uv run pyinstaller soliloquia.spec   # builds dist/soliloquia/
 Run the command on the target platform (Linux, Windows or macOS) —
 PyInstaller does not cross-build.
 
+`soliloquia.spec` drops the Qt modules the diary never opens, WebEngine above
+all: left in, it alone is 195 MB of a 550 MB folder. **Adding a Qt module to
+the app means taking its name out of the two lists at the top of the spec.**
+Forgetting does not fail the build — it fails the packaged copy only, as a
+window that never appears.
+
+### The Linux release
+
+```bash
+./tools/release.sh             # builds dist/soliloquia-<version>-linux-x86_64.tar.gz
+./tools/release.sh --publish   # the same, then creates the GitHub release (needs gh)
+```
+
+The script runs the suite first, builds, and puts three things beside the app
+in the tarball: `icon.png`, a generated `soliloquia.desktop`, and `install.sh`.
+
+Whoever downloads it extracts the folder and runs the installer inside it:
+
+```bash
+./install.sh              # adds Soliloquia to the application menu
+./install.sh --uninstall  # removes it again
+```
+
+The app runs from `./soliloquia` without installing anything; the installer
+only writes the launcher entry and the icon, both under `$XDG_DATA_HOME`
+(`~/.local/share` by default). No root, nothing outside `$HOME`.
+
+### The launcher entry and the icon
+
+`tools/desktop_entry.py` generates `soliloquia.desktop` rather than the repo
+keeping a finished one, because the entry's `Comment` is text a person reads
+on screen — and screen text lives in `src/core/strings.py`, in all three
+languages at once. Its `Exec` line ships as a placeholder; `install.sh` is
+what fills in the absolute path, which only exists on the machine that
+extracted the tarball.
+
+`src/assets/icon.png` is generated too, from the quill already in the assets
+folder. To rebuild it:
+
+```bash
+magick -size 512x512 xc:none \
+  -fill '#E3D2A8' -draw "roundrectangle 0,0 511,511 96,96" \
+  \( src/assets/quill.png -fill '#4A3520' -colorize 100 -resize 340x340 \) \
+  -gravity center -composite -depth 8 src/assets/icon.png
+```
+
+Change its size and `ICON_SIZE` in `tools/desktop_entry.py` has to follow, so
+the installer keeps filing it under the matching `hicolor/<size>/apps/`
+folder. `tests/contracts/test_packaging.py` holds the two together.
+
 ## Asset licences
 
 See `src/assets/ART_SOURCES.md` (Tangerine font under SIL OFL 1.1; ukiyo-e

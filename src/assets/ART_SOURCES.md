@@ -39,6 +39,14 @@
   A alternativa, se o crédito incomodar, é redesenhar os dois em QML vetorial e
   soltar a dependência.
 
+- `icon.png` — o ícone do app, gerado a partir de `quill.png`: a pena tingida
+  de sépia sobre um quadrado de cantos redondos cor de pergaminho. O comando
+  que o reconstrói está no README, na seção "Packaging". **Herda a licença de
+  `quill.png`, e com ela a atribuição ainda incompleta acima** — e a herda no
+  lugar mais visível que existe, porque é este arquivo que aparece no menu de
+  aplicativos de quem instalar o release. Completar o crédito deixou de ser
+  dívida de documentação: é pré-requisito de publicar o tarball.
+
 ## Fontes
 
 | Arquivo | Família | Origem | Licença |
