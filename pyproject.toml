@@ -12,7 +12,9 @@ dependencies = [
 soliloquia = "main:main"
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-cov>=5", "pyinstaller>=6", "ruff>=0.6"]
+# `grip` previews the README the way GitHub renders it. It is dev-only, and
+# in the project dependencies it dragged Flask and Jinja into every bundle.
+dev = ["pytest>=8", "pytest-cov>=5", "pyinstaller>=6", "ruff>=0.6", "grip>=4.6.2"]
 
 [build-system]
 requires = ["hatchling"]
